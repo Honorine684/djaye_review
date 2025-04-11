@@ -20,7 +20,7 @@ class FunctionCard extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.all(16),
+        padding: EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: Colors.grey[900],
           borderRadius: BorderRadius.circular(10),
@@ -36,16 +36,16 @@ class FunctionCard extends StatelessWidget {
                   style: TextStyle(
                     color: Colors.white, 
                     fontWeight: FontWeight.bold,
-                    fontSize: 16
+                    fontSize: 14.2
                   ),
                 ),
-                Icon(Icons.arrow_forward, color: color),
+                Icon(Icons.arrow_forward, color: color,),
               ],
             ),
-            SizedBox(height: 10),
+            SizedBox(height: 8),
             Text(
               description,
-              style: TextStyle(color: Colors.grey, fontSize: 12),
+              style: TextStyle(color: Colors.grey, fontSize: 10),
             ),
             Spacer(),
             Row(
