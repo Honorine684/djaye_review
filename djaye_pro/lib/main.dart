@@ -1,3 +1,4 @@
+import 'package:djaye_pro/Pages/dashboard_screen.dart';
 import 'package:djaye_pro/Pages/addEvent.dart';
 import 'package:djaye_pro/Pages/home/home.dart';
 import 'package:djaye_pro/Pages/profil/profil_page.dart';
