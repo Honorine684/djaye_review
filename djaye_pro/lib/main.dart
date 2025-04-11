@@ -1,4 +1,4 @@
-import 'package:djaye_pro/Pages/home.dart';
+import 'package:djaye_pro/Pages/dashboard_screen.dart';
 import 'package:djaye_pro/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +9,7 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform
   );
    runApp(MaterialApp(
-   home: Home(),
+   home:AdminDashboardScreen(),
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       scaffoldBackgroundColor: Colors.white,
