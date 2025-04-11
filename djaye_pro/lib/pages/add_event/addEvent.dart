@@ -1,6 +1,6 @@
-import 'package:djaye_pro/Component/photoUpload.dart';
-import 'package:djaye_pro/Component/pickAvailableHours.dart';
-import 'package:djaye_pro/Component/pickMaps.dart';
+import 'package:djaye_pro/components/photo_upload.dart';
+import 'package:djaye_pro/components/pick_availableHours.dart';
+import 'package:djaye_pro/components/pick_maps.dart';
 import 'package:flutter/material.dart';
 
 class Addlieu extends StatefulWidget {

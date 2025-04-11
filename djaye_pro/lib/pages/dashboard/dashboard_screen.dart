@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:djaye_pro/constants.dart';
-import 'LocationManagementScreen.dart';
-import 'FunctionCard.dart';
-import 'StatisticsScreen.dart';
-import 'ActivityItem.dart';
-import 'EventManagementScreen.dart';
+import 'location_management_screen.dart';
+import 'function_card.dart';
+import 'statistics_screen.dart';
+import 'activity_item.dart';
+import 'event_management_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
