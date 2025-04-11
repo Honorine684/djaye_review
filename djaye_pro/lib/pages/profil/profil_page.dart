@@ -10,13 +10,13 @@ class ProfileApp extends StatelessWidget {
       theme: ThemeData.light(useMaterial3: true).copyWith(
         colorScheme: ColorScheme.light(
           primary: Colors.deepPurple,
-          background: Colors.white,
+          surface: Colors.white,
         ),
       ),
       darkTheme: ThemeData.dark(useMaterial3: true).copyWith(
         colorScheme: ColorScheme.dark(
           primary: Colors.pinkAccent,
-          background: const Color(0xFF0A0A0A),
+          surface: const Color(0xFF0A0A0A),
         ),
       ),
       themeMode: ThemeMode.system,
@@ -31,10 +31,10 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+   // final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: color.background,
+      backgroundColor: color.surface,
       body: SafeArea(
         child: Column(
           children: [

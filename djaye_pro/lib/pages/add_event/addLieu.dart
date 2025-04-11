@@ -190,7 +190,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin{
           Expanded(
             child: PageView(
               controller: _pageController,
-              physics: NeverScrollableScrollPhysics(), // Désactiver le glissement manuel
+              physics: NeverScrollableScrollPhysics(), 
               onPageChanged: (int page) {
                 setState(() {
                   _currentPage = page;
@@ -483,14 +483,9 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin{
             borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
           ),
           contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        
+          
               ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Veuillez entrer une adresse';
-                }
-                return null;
-              },
+              readOnly: true,
             ),
            SizedBox(height: 20),
             
@@ -512,12 +507,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin{
           contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         
               ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Veuillez entrer une ville';
-                }
-                return null;
-              },
+readOnly: true,
             ),
             SizedBox(height: 20),
             
