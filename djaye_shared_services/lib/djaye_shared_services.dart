@@ -4,13 +4,14 @@ library;
 
 // Export des modèles
 export 'src/models/user_model.dart';
+export 'src/models/category_model.dart';
 // export 'src/models/message.dart';
 // export 'src/models/chat_room.dart';
-// export 'src/models/category_model.dart';
 // export 'src/models/notification_model.dart';
 
 // Export des services
 export 'src/services/auth_service.dart';
+export 'src/services/category_service.dart';
 
 // Export des utilitaires
 export 'src/utils/constants.dart';
