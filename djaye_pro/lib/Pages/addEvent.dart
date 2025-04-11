@@ -1,0 +1,722 @@
+import 'package:djaye_pro/Component/photoUpload.dart';
+import 'package:djaye_pro/Component/pickAvailableHours.dart';
+import 'package:djaye_pro/Component/pickMaps.dart';
+import 'package:flutter/material.dart';
+
+class Addlieu extends StatefulWidget {
+  const Addlieu({super.key});
+
+  @override
+  State<Addlieu> createState() {
+   return  AddlieuState();
+  }
+
+}
+class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin{
+  
+  final PageController _pageController = PageController();
+  int _currentPage = 0;
+  final int _totalPages = 4;
+  AnimationController? _animationController;
+  Animation<double>? _nextButtonAnimation;
+  final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
+  final _nomController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final hoursController = TextEditingController();
+  final _adresseController = TextEditingController();
+  final _villeController = TextEditingController();
+  String? _categorieLoisir;
+  final List<String> _facilities = [];
+  final List<String> _imagesUrls = [];
+  List<String> categoriesLoisir = [
+    'Plage', 'Parc naturel', 'Musée', 'Restaurant', 
+    'Site historique', 'Hôtel', 'Bar/Club', 'Artisanat local'
+  ];
+  Map<String, dynamic> locationData = {};
+  
+  List<String> facilitiesOptions = [
+    'Parking', 'Wifi', 'Restauration', 'Accessibilité PMR', 
+    'Toilettes', 'Guide touristique', 'Aire de jeux', 'Climatisation'
+  ];
+  double _prixEntree = 0;
+  
+    @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      duration: Duration(milliseconds: 400),
+      vsync: this,
+    );
+    
+    _nextButtonAnimation = Tween<double>(begin: 1.0, end: 1.1).animate(
+      CurvedAnimation(parent: _animationController!, curve: Curves.easeInOut)
+    );
+    
+    _animationController!.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _animationController!.reverse();
+      }
+    });
+    
+    // Start button pulse animation
+    _animationController!.repeat(reverse: true);
+  }
+  @override
+  void dispose() {
+    _pageController.dispose();
+    _animationController!.dispose();
+    _nomController.dispose();
+    _descriptionController.dispose();
+    _adresseController.dispose();
+    _villeController.dispose();
+    super.dispose();
+  }
+
+    void _nextPage() {
+    if (_currentPage < _totalPages - 1) {
+      // Valider le formulaire actuel avant de passer à la page suivante
+      if (_formPageKeys[_currentPage].currentState?.validate() ?? false) {
+        _pageController.nextPage(
+          duration: Duration(milliseconds: 500),
+          curve: Curves.easeInOutCubic,
+        );
+      }
+    } else {
+      // Soumettre le formulaire
+      _submitForm();
+    }
+  }
+
+  void _previousPage() {
+    if (_currentPage > 0) {
+      _pageController.previousPage(
+        duration: Duration(milliseconds: 500),
+        curve: Curves.easeInOutCubic,
+      );
+    }
+  }
+
+  void _submitForm() {
+    // Ici vous implémenteriez la logique pour soumettre les données du formulaire
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        content: Text(
+          'Formulaire soumis avec succès!',
+          style: TextStyle(color: Colors.white),
+        ),
+        duration: Duration(seconds: 3),
+      ),
+    );
+    
+    // Pour la démo, affichons les données collectées
+    print('Lieu de loisir: ${_nomController.text}');
+    print('Description: ${_descriptionController.text}');
+    print('Catégorie: $_categorieLoisir');
+    print('Adresse: ${_adresseController.text}');
+    print('Ville: ${_villeController.text}');
+    print('Prix entrée: $_prixEntree FCFA');
+    print('Équipements: $_facilities');
+    print('Images: $_imagesUrls');
+  }
+ 
+  @override
+  Widget build(BuildContext context) {
+    return 
+    Scaffold(
+      backgroundColor: Colors.grey[100],
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        title: Text(
+          'Ajouter un lieu de loisir',
+          style: TextStyle(
+            color: Colors.black87,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        centerTitle: true,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_ios, color: Colors.black87),
+          onPressed: () {
+            if (_currentPage == 0) {
+              Navigator.pop(context);
+            } else {
+              _previousPage();
+            }
+          },
+        ),
+      ),
+      body: Column(
+        children: [
+          // Indicateur de progression animé
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16.0),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 24.0),
+              child: Column(
+                children: [
+                  // Étapes textuelles
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _buildStepLabel('Informations', 0),
+                      _buildStepLabel('Localisation', 1),
+                      _buildStepLabel('Détails', 2),
+                      _buildStepLabel('Photos', 3),
+                    ],
+                  ),
+                  SizedBox(height: 8),
+                  // Barre de progression
+                  SizedBox(
+                    height: 6,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: (_currentPage + 1) / _totalPages,
+                        backgroundColor: Colors.grey[300],
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          
+          // Conteneur principal du formulaire
+          Expanded(
+            child: PageView(
+              controller: _pageController,
+              physics: NeverScrollableScrollPhysics(), // Désactiver le glissement manuel
+              onPageChanged: (int page) {
+                setState(() {
+                  _currentPage = page;
+                });
+              },
+              children: [
+                _buildInfosBaseForm(),
+                _buildLocalisationForm(),
+                _buildDetailsForm(),
+                _buildPhotosForm(),
+              ],
+            ),
+          ),
+          
+          // Boutons de navigation
+          Container(
+            padding: EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  spreadRadius: 1,
+                  blurRadius: 10,
+                  offset: Offset(0, -3),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                // Bouton de retour
+                _currentPage > 0
+                    ? TextButton.icon(
+                        icon: Icon(Icons.arrow_back),
+                        label: Text('Retour'),
+                        onPressed: _previousPage,
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.grey[700],
+                          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        ),
+                      )
+                    : SizedBox(width: 100),
+                
+                // Bouton suivant
+                ScaleTransition(
+                  scale: _nextButtonAnimation!,
+                  child: ElevatedButton(
+                    onPressed: _nextPage,
+                    style:  ElevatedButton.styleFrom(
+            foregroundColor: Colors.white,
+            backgroundColor: Color(0xFF228B22),
+            padding: EdgeInsets.symmetric(vertical: 12,horizontal: 32),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(50),
+            ),
+          
+                      elevation: 3,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _currentPage == _totalPages - 1 ? 'Terminer' : 'Suivant',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Icon(
+                          _currentPage == _totalPages - 1 
+                              ? Icons.check_circle 
+                              : Icons.arrow_forward,
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildStepLabel(String label, int step) {
+    bool isActive = _currentPage >= step;
+    bool isCurrent = _currentPage == step;
+    
+    return Column(
+      children: [
+        // Indicateur d'étape (cercle)
+        AnimatedContainer(
+          duration: Duration(milliseconds: 300),
+          height: 30,
+          width: 30,
+          decoration: BoxDecoration(
+            color: isCurrent 
+                ? Theme.of(context).colorScheme.primary 
+                : isActive
+                    ? Theme.of(context).colorScheme.primary.withOpacity(0.7)
+                    : Colors.grey[300],
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: isCurrent
+                ? Icon(Icons.edit, color: Colors.white, size: 16)
+                : isActive
+                    ? Icon(Icons.check, color: Colors.white, size: 16)
+                    : Text(
+                        (step + 1).toString(),
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+          ),
+        ),
+        SizedBox(height: 4),
+        // Texte de l'étape
+        Text(
+          label,
+          style: TextStyle(
+            color: isCurrent 
+                ? Theme.of(context).colorScheme.primary 
+                : isActive 
+                    ? Colors.black87
+                    : Colors.grey,
+            fontSize: 12,
+            fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInfosBaseForm() {
+    return AnimatedCard(
+      child: Form(
+        key: _formPageKeys[0],
+        child: ListView(
+          padding: EdgeInsets.all(16),
+          children: [
+            Text(
+              'Informations de base',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Parlez-nous de ce lieu de loisir au Bénin',
+              style: TextStyle(
+                color: Colors.grey[600],
+                fontSize: 14,
+              ),
+            ),
+            SizedBox(height: 24),
+            
+            // Nom du lieu
+           TextFormField(
+  controller: _nomController,
+  decoration: InputDecoration(
+    labelText: 'Nom du lieu',
+    hintText: 'ex: Plage de Fidjrossè',
+    prefixIcon: Icon(Icons.place),
+              enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
+          ),
+          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        ),
+  /*validator: (value) {
+    if (value == null || value.isEmpty) {
+      return 'Veuillez entrer un nom';
+    }
+    return null;
+  },*/
+),
+            SizedBox(height: 20),
+            
+            // Description
+           TextFormField(
+  controller: _descriptionController,
+  decoration: InputDecoration(
+    labelText: 'Description',
+    hintText: 'Décrivez ce lieu',
+    
+    prefixIcon: Icon(Icons.place),
+              enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
+          ),
+          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        ),
+  maxLines: 5,
+  /*validator: (value) {
+    if (value == null || value.isEmpty) {
+      return 'Veuillez entrer une description';
+    }
+    return null;
+  },*/
+),
+            SizedBox(height: 20),
+            
+            // Catégorie
+            DropdownButtonFormField<String>(
+              decoration: InputDecoration(
+                labelText: 'Catégorie',
+                prefixIcon: Icon(Icons.category),
+              ),
+              value: _categorieLoisir,
+              hint: Text('Sélectionnez une catégorie'),
+              items: categoriesLoisir
+                  .map((cat) => DropdownMenuItem(
+                        value: cat,
+                        child: Text(cat),
+                      ))
+                  .toList(),
+              onChanged: (value) {
+                setState(() {
+                  _categorieLoisir = value;
+                });
+              },
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Veuillez sélectionner une catégorie';
+                }
+                return null;
+              },
+            ),
+            SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLocalisationForm() {
+    return AnimatedCard(
+      child: Form(
+        key: _formPageKeys[1],
+        child: ListView(
+          padding: EdgeInsets.all(16),
+          children: [
+            Text(
+              'Localisation',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Où se trouve ce lieu de loisir ?',
+              style: TextStyle(
+                color: Colors.grey[600],
+                fontSize: 14,
+              ),
+            ),
+            SizedBox(height: 24),
+            
+            // Adresse
+            TextFormField(
+              controller: _adresseController,
+              decoration: InputDecoration(
+                labelText: 'Adresse',
+                hintText: 'ex: Route des Pêches',
+                prefixIcon: Icon(Icons.location_on),
+                          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
+          ),
+          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        
+              ),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Veuillez entrer une adresse';
+                }
+                return null;
+              },
+            ),
+           SizedBox(height: 20),
+            
+            // Ville
+           TextFormField(
+              controller: _villeController,
+              decoration: InputDecoration(
+                labelText: 'Ville',
+                hintText: 'ex: Cotonou',
+                prefixIcon: Icon(Icons.location_city),
+                          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
+          ),
+          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        
+              ),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Veuillez entrer une ville';
+                }
+                return null;
+              },
+            ),
+            SizedBox(height: 20),
+            
+Container(
+  height: 200,
+  decoration: BoxDecoration(
+    color: Colors.grey[300],
+    borderRadius: BorderRadius.circular(12),
+  ),
+  child: Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconButton(
+          onPressed: () {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (context) {
+                return Pickmaps(
+                  initialData: locationData.isNotEmpty ? locationData : null,
+                  onDataChanged: (data) {
+                    setState(() {
+                      locationData = data;
+                      _adresseController.text = data['adresse'] ?? '';
+                      _villeController.text = data['ville'] ?? '';
+                    });
+                  },
+                );
+              }
+            );
+          },
+          icon: Icon(Icons.map, size: 48, color: Colors.grey[600])
+        ),
+        SizedBox(height: 8),
+        Text(
+          'Carte interactive',
+          style: TextStyle(color: Colors.grey[600]),
+        ),
+        SizedBox(height: 16),
+        OutlinedButton.icon(
+          icon: Icon(Icons.my_location),
+          label: Text('Utiliser ma position'),
+          onPressed: () {
+            // Implémentation de la géolocation
+          },
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.primary,
+            side: BorderSide(color: Theme.of(context).colorScheme.primary),
+          ),
+        ),
+      ],
+    ),
+  ),
+),
+            SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailsForm() {
+    return AnimatedCard(
+      child: Form(
+        key: _formPageKeys[2],
+        child: ListView(
+          padding: EdgeInsets.all(16),
+          children: [
+            Text(
+              'Détails du lieu',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Partagez plus d\'informations sur ce lieu',
+              style: TextStyle(
+                color: Colors.grey[600],
+                fontSize: 14,
+              ),
+            ),
+            SizedBox(height: 24),
+            
+            // Prix d'entrée
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Prix d\'entrée: ${_prixEntree.toStringAsFixed(0)} FCFA',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                SizedBox(height: 8),
+                SliderTheme(
+                  data: SliderThemeData(
+                    activeTrackColor: Theme.of(context).colorScheme.primary,
+                    thumbColor: Theme.of(context).colorScheme.primary,
+                    overlayColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                    thumbShape: RoundSliderThumbShape(enabledThumbRadius: 12),
+                    overlayShape: RoundSliderOverlayShape(overlayRadius: 20),
+                  ),
+                  child: Slider(
+                    min: 0,
+                    max: 10000,
+                    divisions: 20,
+                    value: _prixEntree,
+                    onChanged: (value) {
+                      setState(() {
+                        _prixEntree = value;
+                      });
+                    },
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 20),
+          Text(
+              'Équipements disponibles',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
+            SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: facilitiesOptions.map((facility) {
+                bool isSelected = _facilities.contains(facility);
+                return FilterChip(
+                  label: Text(facility),
+                  selected: isSelected,
+                  onSelected: (selected) {
+                    setState(() {
+                      if (selected) {
+                        _facilities.add(facility);
+                      } else {
+                        _facilities.remove(facility);
+                      }
+                    });
+                  },
+                  selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                  checkmarkColor: Theme.of(context).colorScheme.primary,
+                  avatar: isSelected 
+                      ? Icon(Icons.check, size: 16, color: Theme.of(context).colorScheme.primary)
+                      : null,
+                );
+              }).toList(),
+            ),
+            SizedBox(height: 20),
+          Pickavailablehours()
+  ]),),
+           
+          
+        );
+      
+    
+  }
+
+  Widget _buildPhotosForm() {
+    return PhotoUpload();
+  }
+}
+
+class AnimatedCard extends StatelessWidget {
+  final Widget child;
+  
+  const AnimatedCard({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder(
+      duration: Duration(milliseconds: 500),
+      curve: Curves.easeOutCubic,
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      builder: (context, double value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 20 * (1 - value)),
+            child: child,
+          ),
+        );
+      },
+      child: Card(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        margin: EdgeInsets.all(16),
+        child: child,
+      ),
+    );
+  }
+}

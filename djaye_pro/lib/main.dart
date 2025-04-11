@@ -1,4 +1,4 @@
-import 'package:djaye_pro/Pages/home.dart';
+import 'package:djaye_pro/Pages/addEvent.dart';
 import 'package:djaye_pro/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -9,13 +9,15 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform
   );
    runApp(MaterialApp(
-   home: Home(),
+   home: Addlieu(),
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      scaffoldBackgroundColor: Colors.white,
-      primaryColor:Color(0xffF6CFF3),
-    
-      colorScheme: ColorScheme.light(
-     primary: Colors.blue, 
-    ),)));
+         theme: ThemeData(
+        primaryColor: Color(0xFF228B22), 
+        colorScheme: ColorScheme.light(
+          primary: Color(0xFF228B22),
+          secondary: Color(0xFFFFA500), 
+          tertiary: Color(0xFFE63946), 
+          surface: Colors.white,
+        ),
+        fontFamily: 'Comic Neue',)));
 }
