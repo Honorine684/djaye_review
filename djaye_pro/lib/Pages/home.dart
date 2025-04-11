@@ -13,7 +13,11 @@ class Home extends StatefulWidget{
 class HomeState extends State<Home>{
   @override
   Widget build(BuildContext context) {
-    return Scaffold();
+    return Scaffold(
+      body: Center(
+        child: Text("Let's make history !"),
+      ),
+    );
   }
   
 }

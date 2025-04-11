@@ -1,4 +1,4 @@
-import 'package:djaye_pro/Pages/Home.dart';
+import 'package:djaye_pro/Pages/home.dart';
 import 'package:djaye_pro/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
