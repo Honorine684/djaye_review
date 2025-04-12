@@ -46,27 +46,33 @@ class HoursManager {
     'Dimanche': DaySchedule(isOpen: false),
   };
 
-  String getFormattedSchedule(BuildContext context) {
+String getFormattedSchedule(BuildContext context) {
   final buffer = StringBuffer();
+  bool hasOpenDay = false;
   
   schedules.forEach((day, schedule) {
     if (schedule.isOpen && schedule.slots.isNotEmpty) {
       buffer.write('$day: ${schedule.formatDay(context)} | ');
-      print("$day: formaté comme ${schedule.formatDay(context)}"); 
+      print("$day: formaté comme ${schedule.formatDay(context)}");
+      hasOpenDay = true;
     }
   });
   
-  String result = buffer.toString();
-  if (result.isEmpty) {
+  if (!hasOpenDay) {
     return 'Aucun horaire défini';
-  } else {
-    return result.substring(0, result.length - 3);
   }
-}
-}
+  
+  String result = buffer.toString();
+  if (result.endsWith(' | ')) {
+    result = result.substring(0, result.length - 3);
+  }
+  
+  return result;
+}}
 
 class Pickavailablehours extends StatefulWidget {
-  const Pickavailablehours({super.key});
+  final ValueChanged<HoursManager>? onHoursChanged;
+  const Pickavailablehours({super.key,this.onHoursChanged, HoursManager? initialHours});
 
   @override
   PickavailablehoursState createState() => PickavailablehoursState();
@@ -92,22 +98,18 @@ class PickavailablehoursState extends State<Pickavailablehours> {
     });
   }
 
-void _updateField() {
-  if (!mounted) return;
+  void _updateField() {
+    if (!mounted) return;
 
-  final text = _hoursManager.getFormattedSchedule(context);
-  print("Mise à jour du champ: $text"); 
-  
-  _hoursManager.schedules.forEach((day, schedule) {
-    if (schedule.isOpen) {
-      print("$day: ${schedule.slots.length} créneaux - ${schedule.formatDay(context)}");
-    }
-  });
-  
-  setState(() {
-    _hoursController.text = text;
-  });
-}
+    final text = _hoursManager.getFormattedSchedule(context);
+    print("Mise à jour du champ: $text"); 
+    
+    setState(() {
+      _hoursController.text = text;
+    });
+    
+    widget.onHoursChanged?.call(_hoursManager);
+  }
 
   Future<void> _showHoursPicker(BuildContext context) async {
     await showModalBottomSheet(

@@ -1,4 +1,4 @@
-import 'package:djaye_pro/service/firestore_service.dart';
+import 'package:djaye_pro/service/place_service.dart';
 import 'package:djaye_pro/service/cloudinary_service.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/components/pick_availableHours.dart';
@@ -21,7 +21,6 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
   final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey();
   final PageController _pageController = PageController();
   final CloudinaryService _cloudinaryService = CloudinaryService();
-  final _hoursPickerKey = GlobalKey<PickavailablehoursState>();
   bool _isUploading = false;
   int _currentPage = 0;
   final int _totalPages = 4;
@@ -35,6 +34,7 @@ final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
   final _villeController = TextEditingController();
   final List<String> _facilities = [];
   Map<String, dynamic> locationData = {};
+  late HoursManager? _currentHoursManager;
 
   List<String> facilitiesOptions = [
     'Parking',
@@ -51,7 +51,7 @@ final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
   Categorie? selectedCategory;
 Future<void> loadCategories() async {
   try {
-    final snapshot = await Firestoreservice().getCategoriePlace().first;
+    final snapshot = await PlaceService().getCategoriePlace().first;
     
     setState(() {
       categories = snapshot.docs.map((doc) {
@@ -76,6 +76,7 @@ Future<void> loadCategories() async {
   @override
   void initState() {
     super.initState();
+    _currentHoursManager = HoursManager();
     loadCategories();
     _animationController = AnimationController(
       duration: Duration(milliseconds: 400),
@@ -109,7 +110,6 @@ Future<void> loadCategories() async {
 
   void _nextPage() {
   if (_currentPage < _totalPages - 1) {
-    // Ne pas valider le Form pour la page des photos (index 3)
     if (_currentPage == 3 || _formPageKeys[_currentPage].currentState!.validate()) {
       _pageController.nextPage(
         duration: Duration(milliseconds: 500),
@@ -133,13 +133,11 @@ Future<void> loadCategories() async {
 void _submitForm() async {
   print("Début de _submitForm");
   
-  // Vérifier si un téléchargement est déjà en cours
   if (_isUploading) {
     print("Upload déjà en cours, sortie anticipée");
     return;
   }
   
-  // CORRECTION: Inverser la condition pour continuer seulement si le formulaire est valide
   if (_currentPage < 3 && (_formPageKeys[_currentPage].currentState == null || 
       !_formPageKeys[_currentPage].currentState!.validate())) {
     print("Validation du formulaire échouée ou état null");
@@ -150,12 +148,10 @@ void _submitForm() async {
   setState(() => _isUploading = true);
   
   try {
-    // Débogage des variables clés
     print("Vérification des images");
     final photoState = _photoUploadKey.currentState;
     print("photoState: ${photoState != null ? 'non-null' : 'null'}");
     
-    // Vérifier l'état des images
     if (photoState == null) {
       throw Exception("État de téléchargement photo non disponible");
     }
@@ -165,28 +161,24 @@ void _submitForm() async {
       throw Exception("Veuillez ajouter au moins une image");
     }
     
-    // Vérifier la catégorie
     print("Vérification de la catégorie sélectionnée");
     print("selectedCategory: ${selectedCategory?.nom ?? 'null'}");
     if (selectedCategory == null) {
       throw Exception("Veuillez sélectionner une catégorie");
     }
     
-    // Vérifier les données de localisation
     print("Vérification des données de localisation");
     print("locationData: $locationData");
     if (locationData.isEmpty) {
       throw Exception("Veuillez sélectionner une localisation");
     }
     
-    // Télécharger les images
     print("Début du téléchargement des images");
     final imageUrls = await _cloudinaryService.uploadImages(
       photoState.selectedImages
     );
     print("Images téléchargées: ${imageUrls.length}");
     
-    // Traiter l'indice de l'image de couverture
     print("Vérification de l'index de l'image de couverture");
     var coverImageIndex = photoState.coverImageIndex ?? 0;
     print("Index image de couverture initial: $coverImageIndex");
@@ -199,27 +191,21 @@ void _submitForm() async {
     
     print("Index image de couverture final: $coverImageIndex");
     
-    // Vérifier les autres données
     print("Prix d'entrée: $_prixEntree");
     print("Installations: $_facilities");
-      final hoursState = _hoursPickerKey.currentState;
-  print("hoursState est ${hoursState == null ? 'null' : 'non-null'}");
+    
+   print("Récupération des horaires");
   
-  if (hoursState == null) {
-    print("AVERTISSEMENT: État des horaires non disponible");
-    // Décidez si c'est bloquant ou non
-  } else if (!hoursState.hasSchedules()) {
-    print("AVERTISSEMENT: Aucun horaire défini");
-    // Décidez si c'est bloquant ou non
-  } else {
-    print("Horaires définis: ${hoursState.getHoursManager().getFormattedSchedule(context)}");
-  }
-  
-  // Pour utiliser les horaires dans votre soumission:
-  final formattedHours = hoursState?.getHoursManager().getFormattedSchedule(context) ?? '';
-    // Ajouter le lieu à Firestore
+final formattedHours = _currentHoursManager?.getFormattedSchedule(context);
+if (formattedHours == 'Aucun horaire défini') {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text('Veuillez définir au moins un horaire d\'ouverture'))
+  );
+  return;
+}
+  print("Horaires formatés: $formattedHours");
     print("Ajout du lieu à Firestore");
-    final lieuRef = await Firestoreservice().addlieu(
+    final lieuRef = await PlaceService().addlieu(
       _nomController.text,
       _descriptionController.text,
       selectedCategory!.idCategorie,
@@ -232,17 +218,17 @@ void _submitForm() async {
       _facilities,
       imageUrls,
       imageUrls[coverImageIndex],
-      formattedHours,
+      formattedHours!,
     );
     
     print("Lieu ajouté avec succès. ID: ${lieuRef.id}");
     
-    // Afficher un message de succès
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Lieu créé! ID: ${lieuRef.id}'))
+      SnackBar(content: Text('Lieu créé avec succès!'),
+      backgroundColor: Colors.green,
+      )
     );
     
-    // Naviguer vers l'écran de gestion
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => LocationManagementScreen()),
@@ -589,7 +575,7 @@ void _submitForm() async {
 Widget _buildLocalisationForm() {
   return AnimatedCard(
     child: Form(
-      key: _formPageKeys[1], // Utilisez la deuxième clé (index 1)
+      key: _formPageKeys[1], 
       child: ListView(
         padding: EdgeInsets.all(16),
         children: [
@@ -698,7 +684,6 @@ Widget _buildLocalisationForm() {
                       icon: Icon(Icons.my_location),
                       label: Text('Utiliser ma position'),
                       onPressed: () {
-                        // Implémentation de la géolocation
                       },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Theme.of(context).colorScheme.primary,
@@ -812,7 +797,16 @@ Widget _buildLocalisationForm() {
             }).toList(),
           ),
           SizedBox(height: 20),
-          Pickavailablehours(key: _hoursPickerKey)
+        Pickavailablehours(
+  initialHours: _currentHoursManager,
+  onHoursChanged: (manager) {
+    if (mounted) {
+      setState(() {
+        _currentHoursManager = manager;
+      });
+    }
+  },
+)
         ]),
       ),
     );
