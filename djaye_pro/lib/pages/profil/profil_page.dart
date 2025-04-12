@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class ProfileApp extends StatelessWidget {
+/* class ProfileApp extends StatelessWidget {
   const ProfileApp({super.key});
 
   @override
@@ -23,7 +23,7 @@ class ProfileApp extends StatelessWidget {
       home: const ProfilePage(),
     );
   }
-}
+} */
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});

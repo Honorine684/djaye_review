@@ -1,5 +1,5 @@
-import 'package:djaye_pro/Service/FirestoreService.dart';
-import 'package:djaye_pro/Service/cloudinary_service.dart';
+import 'package:djaye_pro/service/firestore_service.dart';
+import 'package:djaye_pro/service/cloudinary_service.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/components/pick_availableHours.dart';
 import 'package:djaye_pro/components/pick_maps.dart';

@@ -3,9 +3,12 @@ import 'package:djaye_pro/pages/add_lieu/addLieu.dart';
 import 'package:djaye_pro/pages/home/home.dart';
 import 'package:djaye_pro/pages/profil/profil_page.dart';
 import 'package:djaye_pro/firebase_options.dart';
+import 'package:djaye_pro/pages/test/morph.dart';
+import 'package:djaye_pro/widgets/navbar.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'package:icons_plus/icons_plus.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,20 +16,22 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform
   );
 
-  // final categoryService = CategoryService();
-  // await categoryService.initializeCategories();
+  
+  
 
   runApp(MaterialApp(
     home: MainApp(),
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
-      primaryColor: Color(0xFF228B22), 
-      colorScheme: ColorScheme.light(
-        primary: Color(0xFF228B22),
-        secondary: Color(0xFFFFA500), 
-        tertiary: Color(0xFFE63946), 
-        surface: Colors.white,
+      primaryColor: Color(0xFFE94D97), 
+      colorScheme: ColorScheme.dark(
+        primary: Color(0xFFE94D97), 
+        secondary: Color(0xFF6C4BFB), 
+        tertiary: Color(0xFFFF6B81), 
+        surface: Color(0xFF1A1625), 
+        background: Color(0xFF0F0B16), 
       ),
+      scaffoldBackgroundColor: Color(0xFF0F0B16),
       fontFamily: 'Comic Neue',
     )
   ));
@@ -46,48 +51,65 @@ class _MainAppState extends State<MainApp> {
     Home(),
     AdminDashboardScreen(),
     Addlieu(),
+    FuturisticDesignPage(),
     ProfilePage(),
   ];
   
   final List<IconData> _icons = [
-    Icons.home,
     Icons.dashboard,
-    Icons.add_circle,
-    Icons.person,
+    Icons.category,
+    Icons.stacked_line_chart,
+    Icons.person_outline_outlined,
   ];
-
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true, 
       body: _screens[_selectedIndex],
       floatingActionButton: FloatingActionButton(
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        child: Icon(Icons.add),
+        elevation: 8,
+        backgroundColor: Colors.transparent,
+        child: Container(
+          width: 60,
+          height: 60,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Theme.of(context).colorScheme.primary,
+                Theme.of(context).colorScheme.primary.withOpacity(0.7),
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
+                blurRadius: 15,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.add,
+            color: Colors.white,
+            size: 30,
+          ),
+        ),
         onPressed: () {
           setState(() {
-            _selectedIndex = 2; // Index de l'écran Addlieu
+            _selectedIndex = 2; 
           });
         },
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: AnimatedBottomNavigationBar(
-        icons: _icons,
-        activeIndex: _selectedIndex,
-        gapLocation: GapLocation.center,
-        notchSmoothness: NotchSmoothness.softEdge,
-        leftCornerRadius: 30,
-        rightCornerRadius: 30,
+      bottomNavigationBar: FuturisticNavBar(
+        selectedIndex: _selectedIndex,
         onTap: (index) => setState(() => _selectedIndex = index),
-        activeColor: Theme.of(context).colorScheme.primary,
-        inactiveColor: Colors.grey,
-        backgroundColor: Colors.white,
-        shadow: BoxShadow(
-          color: Colors.black26,
-          blurRadius: 10,
-          offset: Offset(0, -3),
-        ),
-        iconSize: 24,
+        icons: _icons,
+        primaryColor: Theme.of(context).colorScheme.primary,
+        backgroundColor: Theme.of(context).colorScheme.background,
       ),
     );
   }
