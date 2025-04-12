@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-class Firestoreservice {
+class PlaceService {
   
   final CollectionReference categorie = FirebaseFirestore.instance.collection("categories");
   final CollectionReference lieu = FirebaseFirestore.instance.collection("lieux");
