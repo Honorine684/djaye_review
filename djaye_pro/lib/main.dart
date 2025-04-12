@@ -1,5 +1,5 @@
 import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
-import 'package:djaye_pro/pages/add_event/addLieu.dart';
+import 'package:djaye_pro/pages/add_lieu/addLieu.dart';
 import 'package:djaye_pro/pages/home/home.dart';
 import 'package:djaye_pro/pages/profil/profil_page.dart';
 import 'package:djaye_pro/firebase_options.dart';

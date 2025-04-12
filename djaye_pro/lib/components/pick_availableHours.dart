@@ -75,6 +75,14 @@ class Pickavailablehours extends StatefulWidget {
 class PickavailablehoursState extends State<Pickavailablehours> {
   final _hoursManager = HoursManager();
   final _hoursController = TextEditingController();
+  HoursManager getHoursManager() {
+    return _hoursManager;
+  }
+
+  bool hasSchedules() {
+    return _hoursController.text != 'Aucun horaire défini';
+  }
+
 
   @override
   void initState() {
