@@ -7,7 +7,7 @@ class FunctionCard extends StatelessWidget {
   final String count;
   final VoidCallback onTap;
 
-  const FunctionCard({
+  const FunctionCard({super.key, 
     required this.color,
     required this.title,
     required this.description,

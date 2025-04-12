@@ -7,7 +7,7 @@ class ActivityItem extends StatelessWidget {
   final String date;
   final String action;
 
-  const ActivityItem({
+  const ActivityItem({super.key, 
     required this.icon,
     required this.color,
     required this.name,

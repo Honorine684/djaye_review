@@ -1,10 +1,11 @@
 import 'dart:io';
-import 'package:djaye_pro/pages/add_event/addEvent.dart';
+import 'package:djaye_pro/pages/add_lieu/addLieu.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 class PhotoUpload extends StatefulWidget {
   const PhotoUpload({super.key});
+  PhotoUploadState getState() => PhotoUploadState();
 
   @override
   PhotoUploadState createState() => PhotoUploadState();
@@ -13,16 +14,18 @@ class PhotoUpload extends StatefulWidget {
 class PhotoUploadState extends State<PhotoUpload> {
   final List<File> _selectedImages = [];
   int? _coverImageIndex;
+  List<File> get selectedImages => _selectedImages;
+  int? get coverImageIndex => _coverImageIndex;
 
   Future<void> _pickImages() async {
     final ImagePicker picker = ImagePicker();
-    final List<XFile>? images = await picker.pickMultiImage(
+    final List<XFile> images = await picker.pickMultiImage(
       imageQuality: 85,
       maxWidth: 1920,
       maxHeight: 1080,
     );
 
-    if (images != null && images.isNotEmpty) {
+    if (images.isNotEmpty) {
       setState(() {
         _selectedImages.addAll(images.map((xfile) => File(xfile.path)));
         if (_coverImageIndex == null && _selectedImages.isNotEmpty) {

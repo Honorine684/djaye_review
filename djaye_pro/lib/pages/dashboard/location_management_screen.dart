@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 class LocationManagementScreen extends StatefulWidget {
+  const LocationManagementScreen({super.key});
+
   @override
   _LocationManagementScreenState createState() => _LocationManagementScreenState();
 }

@@ -1,4 +1,3 @@
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -48,18 +47,22 @@ class HoursManager {
   };
 
   String getFormattedSchedule(BuildContext context) {
-    final buffer = StringBuffer();
-    
-    schedules.forEach((day, schedule) {
-      if (schedule.isOpen && schedule.slots.isNotEmpty) {
-        buffer.write('$day: ${schedule.formatDay(context)} | ');
-      }
-    });
-    
-    return buffer.toString().isEmpty 
-        ? 'Aucun horaire défini' 
-        : buffer.toString().substring(0, buffer.length - 3);
+  final buffer = StringBuffer();
+  
+  schedules.forEach((day, schedule) {
+    if (schedule.isOpen && schedule.slots.isNotEmpty) {
+      buffer.write('$day: ${schedule.formatDay(context)} | ');
+      print("$day: formaté comme ${schedule.formatDay(context)}"); 
+    }
+  });
+  
+  String result = buffer.toString();
+  if (result.isEmpty) {
+    return 'Aucun horaire défini';
+  } else {
+    return result.substring(0, result.length - 3);
   }
+}
 }
 
 class Pickavailablehours extends StatefulWidget {
@@ -72,7 +75,14 @@ class Pickavailablehours extends StatefulWidget {
 class PickavailablehoursState extends State<Pickavailablehours> {
   final _hoursManager = HoursManager();
   final _hoursController = TextEditingController();
-  double _fieldHeight = 60.0;
+  HoursManager getHoursManager() {
+    return _hoursManager;
+  }
+
+  bool hasSchedules() {
+    return _hoursController.text != 'Aucun horaire défini';
+  }
+
 
   @override
   void initState() {
@@ -82,22 +92,22 @@ class PickavailablehoursState extends State<Pickavailablehours> {
     });
   }
 
-  void _updateField() {
-    if (!mounted) return;
-    
-    final text = _hoursManager.getFormattedSchedule(context);
+void _updateField() {
+  if (!mounted) return;
+
+  final text = _hoursManager.getFormattedSchedule(context);
+  print("Mise à jour du champ: $text"); 
+  
+  _hoursManager.schedules.forEach((day, schedule) {
+    if (schedule.isOpen) {
+      print("$day: ${schedule.slots.length} créneaux - ${schedule.formatDay(context)}");
+    }
+  });
+  
+  setState(() {
     _hoursController.text = text;
-    
-    final textPainter = TextPainter(
-      text: TextSpan(text: text, style: const TextStyle(fontSize: 16)),
-      maxLines: null,
-      textDirection: TextDirection.ltr,
-    )..layout(maxWidth: MediaQuery.of(context).size.width - 48);
-    
-    setState(() {
-      _fieldHeight = max(60.0, textPainter.size.height + 32);
-    });
-  }
+  });
+}
 
   Future<void> _showHoursPicker(BuildContext context) async {
     await showModalBottomSheet(
@@ -191,20 +201,22 @@ class PickavailablehoursState extends State<Pickavailablehours> {
                                 minimumSize: const Size(double.infinity, 40),
                               ),
                               onPressed: () async {
-                                final newSlot = await _editTimeSlot(
-                                  context, 
-                                  TimeSlot(
-                                    start: const TimeOfDay(hour: 8, minute: 0), 
-                                    end: const TimeOfDay(hour: 18, minute: 0)
-                                  )
-                                );
-                                if (newSlot != null) {
-                                  setModalState(() {
-                                    schedule.isOpen = true;
-                                    schedule.addSlot(newSlot);
-                                  });
-                                }
-                              },
+  final newSlot = await _editTimeSlot(
+    context, 
+    TimeSlot(
+      start: const TimeOfDay(hour: 8, minute: 0), 
+      end: const TimeOfDay(hour: 18, minute: 0)
+    )
+  );
+  if (newSlot != null) {
+    setModalState(() {
+      schedule.isOpen = true;
+      schedule.addSlot(newSlot);
+      print("Après ajout: ${schedule.slots.length} créneaux");
+      print("Jour formaté: ${schedule.formatDay(context)}"); 
+    });
+  }
+},
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: const [
@@ -220,27 +232,32 @@ class PickavailablehoursState extends State<Pickavailablehours> {
                       );
                     }),
                     const SizedBox(height: 16),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF228B22),
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(double.infinity, 50),
-                      ),
-                      onPressed: () {
-                        _updateField();
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Enregistrer les horaires', style: TextStyle(fontSize: 16)),
+                                      ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF228B22),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 50),
                     ),
-                  ],
-                ),
+                    onPressed: () {
+                      Navigator.pop(context, true); 
+                    },
+                    child: const Text('Enregistrer les horaires', style: TextStyle(fontSize: 16)),
+                  ),
+                ],
               ),
-            );
-          },
-        );
-      },
-    );
-  }
+            ),
+          );
+        },
+      );
+    },
+  ).then((result) {
+    if (result == true) {
+      setState(() {
+      });
+      _updateField();
+    }
+  });
+}
 
   Future<TimeSlot?> _editTimeSlot(BuildContext context, TimeSlot initialSlot) async {
     TimeOfDay start = initialSlot.start;
@@ -323,33 +340,48 @@ class PickavailablehoursState extends State<Pickavailablehours> {
     return '${time.hour.toString().padLeft(2, '0')}h${time.minute.toString().padLeft(2, '0')}';
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: _fieldHeight,
-      child: TextFormField(
-        controller: _hoursController,
-        maxLines: 5,
-        decoration: InputDecoration(
-          labelText: 'Horaires d\'ouverture',
-          hintText: 'ex: Lundi: 8h-12h, 14h-18h | Mardi: 9h-17h',
-          suffixIcon: IconButton(
-            icon: const Icon(Icons.access_time, color: Color(0xFF228B22)),
-            onPressed: () => _showHoursPicker(context),
+ @override
+Widget build(BuildContext context) {
+  return TweenAnimationBuilder<double>(
+    duration: const Duration(milliseconds: 300),
+    tween: Tween<double>(begin: 0.95, end: 1),
+    curve: Curves.easeOut,
+    builder: (context, scale, child) {
+      return Transform.scale(
+        scale: scale,
+        child: child,
+      );
+    },
+    child: AnimatedSize(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeInOut,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 60),
+        child: TextFormField(
+          controller: _hoursController,
+          maxLines: null, 
+          readOnly: true,
+          onTap: () => _showHoursPicker(context).then((_) => _updateField()),
+          decoration: InputDecoration(
+            labelText: 'Horaires d\'ouverture',
+            hintText: 'ex: Lundi: 8h-12h, 14h-18h | Mardi: 9h-17h',
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.access_time, color: Color(0xFF228B22)),
+              onPressed: () => _showHoursPicker(context).then((_) => _updateField()),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF228B22), width: 2),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade300),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF228B22), width: 2),
-          ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         ),
-        readOnly: true,
-        onTap: () => _showHoursPicker(context),
       ),
-    );
-  }
+    ),
+  );
+}
 }

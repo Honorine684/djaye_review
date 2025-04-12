@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 class EventManagementScreen extends StatefulWidget {
+  const EventManagementScreen({super.key});
+
   @override
   _EventManagementScreenState createState() => _EventManagementScreenState();
 }

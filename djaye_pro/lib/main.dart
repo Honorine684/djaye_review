@@ -1,12 +1,11 @@
 import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
-import 'package:djaye_pro/pages/add_event/addEvent.dart';
+import 'package:djaye_pro/pages/add_lieu/addLieu.dart';
 import 'package:djaye_pro/pages/home/home.dart';
 import 'package:djaye_pro/pages/profil/profil_page.dart';
 import 'package:djaye_pro/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
-import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +33,8 @@ Future<void> main() async {
 }
 
 class MainApp extends StatefulWidget {
+  const MainApp({super.key});
+
   @override
   _MainAppState createState() => _MainAppState();
 }
@@ -55,12 +56,6 @@ class _MainAppState extends State<MainApp> {
     Icons.person,
   ];
 
-  final List<String> _titles = [
-    'Accueil',
-    'Tableau de bord',
-    'Ajouter',
-    'Profil',
-  ];
 
   @override
   Widget build(BuildContext context) {

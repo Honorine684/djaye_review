@@ -8,9 +8,9 @@ import 'package:http/http.dart' as http;
 class Pickmaps extends StatefulWidget {
   final void Function(Map<String, dynamic> data) onDataChanged;
   final Map<String, dynamic>? initialData;
-  
+
   const Pickmaps({
-    super.key, 
+    super.key,
     required this.onDataChanged,
     this.initialData,
   });
@@ -19,7 +19,7 @@ class Pickmaps extends StatefulWidget {
   State<Pickmaps> createState() => _PickmapsState();
 }
 
-class _PickmapsState extends State<Pickmaps> {
+class _PickmapsState extends State<Pickmaps> with SingleTickerProviderStateMixin {
   late double latitude;
   late double longitude;
   late String locationAddress;
@@ -28,14 +28,15 @@ class _PickmapsState extends State<Pickmaps> {
   final double _zoomLevel = 15;
   List<Map<String, dynamic>> nearbyPlaces = [];
   bool isLoading = false;
+  double markerSize = 40;
 
   @override
   void initState() {
     super.initState();
-    latitude = widget.initialData?['latitude'] ?? 6.3676953; 
+    latitude = widget.initialData?['latitude'] ?? 6.3676953;
     longitude = widget.initialData?['longitude'] ?? 2.4252507;
-    locationAddress = widget.initialData?['adresse'] ?? "Cliquer pour choisir";
-    
+    locationAddress = widget.initialData?['adresse'] ?? "Adresse choisie apparaîtra ici";
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _fetchNearbyLeisurePlaces();
     });
@@ -46,28 +47,33 @@ class _PickmapsState extends State<Pickmaps> {
     setState(() {
       isLoading = true;
     });
-    
+
     try {
       final response = await http.get(
-        Uri.parse('https://nominatim.openstreetmap.org/search?format=json&q=$query&countrycodes=BJ&limit=10&addressdetails=1'),
+        Uri.parse(
+          'https://nominatim.openstreetmap.org/search?format=json&q=${Uri.encodeQueryComponent(query)}&countrycodes=BJ&limit=10&addressdetails=1&accept-language=fr',
+        ),
         headers: {'User-Agent': 'djaye_pro'},
       );
-      
+
       setState(() {
         isLoading = false;
       });
-      
+
       if (response.statusCode == 200) {
         final results = json.decode(response.body) as List;
         if (results.isEmpty) return [];
-        
+
         return results.map((item) => {
-          'adresse': item['display_name'],
-          'latitude': double.parse(item['lat']),
-          'longitude': double.parse(item['lon']),
-          'type': item['type'] ?? 'place',
-          'city': item['address']?['city'] ?? item['address']?['town'] ?? item['address']?['village'] ?? '',
-        }).toList();
+              'adresse': item['display_name'],
+              'latitude': double.parse(item['lat']),
+              'longitude': double.parse(item['lon']),
+              'type': item['type'] ?? 'place',
+              'city': item['address']?['city'] ??
+                  item['address']?['town'] ??
+                  item['address']?['village'] ??
+                  '',
+            }).toList();
       }
       return [];
     } catch (e) {
@@ -83,22 +89,25 @@ class _PickmapsState extends State<Pickmaps> {
     setState(() {
       isLoading = true;
     });
-    
+
     try {
       final response = await http.get(
-        Uri.parse('https://nominatim.openstreetmap.org/search?format=json&lat=$latitude&lon=$longitude&radius=0.5&amenity=cinema|theatre|park|restaurant|bar|cafe&leisure=park|beach_resort'),
+        Uri.parse(
+            'https://nominatim.openstreetmap.org/search?format=json&lat=$latitude&lon=$longitude&radius=0.5&amenity=cinema|theatre|park|restaurant|bar|cafe&leisure=park|beach_resort'),
         headers: {'User-Agent': 'djaye_pro'},
       );
-      
+
       if (response.statusCode == 200) {
         final results = json.decode(response.body) as List;
         setState(() {
-          nearbyPlaces = results.map((item) => {
-            'nom': item['display_name'],
-            'latitude': double.parse(item['lat']),
-            'longitude': double.parse(item['lon']),
-            'type': item['type'] ?? 'amenity',
-          }).toList();
+          nearbyPlaces = results
+              .map((item) => {
+                    'nom': item['display_name'],
+                    'latitude': double.parse(item['lat']),
+                    'longitude': double.parse(item['lon']),
+                    'type': item['type'] ?? 'amenity',
+                  })
+              .toList();
           isLoading = false;
         });
       }
@@ -114,20 +123,20 @@ class _PickmapsState extends State<Pickmaps> {
     setState(() {
       isLoading = true;
     });
-    
+
     try {
       final response = await http.get(
-        Uri.parse('https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lon&zoom=18&addressdetails=1'),
+        Uri.parse('https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lon&zoom=18&addressdetails=1&accept-language=fr'),
         headers: {'User-Agent': 'djaye_pro'},
       );
-      
+
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         setState(() {
           locationAddress = data['display_name'];
           isLoading = false;
         });
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Position sélectionnée: ${locationAddress.split(',').first}'),
@@ -179,9 +188,15 @@ class _PickmapsState extends State<Pickmaps> {
                 setState(() {
                   latitude = latLng.latitude;
                   longitude = latLng.longitude;
+                  markerSize = 60;
                 });
                 reverseGeocode(latitude, longitude);
                 _fetchNearbyLeisurePlaces();
+                Future.delayed(const Duration(milliseconds: 300), () {
+                  setState(() {
+                    markerSize = 40;
+                  });
+                });
               },
             ),
             children: [
@@ -193,19 +208,32 @@ class _PickmapsState extends State<Pickmaps> {
                 markers: [
                   Marker(
                     point: LatLng(latitude, longitude),
-                    child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(begin: 0, end: markerSize),
+                      duration: const Duration(milliseconds: 300),
+                      builder: (context, size, child) {
+                        return Icon(
+                          Icons.location_pin,
+                          color: Colors.red,
+                          size: size,
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),
               MarkerLayer(
-                markers: nearbyPlaces.map((place) => Marker(
-                  point: LatLng(place['latitude'], place['longitude']),
-                  child: _buildMarkerIcon(place['type']),
-                )).toList(),
+                markers: nearbyPlaces
+                    .map((place) => Marker(
+                          point: LatLng(place['latitude'], place['longitude']),
+                          child: _buildMarkerIcon(place['type']),
+                        ))
+                    .toList(),
               ),
             ],
           ),
 
+          // Zone de recherche
           Positioned(
             top: 10,
             left: 10,
@@ -218,14 +246,14 @@ class _PickmapsState extends State<Pickmaps> {
                 itemBuilder: (context, suggestion) => ListTile(
                   leading: _buildMarkerIcon(suggestion['type']),
                   title: Text(
-                    suggestion['adresse'].split(',').take(2).join(','), 
-                    overflow: TextOverflow.ellipsis
+                    suggestion['adresse'].split(',').take(2).join(','),
+                    overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(
-                    suggestion['city'].isNotEmpty 
-                        ? suggestion['city'] 
-                        : suggestion['adresse'].split(',').length > 2 
-                            ? suggestion['adresse'].split(',')[2].trim() 
+                    suggestion['city'].isNotEmpty
+                        ? suggestion['city']
+                        : suggestion['adresse'].split(',').length > 2
+                            ? suggestion['adresse'].split(',')[2].trim()
                             : '',
                   ),
                 ),
@@ -244,11 +272,11 @@ class _PickmapsState extends State<Pickmaps> {
                   decoration: InputDecoration(
                     hintText: 'Rechercher un lieu au Bénin...',
                     prefixIcon: const Icon(Icons.search),
-                    suffixIcon: isLoading 
+                    suffixIcon: isLoading
                         ? const SizedBox(
                             width: 24,
                             height: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: CircularProgressIndicator(strokeWidth: 1),
                           )
                         : null,
                     border: InputBorder.none,
@@ -258,9 +286,30 @@ class _PickmapsState extends State<Pickmaps> {
             ),
           ),
 
+          // Adresse sélectionnée
+          Positioned(
+            bottom: 90,
+            left: 20,
+            right: 20,
+            child: Card(
+              elevation: 3,
+              color: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  locationAddress,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+
+          // Loader
           if (isLoading)
             Positioned(
-              bottom: 80,
+              bottom: 150,
               left: 0,
               right: 0,
               child: Center(
@@ -278,20 +327,21 @@ class _PickmapsState extends State<Pickmaps> {
               ),
             ),
 
+          // Bouton de validation
           Positioned(
             bottom: 20,
             right: 20,
             child: FloatingActionButton(
               onPressed: () {
                 final city = _extractCityFromAddress(locationAddress);
-                
+
                 widget.onDataChanged({
                   'latitude': latitude,
                   'longitude': longitude,
                   'adresse': locationAddress,
                   'ville': city,
                 });
-                
+
                 Navigator.pop(context);
               },
               child: const Icon(Icons.check),
@@ -301,10 +351,10 @@ class _PickmapsState extends State<Pickmaps> {
       ),
     );
   }
-  
+
   String _extractCityFromAddress(String address) {
     List<String> parts = address.split(',');
-    
+
     if (parts.length >= 3) {
       final cityIndex = parts.length > 3 ? parts.length - 3 : parts.length - 2;
       return parts[cityIndex].trim();
