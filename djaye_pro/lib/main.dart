@@ -58,7 +58,7 @@ class _MainAppState extends State<MainApp> {
   final List<Widget> _screens = [
     AdminDashboardScreen(),
     Addlieu(),
-    EventManagementScreen(),
+    AddEvent(),
     // FuturisticDesignPage(),
     ProfilePage(),
   ];
