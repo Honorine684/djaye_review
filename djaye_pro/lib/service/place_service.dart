@@ -80,7 +80,7 @@ Future<void> updateLieu(String id, Map<String, dynamic> data) async {
       }
       return null;
     } catch (e) {
-      throw e;
+      rethrow;
     }
   }
 }

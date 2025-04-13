@@ -165,7 +165,7 @@ class PhotoUploadState extends State<PhotoUpload> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Images (${allImagesCount})',
+                    'Images ($allImagesCount)',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,

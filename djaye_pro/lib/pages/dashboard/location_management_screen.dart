@@ -54,9 +54,9 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
                 type: lieu['categorieNom'] ?? 'Type inconnu',
                 address: lieu['adresse'] ?? 'Adresse inconnue',
                 ville: lieu['ville'] ?? '',
-                isPartner: lieu['isPartner'] ?? false,
+                etatPartenaire: lieu['etat'] ?? 'etat inconnu',
                 prixEntree: lieu['prixEntree']?.toDouble() ?? 0.0,
-                imageUrl: lieu['imageUrl'] ?? '',
+                imageUrl: lieu['photoCouverture'] ?? '',
                 onEdit: () => _editLocation(lieux[index].id),
                 onDelete: () => _deleteLocation(lieux[index].id),
                 onView: () => _viewLocationDetails(lieux[index].id),
@@ -68,71 +68,92 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
     );
   }
 
-   Widget _buildLocationCard({
-    required String name,
-    required String type,
-    required String address,
-    required String ville,
-    required bool isPartner,
-    required double prixEntree,
-    required String imageUrl,
-    required VoidCallback onEdit,
-    required VoidCallback onDelete,
-    required VoidCallback onView,
-  }) {
-    return Card(
-      color: Colors.grey[900],
-      margin: EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (imageUrl.isNotEmpty)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  imageUrl,
-                  height: 150,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
+Widget _buildLocationCard({
+  required String name,
+  required String type,
+  required String address,
+  required String ville,
+  required String etatPartenaire, 
+  required double prixEntree,
+  required String imageUrl,
+  required VoidCallback onEdit,
+  required VoidCallback onDelete,
+  required VoidCallback onView,
+}) {
+  final isPartner = etatPartenaire == 'partenaire'; 
+  
+  return Card(
+    color: Colors.grey[900],
+    margin: EdgeInsets.only(bottom: 16),
+    child: Padding(
+      padding: EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (imageUrl.isNotEmpty)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                imageUrl,
+                height: 150,
+                width: double.infinity,
+                fit: BoxFit.cover,
+              ),
+            ),
+          
+          SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  name,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
                 ),
               ),
-            
-            SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    name,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
+              if (isPartner)
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.star, color: Colors.amber, size: 16),
+                      SizedBox(width: 4),
+                      Text(
+                        'Partenaire',
+                        style: TextStyle(color: Colors.amber, fontSize: 12),
+                      ),
+                    ],
                   ),
                 ),
-                if (isPartner)
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.star, color: Colors.amber, size: 16),
-                        SizedBox(width: 4),
-                        Text(
-                          'Partenaire',
-                          style: TextStyle(color: Colors.amber, fontSize: 12),
-                        ),
-                      ],
-                    ),
+            
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-              ],
-            ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.person_off, color: Colors.grey, size: 16),
+                      SizedBox(width: 4),
+                      Text(
+                        'Sans partenaire',
+                        style: TextStyle(color: Colors.grey, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
             
             SizedBox(height: 8),
             Row(

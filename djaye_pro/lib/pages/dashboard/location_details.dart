@@ -13,18 +13,17 @@ class LocationDetailScreen extends StatefulWidget {
 class _LocationDetailScreenState extends State<LocationDetailScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
-  bool _isFavorite = false;
 
   @override
   Widget build(BuildContext context) {
-    final imageUrls = List<String>.from(widget.location['imageUrls'] ?? []);
-    //final coverIndex = widget.location['coverImageIndex'] ?? 0;
+    final imageUrls = List<String>.from(widget.location['images'] ?? []);
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
       body: CustomScrollView(
+        
         slivers: [
-          // Header avec images
+          
           SliverAppBar(
             expandedHeight: 300,
             floating: false,
@@ -39,13 +38,14 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
           ),
 
           // Contenu détaillé
-          SliverToBoxAdapter(
+          SliverPadding(
+            padding: const EdgeInsets.only(bottom: 80),
+            sliver:           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Titre et favoris
                   Row(
                     children: [
                       Expanded(
@@ -57,18 +57,7 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
                           ),
                         ),
                       ),
-                      IconButton(
-                        icon: Icon(
-                          _isFavorite ? Icons.favorite : Icons.favorite_border,
-                          color: _isFavorite ? Colors.red : Colors.grey,
-                          size: 30,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            _isFavorite = !_isFavorite;
-                          });
-                        },
-                      ),
+              
                     ],
                   ),
 
@@ -78,7 +67,7 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
                       Icon(Icons.category, size: 16, color: primaryColor),
                       const SizedBox(width: 4),
                       Text(
-                        widget.location['nomCategorie'] ?? '',
+                        widget.location['categorieNom'] ?? '',
                         style: TextStyle(color: primaryColor),
                       ),
                       const SizedBox(width: 16),
@@ -103,7 +92,7 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
                   _buildInfoCard(
                     icon: Icons.access_time,
                     title: 'Horaires',
-                    value: widget.location['horaires'] ?? 'Non spécifié',
+                    value: widget.location['heureOuverture'] ?? 'Non spécifié',
                   ),
                   const SizedBox(height: 20),
 
@@ -127,7 +116,7 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
                   const SizedBox(height: 20),
 
                   // Équipements
-                  if ((widget.location['facilities'] as List?)?.isNotEmpty ?? false)
+                  if ((widget.location['equipements'] as List?)?.isNotEmpty ?? false)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -142,7 +131,7 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
-                          children: (widget.location['facilities'] as List)
+                          children: (widget.location['equipements'] as List)
                               .map((facility) => Chip(
                                     label: Text(facility),
                                     backgroundColor: primaryColor.withOpacity(0.1),
@@ -156,16 +145,16 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
               ),
             ),
           ),
+            
+            )
         ],
       ),
 
-      // Bouton d'action fixe
-      floatingActionButton: FloatingActionButton.extended(
+floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
-          // Action de réservation/visite
         },
-        icon: const Icon(Icons.directions),
-        label: const Text('Y ALLER'),
+        icon: const Icon(Icons.shield_moon),
+        label: const Text('Mettre en partenariat'),
         backgroundColor: primaryColor,
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
