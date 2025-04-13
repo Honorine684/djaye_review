@@ -1,11 +1,16 @@
 import 'dart:io';
-import 'package:djaye_pro/pages/add_lieu/add_Lieu.dart';
+import 'package:djaye_pro/pages/add_lieu/add_lieu.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 class PhotoUpload extends StatefulWidget {
-  const PhotoUpload({super.key});
-  PhotoUploadState getState() => PhotoUploadState();
+  final List<String>? initialImageUrls;
+  final int? initialCoverIndex;
+  const PhotoUpload({
+    super.key,
+    this.initialImageUrls,
+    this.initialCoverIndex,
+  });
 
   @override
   PhotoUploadState createState() => PhotoUploadState();
@@ -13,8 +18,10 @@ class PhotoUpload extends StatefulWidget {
 
 class PhotoUploadState extends State<PhotoUpload> {
   final List<File> _selectedImages = [];
+  List<String> _existingImageUrls = [];
   int? _coverImageIndex;
   List<File> get selectedImages => _selectedImages;
+  List<String> get allImageUrls => [..._existingImageUrls];
   int? get coverImageIndex => _coverImageIndex;
 
   Future<void> _pickImages() async {
@@ -28,32 +35,65 @@ class PhotoUploadState extends State<PhotoUpload> {
     if (images.isNotEmpty) {
       setState(() {
         _selectedImages.addAll(images.map((xfile) => File(xfile.path)));
-        if (_coverImageIndex == null && _selectedImages.isNotEmpty) {
-          _coverImageIndex = 0;
+        if (_coverImageIndex == null &&
+            (_existingImageUrls.isNotEmpty || _selectedImages.isNotEmpty)) {
+          _coverImageIndex = _existingImageUrls.isNotEmpty ? 0 : 0;
         }
       });
     }
   }
 
-  void _removeImage(int index) {
+  void _removeImage(int index, bool isExistingImage) {
     setState(() {
-      if (_coverImageIndex == index) {
-        _coverImageIndex = null;
-      } else if (_coverImageIndex != null && _coverImageIndex! > index) {
-        _coverImageIndex = _coverImageIndex! - 1;
+      if (isExistingImage) {
+        _existingImageUrls.removeAt(index);
+      } else {
+        _selectedImages.removeAt(index);
       }
-      _selectedImages.removeAt(index);
+
+      if (_coverImageIndex == index && !isExistingImage) {
+        _coverImageIndex = null;
+      } else if (_coverImageIndex != null) {
+        if (isExistingImage) {
+          if (_coverImageIndex! <
+              _existingImageUrls.length + _selectedImages.length) {
+            if (index < _coverImageIndex!) {
+              _coverImageIndex = _coverImageIndex! - 1;
+            }
+          } else {
+            _coverImageIndex = null;
+          }
+        } else {
+          if (_coverImageIndex! > index) {
+            _coverImageIndex = _coverImageIndex! - 1;
+          }
+        }
+      }
+
+      if (_existingImageUrls.isEmpty && _selectedImages.isEmpty) {
+        _coverImageIndex = null;
+      }
     });
   }
 
-  void _setCoverImage(int index) {
+  void _setCoverImage(int index, bool isExistingImage) {
     setState(() {
-      _coverImageIndex = index;
+      _coverImageIndex =
+          index + (isExistingImage ? 0 : _existingImageUrls.length);
     });
   }
 
   @override
+  void initState() {
+    super.initState();
+    _existingImageUrls = widget.initialImageUrls ?? [];
+    _coverImageIndex = widget.initialCoverIndex;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final allImagesCount = _existingImageUrls.length + _selectedImages.length;
+
     return AnimatedCard(
       child: Form(
         child: ListView(
@@ -76,8 +116,6 @@ class PhotoUploadState extends State<PhotoUpload> {
               ),
             ),
             const SizedBox(height: 24),
-            
-            // Zone de sélection d'images
             GestureDetector(
               onTap: _pickImages,
               child: Container(
@@ -122,13 +160,12 @@ class PhotoUploadState extends State<PhotoUpload> {
               ),
             ),
             const SizedBox(height: 20),
-            
-            if (_selectedImages.isNotEmpty)
+            if (allImagesCount > 0)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Images sélectionnées (${_selectedImages.length})',
+                    'Images (${allImagesCount})',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -139,8 +176,15 @@ class PhotoUploadState extends State<PhotoUpload> {
                     height: 120,
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
-                      itemCount: _selectedImages.length,
+                      itemCount: allImagesCount,
                       itemBuilder: (context, index) {
+                        final isExistingImage =
+                            index < _existingImageUrls.length;
+                        final imageIndex = isExistingImage
+                            ? index
+                            : index - _existingImageUrls.length;
+                        final isCoverImage = _coverImageIndex == index;
+
                         return Padding(
                           padding: const EdgeInsets.only(right: 8.0),
                           child: Stack(
@@ -150,27 +194,35 @@ class PhotoUploadState extends State<PhotoUpload> {
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                    color: _coverImageIndex == index 
-                                      ? Theme.of(context).colorScheme.primary 
-                                      : Colors.grey[400]!,
-                                    width: _coverImageIndex == index ? 3 : 1,
+                                    color: isCoverImage
+                                        ? Theme.of(context).colorScheme.primary
+                                        : Colors.grey[400]!,
+                                    width: isCoverImage ? 3 : 1,
                                   ),
                                 ),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(6),
-                                  child: Image.file(
-                                    _selectedImages[index],
-                                    fit: BoxFit.cover,
-                                    width: 120,
-                                    height: 120,
-                                  ),
+                                  child: isExistingImage
+                                      ? Image.network(
+                                          _existingImageUrls[imageIndex],
+                                          fit: BoxFit.cover,
+                                          width: 120,
+                                          height: 120,
+                                        )
+                                      : Image.file(
+                                          _selectedImages[imageIndex],
+                                          fit: BoxFit.cover,
+                                          width: 120,
+                                          height: 120,
+                                        ),
                                 ),
                               ),
                               Positioned(
                                 top: 4,
                                 right: 4,
                                 child: GestureDetector(
-                                  onTap: () => _removeImage(index),
+                                  onTap: () =>
+                                      _removeImage(imageIndex, isExistingImage),
                                   child: Container(
                                     padding: const EdgeInsets.all(2),
                                     decoration: const BoxDecoration(
@@ -189,21 +241,24 @@ class PhotoUploadState extends State<PhotoUpload> {
                                 bottom: 4,
                                 left: 4,
                                 child: GestureDetector(
-                                  onTap: () => _setCoverImage(index),
+                                  onTap: () => _setCoverImage(
+                                      imageIndex, isExistingImage),
                                   child: Container(
                                     padding: const EdgeInsets.all(4),
                                     decoration: BoxDecoration(
-                                      color: _coverImageIndex == index
-                                        ? Theme.of(context).colorScheme.primary
-                                        : Colors.white.withOpacity(0.8),
+                                      color: isCoverImage
+                                          ? Theme.of(context)
+                                              .colorScheme
+                                              .primary
+                                          : Colors.white.withOpacity(0.8),
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
                                       Icons.star,
                                       size: 16,
-                                      color: _coverImageIndex == index
-                                        ? Colors.white
-                                        : Colors.grey[700],
+                                      color: isCoverImage
+                                          ? Colors.white
+                                          : Colors.grey[700],
                                     ),
                                   ),
                                 ),
@@ -217,8 +272,6 @@ class PhotoUploadState extends State<PhotoUpload> {
                 ],
               ),
             const SizedBox(height: 20),
-            
-            // Photo de couverture
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -251,11 +304,18 @@ class PhotoUploadState extends State<PhotoUpload> {
                   child: _coverImageIndex != null
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image.file(
-                            _selectedImages[_coverImageIndex!],
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                          ),
+                          child: _coverImageIndex! < _existingImageUrls.length
+                              ? Image.network(
+                                  _existingImageUrls[_coverImageIndex!],
+                                  fit: BoxFit.cover,
+                                  width: double.infinity,
+                                )
+                              : Image.file(
+                                  _selectedImages[_coverImageIndex! -
+                                      _existingImageUrls.length],
+                                  fit: BoxFit.cover,
+                                  width: double.infinity,
+                                ),
                         )
                       : Center(
                           child: Column(

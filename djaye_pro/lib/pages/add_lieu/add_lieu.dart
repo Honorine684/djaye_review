@@ -3,7 +3,7 @@ import 'package:djaye_pro/service/cloudinary_service.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/components/pick_availableHours.dart';
 import 'package:djaye_pro/components/pick_maps.dart';
-import 'package:djaye_pro/models/Categorie.dart';
+import 'package:djaye_pro/models/categorie.dart';
 import 'package:djaye_pro/pages/dashboard/location_management_screen.dart';
 import 'package:flutter/material.dart';
 
@@ -253,7 +253,7 @@ if (formattedHours == 'Aucun horaire défini') {
         backgroundColor: Colors.white,
         elevation: 0,
         title: Text(
-          'Ajouter un lieu de loisir',
+          'Ajouter un lieu',
           style: TextStyle(
             color: Colors.black87,
             fontWeight: FontWeight.bold,
