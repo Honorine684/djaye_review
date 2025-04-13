@@ -8,18 +8,20 @@ class LocationManagementScreen extends StatefulWidget {
 class _LocationManagementScreenState extends State<LocationManagementScreen> {
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        title: Text('📍 Gestion des Lieux', style: TextStyle(color: Colors.white)),
+        backgroundColor: theme.appBarTheme.backgroundColor,
+        title: Text('📍 Gestion des Lieux', style: TextStyle(color: theme.appBarTheme.foregroundColor)),
         actions: [
           IconButton(
-            icon: Icon(Icons.filter_list, color: Colors.white),
+            icon: Icon(Icons.filter_list, color: theme.appBarTheme.foregroundColor),
             onPressed: () {},
           ),
           IconButton(
-            icon: Icon(Icons.add, color: Colors.white),
+            icon: Icon(Icons.add, color: theme.appBarTheme.foregroundColor),
             onPressed: () => _showAddLocationDialog(),
           ),
         ],
@@ -45,8 +47,10 @@ class _LocationManagementScreenState extends State<LocationManagementScreen> {
     required String address,
     required bool isPartner,
   }) {
+    final theme = Theme.of(context);
+    
     return Card(
-      color: Colors.grey[900],
+      color: theme.cardColor,
       margin: EdgeInsets.only(bottom: 16),
       child: Padding(
         padding: EdgeInsets.all(16),
@@ -59,7 +63,7 @@ class _LocationManagementScreenState extends State<LocationManagementScreen> {
                   child: Text(
                     name,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: theme.textTheme.titleLarge?.color,
                       fontWeight: FontWeight.bold,
                       fontSize: 18,
                     ),
@@ -89,19 +93,19 @@ class _LocationManagementScreenState extends State<LocationManagementScreen> {
             SizedBox(height: 8),
             Text(
               type,
-              style: TextStyle(color: Colors.blue),
+              style: TextStyle(color: theme.colorScheme.primary),
             ),
             SizedBox(height: 4),
             Text(
               address,
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
             ),
             SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 IconButton(
-                  icon: Icon(Icons.edit, color: Colors.white),
+                  icon: Icon(Icons.edit, color: theme.textTheme.bodyLarge?.color),
                   onPressed: () {},
                 ),
                 IconButton(
@@ -109,7 +113,7 @@ class _LocationManagementScreenState extends State<LocationManagementScreen> {
                   onPressed: () {},
                 ),
                 IconButton(
-                  icon: Icon(Icons.visibility, color: Colors.blue),
+                  icon: Icon(Icons.visibility, color: theme.colorScheme.primary),
                   onPressed: () {},
                 ),
               ],
@@ -121,11 +125,13 @@ class _LocationManagementScreenState extends State<LocationManagementScreen> {
   }
 
   void _showAddLocationDialog() {
+    final theme = Theme.of(context);
+    
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.grey[900],
-        title: Text('Ajouter un lieu', style: TextStyle(color: Colors.white)),
+        backgroundColor: theme.cardColor,
+        title: Text('Ajouter un lieu', style: TextStyle(color: theme.textTheme.titleLarge?.color)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -133,46 +139,46 @@ class _LocationManagementScreenState extends State<LocationManagementScreen> {
               TextField(
                 decoration: InputDecoration(
                   labelText: 'Nom du lieu',
-                  labelStyle: TextStyle(color: Colors.grey),
+                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey),
+                    borderSide: BorderSide(color: theme.colorScheme.secondary),
                   ),
                 ),
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
               ),
               SizedBox(height: 16),
               TextField(
                 decoration: InputDecoration(
                   labelText: 'Type',
-                  labelStyle: TextStyle(color: Colors.grey),
+                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey),
+                    borderSide: BorderSide(color: theme.colorScheme.secondary),
                   ),
                 ),
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
               ),
               SizedBox(height: 16),
               TextField(
                 decoration: InputDecoration(
                   labelText: 'Adresse',
-                  labelStyle: TextStyle(color: Colors.grey),
+                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey),
+                    borderSide: BorderSide(color: theme.colorScheme.secondary),
                   ),
                 ),
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
               ),
             ],
           ),
         ),
         actions: [
           TextButton(
-            child: Text('Annuler', style: TextStyle(color: Colors.grey)),
+            child: Text('Annuler', style: TextStyle(color: theme.colorScheme.secondary)),
             onPressed: () => Navigator.pop(context),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blue,
+              backgroundColor: theme.colorScheme.primary,
             ),
             child: Text('Ajouter', style: TextStyle(color: Colors.white)),
             onPressed: () => Navigator.pop(context),

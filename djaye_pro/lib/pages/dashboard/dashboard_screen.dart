@@ -1,10 +1,14 @@
+import 'package:djaye_pro/pages/dashboard/partnership_management_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_pro/constants.dart';
+import 'package:provider/provider.dart';
 import 'location_management_screen.dart';
 import 'function_card.dart';
 import 'statistics_screen.dart';
 import 'activity_item.dart';
 import 'event_management_screen.dart';
+import 'package:djaye_pro/theme.dart';
+import 'package:djaye_pro/theme_provider.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -16,26 +20,41 @@ class AdminDashboardScreen extends StatefulWidget {
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
+   
+    final theme = Theme.of(context);
+    
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: theme.appBarTheme.backgroundColor,
         elevation: 0,
         title: Padding(
-          padding: const EdgeInsets.only(left: 150.0),
+          padding: const EdgeInsets.only(left: 15.0),
           child: Text(
             'Admin Dashboard',
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: theme.appBarTheme.foregroundColor),
           ),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.search, color: Colors.white),
+            icon: Icon(Icons.search, color: theme.appBarTheme.foregroundColor),
             onPressed: () {},
           ),
           IconButton(
-            icon: Icon(Icons.notifications, color: Colors.white),
+            icon: Icon(Icons.notifications, color: theme.appBarTheme.foregroundColor),
             onPressed: () {},
+          ),
+         
+          IconButton(
+            icon: Icon(
+              Provider.of<ThemeProvider>(context).themeData == lightMode 
+                  ? Icons.dark_mode 
+                  : Icons.light_mode,
+              color: theme.appBarTheme.foregroundColor
+            ),
+            onPressed: () {
+              Provider.of<ThemeProvider>(context, listen: false).toggleTheme();
+            },
           ),
         ],
       ),
@@ -59,12 +78,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _buildHeader() {
+    final theme = Theme.of(context);
+    
     return Row(
       children: [
         Text(
           "Gestion",
           style: TextStyle(
-            color: Colors.white,
+            color: theme.textTheme.titleLarge?.color,
             fontSize: 24,
             fontWeight: FontWeight.bold,
           ),
@@ -72,7 +93,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         Spacer(),
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.blue,
+            backgroundColor: theme.colorScheme.primary,
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           ),
           onPressed: () {},
@@ -87,6 +108,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _buildFunctionGrid() {
+    final theme = Theme.of(context);
+    
     return GridView.count(
       shrinkWrap: true,
       physics: NeverScrollableScrollPhysics(),
@@ -95,41 +118,60 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       mainAxisSpacing: 16,
       childAspectRatio: 1.3,
       children: [
-        FunctionCard(
-          color: Color(0xFF2697FF),
-          title: "📍 Lieux",
-          description: "Restaurants, bars, autres lieux",
-          count: "152 lieux",
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => LocationManagementScreen()),
+        Card(
+          elevation: 6,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: FunctionCard(
+            color: Color(0xFF2697FF),
+            title: "📍 Lieux",
+            description: "Restaurants, bars, autres lieux",
+            count: "152 lieux",
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => LocationManagementScreen()),
+            ),
           ),
         ),
-        FunctionCard(
-          color: Color(0xFFA4CDFF),
-          title: "📅 Événements",
-          description: "Concerts, expos, spectacles",
-          count: "43 événements",
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => EventManagementScreen()),
+        Card(
+          elevation: 6,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: FunctionCard(
+            color: Color(0xFFA4CDFF),
+            title: "📅 Événements",
+            description: "Concerts, expos, spectacles",
+            count: "43 événements",
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => EventManagementScreen()),
+            ),
           ),
         ),
-        FunctionCard(
-          color: Color(0xFF26E5FF),
-          title: "⭐ Partenariats",
-          description: "Lieux partenaires",
-          count: "28 partenaires",
-          onTap: () {}, // Implement partnership navigation
+        Card(
+          elevation: 6,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: FunctionCard(
+            color: Color(0xFF26E5FF),
+            title: "⭐ Partenariats",
+            description: "Lieux partenaires",
+            count: "28 partenaires",
+             onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => PartnerListScreen()),
+            ),
+          ),
         ),
-        FunctionCard(
-          color: Colors.green,
-          title: "📊 Statistiques",
-          description: "Analyses et tendances",
-          count: "Voir détails",
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => StatisticsScreen()),
+        Card(
+          elevation: 6,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: FunctionCard(
+            color: Colors.green,
+            title: "📊 Statistiques",
+            description: "Analyses et tendances",
+            count: "Voir détails",
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => StatisticsScreen()),
+            ),
           ),
         ),
       ],
@@ -137,6 +179,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _buildRecentActivities() {
+    final theme = Theme.of(context);
+    
     return Column(
       children: [
         Row(
@@ -145,7 +189,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             Text(
               "Dernières Activités",
               style: TextStyle(
-                color: Colors.white,
+                color: theme.textTheme.titleLarge?.color,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -154,7 +198,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               onPressed: () {},
               child: Text(
                 "Voir Tout",
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: theme.colorScheme.primary),
               ),
             ),
           ],
@@ -162,8 +206,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         Container(
           padding: EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.grey[900],
+            color: theme.cardColor,
             borderRadius: BorderRadius.circular(10),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 4,
+                offset: Offset(0, 2),
+              ),
+            ],
           ),
           child: Column(
             children: [
@@ -205,25 +256,27 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _buildActivityHeader() {
+    final theme = Theme.of(context);
+    
     return Row(
       children: [
         Expanded(
           flex: 2,
           child: Text(
             "Élément",
-            style: TextStyle(color: Colors.grey),
+            style: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
           ),
         ),
         Expanded(
           child: Text(
             "Date",
-            style: TextStyle(color: Colors.grey),
+            style: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
           ),
         ),
         Expanded(
           child: Text(
             "Action",
-            style: TextStyle(color: Colors.grey),
+            style: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
           ),
         ),
       ],
@@ -231,6 +284,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _buildRecentComments() {
+    final theme = Theme.of(context);
+    
     return Column(
       children: [
         Row(
@@ -239,7 +294,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             Text(
               "💬 Commentaires Récents",
               style: TextStyle(
-                color: Colors.white,
+                color: theme.textTheme.titleLarge?.color,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -248,7 +303,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               onPressed: () {},
               child: Text(
                 "Voir Tout",
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: theme.colorScheme.primary),
               ),
             ),
           ],

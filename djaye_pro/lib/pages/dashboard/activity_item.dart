@@ -35,7 +35,7 @@ class ActivityItem extends StatelessWidget {
             flex: 2,
             child: Text(
               name,
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: Colors.black),
             ),
           ),
           Expanded(
