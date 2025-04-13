@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_pro/constants.dart';
 import 'package:provider/provider.dart';
@@ -112,16 +113,54 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       mainAxisSpacing: 16,
       childAspectRatio: 1.3,
       children: [
-        FunctionCard(
-          color: Color(0xFF2697FF),
-          title: "📍 Lieux",
-          description: "Restaurants, bars, autres lieux",
-          count: "152 lieux",
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => LocationManagementScreen()),
-          ),
+StreamBuilder<QuerySnapshot>(
+  stream: FirebaseFirestore.instance
+      .collection('lieux')
+      .limit(1) 
+      .snapshots(),
+  builder: (context, snapshot) {
+    if (snapshot.hasError) {
+      return FunctionCard(
+        color: const Color(0xFF2697FF),
+        title: "📍 Lieux",
+        description: "Erreur de chargement",
+        count: "? lieux",
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => LocationManagementScreen()),
         ),
+      );
+    }
+
+    if (!snapshot.hasData) {
+      return FunctionCard(
+        color: const Color(0xFF2697FF),
+        title: "📍 Lieux",
+        description: "Chargement...",
+        count: "... lieux",
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => LocationManagementScreen()),
+        ),
+      );
+    }
+
+    final count = snapshot.data!.docs.isEmpty 
+        ? 0 
+        : snapshot.data!.size;
+
+    return FunctionCard(
+      color: const Color(0xFF2697FF),
+      title: "📍 Lieux",
+      description: "Restaurants, bars, autres lieux",
+      count: "$count lieux",
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => LocationManagementScreen()),
+      ),
+    );
+  },
+),
         FunctionCard(
           color: Color(0xFFA4CDFF),
           title: "📅 Événements",

@@ -24,6 +24,8 @@ class PlaceService {
     double latitude,
     double longitude,
     double prixEntree,
+    double prixMinimum,
+    double prixMaximum,
     List <String> equipements,
     List<String> images,
     String photoCouverture,
@@ -46,6 +48,8 @@ class PlaceService {
       'longitude':longitude,
       'etat': etat,
       'prixEntree':prixEntree,
+      'prixMinimum':prixMinimum,
+      'prixMaximum':prixMaximum,
       'equipements':FieldValue.arrayUnion(equipements),
       'images': FieldValue.arrayUnion(images),
       'photoCouverture':photoCouverture,
@@ -61,4 +65,27 @@ class PlaceService {
     rethrow;
    }
 }
+
+Future<void> deleteLocation(String id)async{
+  return lieu.doc(id).delete();
 }
+
+Future<void> updateLieu(String id, Map<String, dynamic> data) async {
+    await FirebaseFirestore.instance
+        .collection('lieux')
+        .doc(id)
+        .update(data);
+  }
+  Future<Map<String, dynamic>?> getLieuById(String id) async {
+    try {
+      final doc = await FirebaseFirestore.instance.collection('lieux').doc(id).get();
+      if (doc.exists) {
+        return {...doc.data()!, 'id': doc.id};
+      }
+      return null;
+    } catch (e) {
+      rethrow;
+    }
+  }
+}
+
