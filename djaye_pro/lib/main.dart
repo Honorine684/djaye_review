@@ -8,36 +8,43 @@ import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
 import 'package:djaye_pro/pages/add_lieu/add_lieu.dart';
 import 'package:djaye_pro/pages/home/home.dart';
 import 'package:djaye_pro/pages/profil/profil_page.dart';
-import 'package:djaye_pro/partner/partner_service.dart';
+import 'package:djaye_pro/firebase_options.dart';
+import 'package:djaye_pro/pages/test/morph.dart';
+import 'package:djaye_pro/widgets/navbar.dart';
+import 'package:djaye_pro/providers/theme_provider.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'package:provider/provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
+    options: DefaultFirebaseOptions.currentPlatform
   );
 
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (context) => ThemeProvider()),
-        ChangeNotifierProvider(create: (context) => PartnerService()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
-      child: const MyApp(),
-    ),
+      child: MyApp(),
+    )
   );
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: themeProvider.themeData,
-      home: MainApp(),
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return MaterialApp(
+          title: 'Djaye Pro',
+          home: MainApp(),
+          debugShowCheckedModeBanner: false,
+          theme: themeProvider.getTheme(),
+        );
+      },
     );
   }
 }
@@ -53,27 +60,55 @@ class _MainAppState extends State<MainApp> {
   int _selectedIndex = 0;
 
   final List<Widget> _screens = [
-    Home(),
     AdminDashboardScreen(),
     Addlieu(),
+    Home(),
+    // FuturisticDesignPage(),
     ProfilePage(),
   ];
 
   final List<IconData> _icons = [
-    Icons.home,
     Icons.dashboard,
-    Icons.add_circle,
-    Icons.person,
+    Icons.category,
+    Icons.date_range_outlined,
+    Icons.person_outline_outlined,
   ];
-
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true, 
       body: _screens[_selectedIndex],
       floatingActionButton: FloatingActionButton(
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        child: const Icon(Icons.add),
+        elevation: 8,
+        backgroundColor: Colors.transparent,
+        child: Container(
+          width: 60,
+          height: 60,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Theme.of(context).colorScheme.primary,
+                Theme.of(context).colorScheme.primary.withOpacity(0.7),
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
+                blurRadius: 15,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.add,
+            color: Colors.white,
+            size: 30,
+          ),
+        ),
         onPressed: () {
           setState(() {
             _selectedIndex = 2; 
@@ -81,23 +116,12 @@ class _MainAppState extends State<MainApp> {
         },
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: AnimatedBottomNavigationBar(
-        icons: _icons,
-        activeIndex: _selectedIndex,
-        gapLocation: GapLocation.center,
-        notchSmoothness: NotchSmoothness.softEdge,
-        leftCornerRadius: 30,
-        rightCornerRadius: 30,
+      bottomNavigationBar: FuturisticNavBar(
+        selectedIndex: _selectedIndex,
         onTap: (index) => setState(() => _selectedIndex = index),
-        activeColor: Theme.of(context).colorScheme.primary,
-        inactiveColor: Colors.grey,
-        backgroundColor: Colors.white,
-        shadow: const BoxShadow(
-          color: Colors.black26,
-          blurRadius: 10,
-          offset: Offset(0, -3),
-        ),
-        iconSize: 24,
+        icons: _icons,
+        primaryColor: Theme.of(context).colorScheme.primary,
+        backgroundColor: Theme.of(context).colorScheme.background,
       ),
     );
   }
