@@ -76,7 +76,7 @@ class _MainAppState extends State<MainApp> {
         child: const Icon(Icons.add),
         onPressed: () {
           setState(() {
-            _selectedIndex = 2; // Index de l'écran Addlieu
+            _selectedIndex = 2; 
           });
         },
       ),
