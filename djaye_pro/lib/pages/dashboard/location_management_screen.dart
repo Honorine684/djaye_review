@@ -15,18 +15,20 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
    final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        title: Text('📍 Gestion des Lieux', style: TextStyle(color: Colors.white)),
+        backgroundColor: theme.appBarTheme.backgroundColor,
+        title: Text('📍 Gestion des Lieux', style: TextStyle(color: theme.appBarTheme.foregroundColor)),
         actions: [
           IconButton(
-            icon: Icon(Icons.filter_list, color: Colors.white),
+            icon: Icon(Icons.filter_list, color: theme.appBarTheme.foregroundColor),
             onPressed: () {},
           ),
           IconButton(
-            icon: Icon(Icons.add, color: Colors.white),
+            icon: Icon(Icons.add, color: theme.appBarTheme.foregroundColor),
             onPressed: () => _showAddLocationDialog(),
           ),
         ],
@@ -286,11 +288,13 @@ void _viewLocationDetails(String id) async {
   }
 
   void _showAddLocationDialog() {
+    final theme = Theme.of(context);
+    
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.grey[900],
-        title: Text('Ajouter un lieu', style: TextStyle(color: Colors.white)),
+        backgroundColor: theme.cardColor,
+        title: Text('Ajouter un lieu', style: TextStyle(color: theme.textTheme.titleLarge?.color)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -298,46 +302,46 @@ void _viewLocationDetails(String id) async {
               TextField(
                 decoration: InputDecoration(
                   labelText: 'Nom du lieu',
-                  labelStyle: TextStyle(color: Colors.grey),
+                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey),
+                    borderSide: BorderSide(color: theme.colorScheme.secondary),
                   ),
                 ),
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
               ),
               SizedBox(height: 16),
               TextField(
                 decoration: InputDecoration(
                   labelText: 'Type',
-                  labelStyle: TextStyle(color: Colors.grey),
+                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey),
+                    borderSide: BorderSide(color: theme.colorScheme.secondary),
                   ),
                 ),
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
               ),
               SizedBox(height: 16),
               TextField(
                 decoration: InputDecoration(
                   labelText: 'Adresse',
-                  labelStyle: TextStyle(color: Colors.grey),
+                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey),
+                    borderSide: BorderSide(color: theme.colorScheme.secondary),
                   ),
                 ),
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
               ),
             ],
           ),
         ),
         actions: [
           TextButton(
-            child: Text('Annuler', style: TextStyle(color: Colors.grey)),
+            child: Text('Annuler', style: TextStyle(color: theme.colorScheme.secondary)),
             onPressed: () => Navigator.pop(context),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blue,
+              backgroundColor: theme.colorScheme.primary,
             ),
             child: Text('Ajouter', style: TextStyle(color: Colors.white)),
             onPressed: () => Navigator.pop(context),

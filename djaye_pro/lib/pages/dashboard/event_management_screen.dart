@@ -10,18 +10,20 @@ class EventManagementScreen extends StatefulWidget {
 class _EventManagementScreenState extends State<EventManagementScreen> {
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        title: Text('📅 Gestion des Événements', style: TextStyle(color: Colors.white)),
+        backgroundColor: theme.appBarTheme.backgroundColor,
+        title: Text('📅 Gestion des Événements', style: TextStyle(color: theme.appBarTheme.foregroundColor)),
         actions: [
           IconButton(
-            icon: Icon(Icons.filter_list, color: Colors.white),
+            icon: Icon(Icons.filter_list, color: theme.appBarTheme.foregroundColor),
             onPressed: () {},
           ),
           IconButton(
-            icon: Icon(Icons.add, color: Colors.white),
+            icon: Icon(Icons.add, color: theme.appBarTheme.foregroundColor),
             onPressed: () => _showAddEventDialog(),
           ),
         ],
@@ -47,8 +49,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
     required String date,
     required String location,
   }) {
+    final theme = Theme.of(context);
+    
     return Card(
-      color: Colors.grey[900],
+      color: theme.cardColor,
       margin: EdgeInsets.only(bottom: 16),
       child: Padding(
         padding: EdgeInsets.all(16),
@@ -58,7 +62,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
             Text(
               title,
               style: TextStyle(
-                color: Colors.white,
+                color: theme.textTheme.titleLarge?.color,
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
               ),
@@ -69,27 +73,27 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.blue.withOpacity(0.2),
+                    color: theme.colorScheme.primary.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     type,
-                    style: TextStyle(color: Colors.blue, fontSize: 12),
+                    style: TextStyle(color: theme.colorScheme.primary, fontSize: 12),
                   ),
                 ),
                 SizedBox(width: 8),
-                Icon(Icons.calendar_today, color: Colors.grey, size: 16),
+                Icon(Icons.calendar_today, color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7), size: 16),
                 SizedBox(width: 4),
                 Text(
                   date,
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                 ),
                 SizedBox(width: 8),
-                Icon(Icons.location_on, color: Colors.grey, size: 16),
+                Icon(Icons.location_on, color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7), size: 16),
                 SizedBox(width: 4),
                 Text(
                   location,
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                 ),
               ],
             ),
@@ -98,7 +102,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 IconButton(
-                  icon: Icon(Icons.edit, color: Colors.white),
+                  icon: Icon(Icons.edit, color: theme.textTheme.bodyLarge?.color),
                   onPressed: () {},
                 ),
                 IconButton(
@@ -106,7 +110,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                   onPressed: () {},
                 ),
                 IconButton(
-                  icon: Icon(Icons.visibility, color: Colors.blue),
+                  icon: Icon(Icons.visibility, color: theme.colorScheme.primary),
                   onPressed: () {},
                 ),
               ],
@@ -118,11 +122,13 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
   }
 
   void _showAddEventDialog() {
+    final theme = Theme.of(context);
+    
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.grey[900],
-        title: Text('Ajouter un événement', style: TextStyle(color: Colors.white)),
+        backgroundColor: theme.cardColor,
+        title: Text('Ajouter un événement', style: TextStyle(color: theme.textTheme.titleLarge?.color)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -130,58 +136,58 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
               TextField(
                 decoration: InputDecoration(
                   labelText: 'Titre',
-                  labelStyle: TextStyle(color: Colors.grey),
+                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey),
+                    borderSide: BorderSide(color: theme.colorScheme.secondary),
                   ),
                 ),
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
               ),
               SizedBox(height: 16),
               TextField(
                 decoration: InputDecoration(
                   labelText: 'Type',
-                  labelStyle: TextStyle(color: Colors.grey),
+                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey),
+                    borderSide: BorderSide(color: theme.colorScheme.secondary),
                   ),
                 ),
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
               ),
               SizedBox(height: 16),
               TextField(
                 decoration: InputDecoration(
                   labelText: 'Date',
-                  labelStyle: TextStyle(color: Colors.grey),
+                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey),
+                    borderSide: BorderSide(color: theme.colorScheme.secondary),
                   ),
-                  suffixIcon: Icon(Icons.calendar_today, color: Colors.grey),
+                  suffixIcon: Icon(Icons.calendar_today, color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                 ),
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
               ),
               SizedBox(height: 16),
               TextField(
                 decoration: InputDecoration(
                   labelText: 'Lieu',
-                  labelStyle: TextStyle(color: Colors.grey),
+                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey),
+                    borderSide: BorderSide(color: theme.colorScheme.secondary),
                   ),
                 ),
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
               ),
             ],
           ),
         ),
         actions: [
           TextButton(
-            child: Text('Annuler', style: TextStyle(color: Colors.grey)),
+            child: Text('Annuler', style: TextStyle(color: theme.colorScheme.secondary)),
             onPressed: () => Navigator.pop(context),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blue,
+              backgroundColor: theme.colorScheme.primary,
             ),
             child: Text('Ajouter', style: TextStyle(color: Colors.white)),
             onPressed: () => Navigator.pop(context),

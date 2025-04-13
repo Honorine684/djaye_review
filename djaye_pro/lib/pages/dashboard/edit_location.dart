@@ -318,10 +318,10 @@ class EditLocationScreenState extends State<EditLocationScreen>
 
         imageUrls.addAll(newImageUrls);
 
-        if (coverImageIndex != null &&
-            coverImageIndex >= photoState.allImageUrls.length) {
+        if (coverImageIndex! >= photoState.allImageUrls.length) {
           coverImageIndex = photoState.allImageUrls.length +
               (photoState.coverImageIndex! - photoState.allImageUrls.length);
+        // ignore: unnecessary_null_comparison
         } else if (coverImageIndex == null && imageUrls.isNotEmpty) {
           coverImageIndex = 0;
         }

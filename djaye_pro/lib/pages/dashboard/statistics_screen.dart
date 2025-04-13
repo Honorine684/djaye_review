@@ -10,18 +10,20 @@ class StatisticsScreen extends StatefulWidget {
 class _StatisticsScreenState extends State<StatisticsScreen> {
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        title: Text('📊 Statistiques', style: TextStyle(color: Colors.white)),
+        backgroundColor: theme.appBarTheme.backgroundColor,
+        title: Text('📊 Statistiques', style: TextStyle(color: theme.appBarTheme.foregroundColor)),
         actions: [
           IconButton(
-            icon: Icon(Icons.date_range, color: Colors.white),
+            icon: Icon(Icons.date_range, color: theme.appBarTheme.foregroundColor),
             onPressed: () => _showDateRangePicker(),
           ),
           IconButton(
-            icon: Icon(Icons.download, color: Colors.white),
+            icon: Icon(Icons.download, color: theme.appBarTheme.foregroundColor),
             onPressed: () => _exportStatistics(),
           ),
         ],
@@ -68,13 +70,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 height: 200,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: Colors.grey[800],
+                  color: theme.colorScheme.surface,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Center(
                   child: Text(
                     "Graphique d'activité",
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: theme.textTheme.bodyLarge?.color),
                   ),
                 ),
               ),
@@ -87,13 +89,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 height: 180,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: Colors.grey[800],
+                  color: theme.colorScheme.surface,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Center(
                   child: Text(
                     "Graphique de performance",
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: theme.textTheme.bodyLarge?.color),
                   ),
                 ),
               ),
@@ -109,10 +111,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     required String subtitle,
     required Widget child,
   }) {
+    final theme = Theme.of(context);
+    
     return Container(
       padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.grey[900],
+        color: theme.cardColor,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -121,7 +125,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           Text(
             title,
             style: TextStyle(
-              color: Colors.white,
+              color: theme.textTheme.titleLarge?.color,
               fontWeight: FontWeight.bold,
               fontSize: 18,
             ),
@@ -129,7 +133,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           SizedBox(height: 4),
           Text(
             subtitle,
-            style: TextStyle(color: Colors.grey, fontSize: 12),
+            style: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7), fontSize: 12),
           ),
           SizedBox(height: 16),
           child,
@@ -143,6 +147,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     required String name,
     required String value,
   }) {
+    final theme = Theme.of(context);
+    
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -168,12 +174,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           Expanded(
             child: Text(
               name,
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: theme.textTheme.bodyLarge?.color),
             ),
           ),
           Text(
             value,
-            style: TextStyle(color: Colors.blue),
+            style: TextStyle(color: theme.colorScheme.primary),
           ),
         ],
       ),
@@ -181,20 +187,31 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   }
 
   void _showDateRangePicker() {
+    final theme = Theme.of(context);
+    
     showDateRangePicker(
       context: context,
       firstDate: DateTime(2023),
       lastDate: DateTime.now(),
       builder: (context, child) {
         return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: Colors.blue,
-              onPrimary: Colors.white,
-              surface: Colors.grey[900]!,
-              onSurface: Colors.white,
-            ),
-          ),
+          data: theme.brightness == Brightness.dark 
+              ? ThemeData.dark().copyWith(
+                  colorScheme: ColorScheme.dark(
+                    primary: theme.colorScheme.primary,
+                    onPrimary: Colors.white,
+                    surface: theme.cardColor,
+                    onSurface: theme.textTheme.bodyLarge?.color ?? Colors.white,
+                  ),
+                )
+              : ThemeData.light().copyWith(
+                  colorScheme: ColorScheme.light(
+                    primary: theme.colorScheme.primary,
+                    onPrimary: Colors.white,
+                    surface: theme.cardColor,
+                    onSurface: theme.textTheme.bodyLarge?.color ?? Colors.black,
+                  ),
+                ),
           child: child!,
         );
       },
@@ -205,7 +222,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Export des statistiques en cours...'),
-        backgroundColor: Colors.blue,
+        backgroundColor: Theme.of(context).colorScheme.primary,
       ),
     );
   }

@@ -1,35 +1,45 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:provider/provider.dart';
+import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
+import 'firebase_options.dart';
+import 'theme_provider.dart';
 import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
 import 'package:djaye_pro/pages/add_lieu/add_lieu.dart';
 import 'package:djaye_pro/pages/home/home.dart';
 import 'package:djaye_pro/pages/profil/profil_page.dart';
-import 'package:djaye_pro/firebase_options.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
-import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
+import 'package:djaye_pro/partner/partner_service.dart';
 
-Future<void> main() async {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform
+    options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // final categoryService = CategoryService();
-  // await categoryService.initializeCategories();
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) => ThemeProvider()),
+        ChangeNotifierProvider(create: (context) => PartnerService()),
+      ],
+      child: const MyApp(),
+    ),
+  );
+}
 
-  runApp(MaterialApp(
-    home: MainApp(),
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      primaryColor: Color(0xFF228B22), 
-      colorScheme: ColorScheme.light(
-        primary: Color(0xFF228B22),
-        secondary: Color(0xFFFFA500), 
-        tertiary: Color(0xFFE63946), 
-        surface: Colors.white,
-      ),
-      fontFamily: 'Comic Neue',
-    )
-  ));
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: themeProvider.themeData,
+      home: MainApp(),
+    );
+  }
 }
 
 class MainApp extends StatefulWidget {
@@ -41,14 +51,14 @@ class MainApp extends StatefulWidget {
 
 class _MainAppState extends State<MainApp> {
   int _selectedIndex = 0;
-  
+
   final List<Widget> _screens = [
     Home(),
     AdminDashboardScreen(),
     Addlieu(),
     ProfilePage(),
   ];
-  
+
   final List<IconData> _icons = [
     Icons.home,
     Icons.dashboard,
@@ -63,7 +73,7 @@ class _MainAppState extends State<MainApp> {
       body: _screens[_selectedIndex],
       floatingActionButton: FloatingActionButton(
         backgroundColor: Theme.of(context).colorScheme.primary,
-        child: Icon(Icons.add),
+        child: const Icon(Icons.add),
         onPressed: () {
           setState(() {
             _selectedIndex = 2; // Index de l'écran Addlieu
@@ -82,7 +92,7 @@ class _MainAppState extends State<MainApp> {
         activeColor: Theme.of(context).colorScheme.primary,
         inactiveColor: Colors.grey,
         backgroundColor: Colors.white,
-        shadow: BoxShadow(
+        shadow: const BoxShadow(
           color: Colors.black26,
           blurRadius: 10,
           offset: Offset(0, -3),
