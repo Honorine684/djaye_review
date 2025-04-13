@@ -1,5 +1,7 @@
+import 'package:djaye_pro/pages/add_event/add_event.dart';
 import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
 import 'package:djaye_pro/pages/add_lieu/add_lieu.dart';
+import 'package:djaye_pro/pages/dashboard/event_management_screen.dart';
 import 'package:djaye_pro/pages/home/home.dart';
 import 'package:djaye_pro/pages/profil/profil_page.dart';
 import 'package:djaye_pro/firebase_options.dart';
@@ -56,7 +58,7 @@ class _MainAppState extends State<MainApp> {
   final List<Widget> _screens = [
     AdminDashboardScreen(),
     Addlieu(),
-    Home(),
+    EventManagementScreen(),
     // FuturisticDesignPage(),
     ProfilePage(),
   ];
