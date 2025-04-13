@@ -5,6 +5,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:djaye_pro/auth/connexion.dart';
 import 'package:glass_kit/glass_kit.dart';
 
+import 'backgroundAnimer';
+
 class Inscription extends StatefulWidget {
   const Inscription({super.key});
 
@@ -100,14 +102,18 @@ class _InscriptionState extends State<Inscription> {
     return Scaffold(
       body: Stack(
         children: [
+           
           // 🔲 FOND FLUO
           Container(
-            decoration: const BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage("assets/images/back.jpg"), // ton fond stylé ici
-                fit: BoxFit.cover,
-              ),
-            ),
+            // decoration: const BoxDecoration(
+            //   image: DecorationImage(
+            //     image: AssetImage("assets/images/back.jpg"), // ton fond stylé ici
+            //     fit: BoxFit.cover,
+            //   ),
+            // ),
+            child:  AnimatedBackgroundDJAYE(
+            child: const SizedBox.expand(), // pour occuper tout l'espace
+          ),
           ),
           Center(
             child: SingleChildScrollView(
