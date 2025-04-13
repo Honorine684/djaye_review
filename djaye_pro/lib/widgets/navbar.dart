@@ -111,7 +111,7 @@ class FuturisticNavBar extends StatelessWidget {
           icons[index],
           color: isSelected 
               ? Colors.white.withOpacity(0.4)
-              : Colors.white.withOpacity(0.7),
+              : Colors.white.withOpacity(1), //0.7
           size: 26,
         ),
       ),

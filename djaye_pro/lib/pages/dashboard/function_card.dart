@@ -17,13 +17,23 @@ class FunctionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
     return InkWell(
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.grey[900],
+          color: isDark ? Colors.grey[900] : Colors.white,
           borderRadius: BorderRadius.circular(10),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 5,
+              spreadRadius: 1,
+              offset: Offset(0, 2),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,7 +44,7 @@ class FunctionCard extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    color: Colors.white, 
+                    color: isDark ? Colors.white : Colors.black87, 
                     fontWeight: FontWeight.bold,
                     fontSize: 14.2
                   ),
@@ -45,7 +55,10 @@ class FunctionCard extends StatelessWidget {
             SizedBox(height: 8),
             Text(
               description,
-              style: TextStyle(color: Colors.grey, fontSize: 10),
+              style: TextStyle(
+                color: isDark ? Colors.grey : Colors.grey[700], 
+                fontSize: 10
+              ),
             ),
             Spacer(),
             Row(

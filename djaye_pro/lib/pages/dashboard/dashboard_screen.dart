@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:djaye_pro/constants.dart';
+import 'package:provider/provider.dart';
+import 'package:djaye_pro/providers/theme_provider.dart';
 import 'location_management_screen.dart';
 import 'function_card.dart';
 import 'statistics_screen.dart';
@@ -16,26 +18,37 @@ class AdminDashboardScreen extends StatefulWidget {
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
+    
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: colorScheme.background,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: colorScheme.surface,
         elevation: 0,
-        title: Padding(
-          padding: const EdgeInsets.only(left: 150.0),
-          child: Text(
-            'Admin Dashboard',
-            style: TextStyle(color: Colors.white),
-          ),
+        title: Text(
+          'Admin Dashboard',
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.search, color: Colors.white),
+            icon: Icon(Icons.search, color: isDark ? Colors.white : Colors.black87),
             onPressed: () {},
           ),
           IconButton(
-            icon: Icon(Icons.notifications, color: Colors.white),
+            icon: Icon(Icons.notifications, color: isDark ? Colors.white : Colors.black87),
             onPressed: () {},
+          ),
+          // Ajout du bouton de basculement de thème dans la barre d'application
+          IconButton(
+            icon: Icon(
+              isDark ? Icons.light_mode : Icons.dark_mode,
+              color: isDark ? Colors.white : Colors.black87,
+            ),
+            onPressed: () {
+              themeProvider.toggleTheme();
+            },
           ),
         ],
       ),
@@ -45,26 +58,29 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(height: 16),
-            _buildHeader(),
+            _buildHeader(context),
             SizedBox(height: 20),
-            _buildFunctionGrid(),
+            _buildFunctionGrid(context),
             SizedBox(height: 30),
-            _buildRecentActivities(),
+            _buildRecentActivities(context),
             SizedBox(height: 20),
-            _buildRecentComments(),
+            _buildRecentComments(context),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
+    
     return Row(
       children: [
         Text(
           "Gestion",
           style: TextStyle(
-            color: Colors.white,
+            color: isDark ? Colors.white : Colors.black87,
             fontSize: 24,
             fontWeight: FontWeight.bold,
           ),
@@ -72,7 +88,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         Spacer(),
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.blue,
+            backgroundColor: colorScheme.primary,
+            foregroundColor: Colors.white,
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           ),
           onPressed: () {},
@@ -86,7 +103,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildFunctionGrid() {
+  Widget _buildFunctionGrid(BuildContext context) {
     return GridView.count(
       shrinkWrap: true,
       physics: NeverScrollableScrollPhysics(),
@@ -136,7 +153,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildRecentActivities() {
+  Widget _buildRecentActivities(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
+    
     return Column(
       children: [
         Row(
@@ -145,7 +165,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             Text(
               "Dernières Activités",
               style: TextStyle(
-                color: Colors.white,
+                color: isDark ? Colors.white : Colors.black87,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -154,7 +174,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               onPressed: () {},
               child: Text(
                 "Voir Tout",
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: colorScheme.primary),
               ),
             ),
           ],
@@ -162,12 +182,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         Container(
           padding: EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.grey[900],
+            color: isDark ? Colors.grey[900] : Colors.grey[100],
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
             children: [
-              _buildActivityHeader(),
+              _buildActivityHeader(context),
               SizedBox(height: 10),
               ActivityItem(
                 icon: Icons.restaurant,
@@ -204,33 +224,38 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildActivityHeader() {
+  Widget _buildActivityHeader(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
     return Row(
       children: [
         Expanded(
           flex: 2,
           child: Text(
             "Élément",
-            style: TextStyle(color: Colors.grey),
+            style: TextStyle(color: isDark ? Colors.grey : Colors.grey[700]),
           ),
         ),
         Expanded(
           child: Text(
             "Date",
-            style: TextStyle(color: Colors.grey),
+            style: TextStyle(color: isDark ? Colors.grey : Colors.grey[700]),
           ),
         ),
         Expanded(
           child: Text(
             "Action",
-            style: TextStyle(color: Colors.grey),
+            style: TextStyle(color: isDark ? Colors.grey : Colors.grey[700]),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildRecentComments() {
+  Widget _buildRecentComments(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
+    
     return Column(
       children: [
         Row(
@@ -239,7 +264,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             Text(
               "💬 Commentaires Récents",
               style: TextStyle(
-                color: Colors.white,
+                color: isDark ? Colors.white : Colors.black87,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -248,7 +273,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               onPressed: () {},
               child: Text(
                 "Voir Tout",
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: colorScheme.primary),
               ),
             ),
           ],

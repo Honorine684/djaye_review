@@ -7,7 +7,8 @@ class ActivityItem extends StatelessWidget {
   final String date;
   final String action;
 
-  const ActivityItem({super.key, 
+  const ActivityItem({
+    super.key, 
     required this.icon,
     required this.color,
     required this.name,
@@ -17,6 +18,8 @@ class ActivityItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -35,13 +38,13 @@ class ActivityItem extends StatelessWidget {
             flex: 2,
             child: Text(
               name,
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: isDark ? Colors.white : Colors.black87),
             ),
           ),
           Expanded(
             child: Text(
               date,
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: isDark ? Colors.grey : Colors.grey[700]),
             ),
           ),
           Expanded(

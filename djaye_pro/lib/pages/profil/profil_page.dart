@@ -1,29 +1,6 @@
+import 'package:djaye_pro/widgets/theme_toggle_widget.dart';
 import 'package:flutter/material.dart';
-
-/* class ProfileApp extends StatelessWidget {
-  const ProfileApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Profile UI',
-      theme: ThemeData.light(useMaterial3: true).copyWith(
-        colorScheme: ColorScheme.light(
-          primary: Colors.deepPurple,
-          surface: Colors.white,
-        ),
-      ),
-      darkTheme: ThemeData.dark(useMaterial3: true).copyWith(
-        colorScheme: ColorScheme.dark(
-          primary: Colors.pinkAccent,
-          surface: const Color(0xFF0A0A0A),
-        ),
-      ),
-      themeMode: ThemeMode.system,
-      home: const ProfilePage(),
-    );
-  }
-} */
+import 'package:djaye_pro/providers/theme_provider.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -31,10 +8,18 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme;
-   // final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: color.surface,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Text('Mon Profil', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+        actions: [
+          ThemeToggleIcon(),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -53,6 +38,29 @@ class ProfilePage extends StatelessWidget {
               'Active since - Jul, 2019',
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            const SizedBox(height: 10),
+            
+            // Theme toggle switch with label
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isDark ? Icons.dark_mode : Icons.light_mode,
+                    color: color.primary,
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    isDark ? 'Mode sombre' : 'Mode clair',
+                    style: TextStyle(color: color.primary),
+                  ),
+                  Spacer(),
+                  ThemeToggle(),
+                ],
+              ),
+            ),
+            
             const SizedBox(height: 20),
             _sectionTitle('Personal Information', context),
             _infoTile(Icons.email, 'Email', 'heard_j@gmail.com'),

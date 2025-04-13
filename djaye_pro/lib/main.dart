@@ -5,10 +5,12 @@ import 'package:djaye_pro/pages/profil/profil_page.dart';
 import 'package:djaye_pro/firebase_options.dart';
 import 'package:djaye_pro/pages/test/morph.dart';
 import 'package:djaye_pro/widgets/navbar.dart';
+import 'package:djaye_pro/providers/theme_provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:icons_plus/icons_plus.dart';
+import 'package:provider/provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,25 +18,30 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform
   );
 
-  
-  
-
-  runApp(MaterialApp(
-    home: MainApp(),
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      primaryColor: Color(0xFFE94D97), 
-      colorScheme: ColorScheme.dark(
-        primary: Color(0xFFE94D97), 
-        secondary: Color(0xFF6C4BFB), 
-        tertiary: Color(0xFFFF6B81), 
-        surface: Color(0xFF1A1625), 
-        background: Color(0xFF0F0B16), 
-      ),
-      scaffoldBackgroundColor: Color(0xFF0F0B16),
-      fontFamily: 'Comic Neue',
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+      ],
+      child: MyApp(),
     )
-  ));
+  );
+}
+
+class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return MaterialApp(
+          title: 'Djaye Pro',
+          home: MainApp(),
+          debugShowCheckedModeBanner: false,
+          theme: themeProvider.getTheme(),
+        );
+      },
+    );
+  }
 }
 
 class MainApp extends StatefulWidget {
@@ -51,14 +58,14 @@ class _MainAppState extends State<MainApp> {
     Home(),
     AdminDashboardScreen(),
     Addlieu(),
-    FuturisticDesignPage(),
+    // FuturisticDesignPage(),
     ProfilePage(),
   ];
   
   final List<IconData> _icons = [
     Icons.dashboard,
     Icons.category,
-    Icons.stacked_line_chart,
+    Icons.date_range_outlined,
     Icons.person_outline_outlined,
   ];
 
