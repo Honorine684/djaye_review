@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:djaye_pro/components/notification_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_pro/constants.dart';
+import 'package:icons_plus/icons_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:djaye_pro/providers/theme_provider.dart';
 import 'location_management_screen.dart';
@@ -37,19 +39,39 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             icon: Icon(Icons.search, color: isDark ? Colors.white : Colors.black87),
             onPressed: () {},
           ),
-          IconButton(
+         /*  IconButton(
             icon: Icon(Icons.notifications, color: isDark ? Colors.white : Colors.black87),
             onPressed: () {},
-          ),
-          // Ajout du bouton de basculement de thème dans la barre d'application
-          IconButton(
-            icon: Icon(
-              isDark ? Icons.light_mode : Icons.dark_mode,
-              color: isDark ? Colors.white : Colors.black87,
+          ), */
+          NotificationCountBadge(
+            child: Container(
+              height: 40,
+              width: 40,
+              decoration: BoxDecoration(
+                color: isDark ? Colors.grey[900] : Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    spreadRadius: 0.5,
+                    blurRadius: 2,
+                    offset: const Offset(1, 1),
+                  ),
+                ],
+              ),
+              child: IconButton(
+                color: isDark ? Colors.white : Colors.black87,
+                icon: const Icon(Iconsax.notification_bing_outline),
+                onPressed: () {
+                  // Navigator.push(
+                  //   context,
+                  //   MaterialPageRoute(
+                  //     builder: (context) => UserNotificationsScreen(),
+                  //   ),
+                  // );
+                },
+              ),
             ),
-            onPressed: () {
-              themeProvider.toggleTheme();
-            },
           ),
         ],
       ),
@@ -62,10 +84,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             _buildHeader(context),
             SizedBox(height: 20),
             _buildFunctionGrid(context),
-            SizedBox(height: 30),
+            SizedBox(height: 10),
             _buildRecentActivities(context),
             SizedBox(height: 20),
             _buildRecentComments(context),
+            SizedBox(height: 30),
+
           ],
         ),
       ),
@@ -221,8 +245,16 @@ StreamBuilder<QuerySnapshot>(
         Container(
           padding: EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: isDark ? Colors.grey[900] : Colors.grey[100],
+            color: isDark ? Colors.grey[900] : Colors.white,
             borderRadius: BorderRadius.circular(10),
+            boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 5,
+              spreadRadius: 1,
+              offset: Offset(0, 2),
+            ),
+          ],
           ),
           child: Column(
             children: [

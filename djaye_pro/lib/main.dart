@@ -9,7 +9,6 @@ import 'package:djaye_pro/providers/theme_provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:icons_plus/icons_plus.dart';
 import 'package:provider/provider.dart';
 
 Future<void> main() async {
@@ -55,9 +54,9 @@ class _MainAppState extends State<MainApp> {
   int _selectedIndex = 0;
   
   final List<Widget> _screens = [
-    Home(),
     AdminDashboardScreen(),
     Addlieu(),
+    Home(),
     // FuturisticDesignPage(),
     ProfilePage(),
   ];
