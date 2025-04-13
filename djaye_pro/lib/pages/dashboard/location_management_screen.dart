@@ -55,7 +55,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
                 address: lieu['adresse'] ?? 'Adresse inconnue',
                 ville: lieu['ville'] ?? '',
                 etatPartenaire: lieu['etat'] ?? 'etat inconnu',
-                prixEntree: lieu['prixEntree']?.toDouble() ?? 0.0,
                 imageUrl: lieu['photoCouverture'] ?? '',
                 onEdit: () => _editLocation(lieux[index].id),
                 onDelete: () => _deleteLocation(lieux[index].id),
@@ -74,7 +73,6 @@ Widget _buildLocationCard({
   required String address,
   required String ville,
   required String etatPartenaire, 
-  required double prixEntree,
   required String imageUrl,
   required VoidCallback onEdit,
   required VoidCallback onDelete,
@@ -177,21 +175,10 @@ Widget _buildLocationCard({
                 ),
               ],
             ),
-            
-            SizedBox(height: 4),
-            Row(
-              children: [
-                Icon(Icons.attach_money, size: 16, color: Colors.green),
-                SizedBox(width: 4),
-                Text(
-                  'Entrée: ${prixEntree > 0 ? '$prixEntree fcfa' : 'Gratuit'}',
-                  style: TextStyle(color: Colors.green),
-                ),
-              ],
-            ),
+          
             
             
-            SizedBox(height: 16),
+            SizedBox(height: 14),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [

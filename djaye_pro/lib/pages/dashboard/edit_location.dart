@@ -21,6 +21,23 @@ class EditLocationScreen extends StatefulWidget {
 
 class EditLocationScreenState extends State<EditLocationScreen>
     with SingleTickerProviderStateMixin {
+  double _prixMinimum = 0.0;
+  double _prixMaximum = 150000.0;
+  bool _shouldShowPriceRange() {
+    if (selectedCategory == null) return false;
+
+    final categoriesWithRange = [
+      'Bar & Lounge',
+      'Boutique',
+      'Restaurant',
+      'Café',
+      'Hôtel'
+    ];
+
+    return categoriesWithRange.any((category) =>
+        selectedCategory!.nom.toLowerCase() == category.toLowerCase());
+  }
+
   List<String> _initialImageUrls = [];
   int? _initialCoverIndex;
   final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey();
@@ -126,6 +143,8 @@ class EditLocationScreenState extends State<EditLocationScreen>
           _adresseController.text = data['adresse'] ?? '';
           _villeController.text = data['ville'] ?? '';
           _prixEntree = (data['prixEntree'] as num?)?.toDouble() ?? 0.0;
+          _prixMinimum = (data['prixMinimum'] as num?)?.toDouble() ?? 0.0;
+          _prixMaximum = (data['prixMaximum'] as num?)?.toDouble() ?? 150000.0;
           _facilities = List<String>.from(data['equipements'] ?? []);
 
           _initialImageUrls = List<String>.from(data['images'] ?? []);
@@ -328,13 +347,13 @@ class EditLocationScreenState extends State<EditLocationScreen>
         'latitude': locationData['latitude'] ?? 0.0,
         'longitude': locationData['longitude'] ?? 0.0,
         'prixEntree': _prixEntree,
+        'prixMinimum': _prixMinimum,
+        'prixMaximum': _prixMaximum,
         'equipements': _facilities,
         'heureOuverture': formattedHours,
         'updatedAt': FieldValue.serverTimestamp(),
         'images': imageUrls,
       };
-
-
 
       print("Mise à jour du lieu dans Firestore");
       await PlaceService().updateLieu(widget.locationId, updateData);
@@ -814,112 +833,180 @@ class EditLocationScreenState extends State<EditLocationScreen>
   }
 
   Widget _buildDetailsForm() {
+    final bool showPriceRange = _shouldShowPriceRange();
+
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[2],
-        child: ListView(padding: EdgeInsets.all(16), children: [
-          Text(
-            'Détails du lieu',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
+        child: ListView(
+          padding: EdgeInsets.all(16),
+          children: [
+            Text(
+              'Détails du lieu',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Partagez plus d\'informations sur ce lieu',
-            style: TextStyle(
-              color: Colors.grey[600],
-              fontSize: 14,
+            SizedBox(height: 8),
+            Text(
+              'Partagez plus d\'informations sur ce lieu',
+              style: TextStyle(color: Colors.grey[600], fontSize: 14),
             ),
-          ),
-          SizedBox(height: 24),
-
-          // Prix d'entrée
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Prix d\'entrée: ${_prixEntree.toStringAsFixed(0)} FCFA',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              SizedBox(height: 8),
-              SliderTheme(
-                data: SliderThemeData(
-                  activeTrackColor: Theme.of(context).colorScheme.primary,
-                  thumbColor: Theme.of(context).colorScheme.primary,
-                  overlayColor:
-                      Theme.of(context).colorScheme.primary.withOpacity(0.2),
-                  thumbShape: RoundSliderThumbShape(enabledThumbRadius: 12),
-                  overlayShape: RoundSliderOverlayShape(overlayRadius: 20),
-                ),
-                child: Slider(
-                  min: 0,
-                  max: 10000,
-                  divisions: 20,
-                  value: _prixEntree,
-                  onChanged: (value) {
-                    setState(() {
-                      _prixEntree = value;
-                    });
-                  },
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 20),
-          Text(
-            'Équipements disponibles',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-          SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: facilitiesOptions.map((facility) {
-              bool isSelected = _facilities.contains(facility);
-              return FilterChip(
-                label: Text(facility),
-                selected: isSelected,
-                onSelected: (selected) {
-                  setState(() {
-                    if (selected) {
-                      _facilities.add(facility);
-                    } else {
-                      _facilities.remove(facility);
-                    }
-                  });
-                },
-                selectedColor:
-                    Theme.of(context).colorScheme.primary.withOpacity(0.2),
-                checkmarkColor: Theme.of(context).colorScheme.primary,
-                avatar: isSelected
-                    ? Icon(Icons.check,
-                        size: 16, color: Theme.of(context).colorScheme.primary)
-                    : null,
-              );
-            }).toList(),
-          ),
-          SizedBox(height: 20),
-          Pickavailablehours(
-            initialHours: _currentHoursManager,
-            onHoursChanged: (manager) {
-              if (mounted) {
-                setState(() {
-                  _currentHoursManager = manager;
-                });
-              }
-            },
-          )
-        ]),
+            SizedBox(height: 24),
+            showPriceRange
+                ? _buildPriceRangeSection()
+                : _buildSinglePriceSection(),
+            Text('Équipements disponibles',
+                style: TextStyle(fontWeight: FontWeight.bold)),
+            SizedBox(height: 12),
+            _buildFacilitiesChips(),
+            SizedBox(height: 20),
+            Pickavailablehours(
+              initialHours: _currentHoursManager,
+              onHoursChanged: (manager) {
+                if (mounted) setState(() => _currentHoursManager = manager);
+              },
+            )
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildPriceRangeSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Fourchette de prix pour les services de ce lieu',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
+        SizedBox(height: 12),
+        _buildPriceSlider(
+          value: _prixMinimum,
+          label: 'Prix minimum: ${_prixMinimum.toStringAsFixed(0)} FCFA',
+          onChanged: (value) => setState(() => _prixMinimum = value),
+        ),
+        SizedBox(height: 16),
+        _buildPriceSlider(
+          value: _prixMaximum,
+          label: 'Prix maximum: ${_prixMaximum.toStringAsFixed(0)} FCFA',
+          onChanged: (value) => setState(() => _prixMaximum = value),
+        ),
+        SizedBox(height: 8),
+        if (_prixMinimum > _prixMaximum)
+          Padding(
+            padding: const EdgeInsets.only(top: 4.0),
+            child: Text(
+              'Le prix minimum doit être inférieur au maximum',
+              style: TextStyle(
+                color: Colors.red,
+                fontSize: 12,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSinglePriceSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Prix d\'entrée standard',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
+        SizedBox(height: 12),
+        _buildPriceSlider(
+          value: _prixEntree,
+          label: 'Montant: ${_prixEntree.toStringAsFixed(0)} FCFA',
+          onChanged: (value) => setState(() => _prixEntree = value),
+          showCurrency: true,
+        ),
+        if (_prixEntree == 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 4.0),
+            child: Text(
+              'Mettre 0 pour indiquer que l\'entrée est gratuite',
+              style: TextStyle(
+                color: Colors.green,
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildPriceSlider({
+    required double value,
+    String? label,
+    required ValueChanged<double> onChanged,
+    bool showCurrency = false,
+  }) {
+    final displayValue = showCurrency
+        ? '${value.toStringAsFixed(0)} FCFA'
+        : value.toStringAsFixed(0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label != null)
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.grey[700],
+            ),
+          ),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: Theme.of(context).primaryColor,
+            inactiveTrackColor: Colors.grey[300],
+            thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
+            overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
+            valueIndicatorShape: PaddleSliderValueIndicatorShape(),
+            valueIndicatorTextStyle: TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+            ),
+          ),
+          child: Slider(
+            min: 0,
+            max: 150000,
+            divisions: 100,
+            value: value,
+            label: displayValue,
+            onChanged: onChanged,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFacilitiesChips() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: facilitiesOptions.map((facility) {
+        final isSelected = _facilities.contains(facility);
+        return FilterChip(
+          label: Text(facility),
+          selected: isSelected,
+          onSelected: (selected) => setState(() {
+            selected ? _facilities.add(facility) : _facilities.remove(facility);
+          }),
+          selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+          checkmarkColor: Theme.of(context).colorScheme.primary,
+          avatar: isSelected ? Icon(Icons.check, size: 16) : null,
+        );
+      }).toList(),
     );
   }
 

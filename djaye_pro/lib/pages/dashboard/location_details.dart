@@ -14,16 +14,29 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
+  bool _shouldShowPriceRange() {
+    final categoriesWithRange = [
+      'Bar & Lounge',
+      'Boutique',
+      'Restaurant',
+      'Café',
+      'Hôtel'
+    ];
+
+    final category = widget.location['categorieNom']?.toString() ?? '';
+    return categoriesWithRange
+        .any((c) => category.toLowerCase().contains(c.toLowerCase()));
+  }
+
   @override
   Widget build(BuildContext context) {
     final imageUrls = List<String>.from(widget.location['images'] ?? []);
     final primaryColor = Theme.of(context).colorScheme.primary;
+    final showPriceRange = _shouldShowPriceRange();
 
     return Scaffold(
       body: CustomScrollView(
-        
         slivers: [
-          
           SliverAppBar(
             expandedHeight: 300,
             floating: false,
@@ -36,128 +49,190 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
               child: _buildImageIndicator(imageUrls),
             ),
           ),
-
-          // Contenu détaillé
           SliverPadding(
             padding: const EdgeInsets.only(bottom: 80),
-            sliver:           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          widget.location['nom'],
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-              
-                    ],
-                  ),
-
-                  // Catégorie et localisation
-                  Row(
-                    children: [
-                      Icon(Icons.category, size: 16, color: primaryColor),
-                      const SizedBox(width: 4),
-                      Text(
-                        widget.location['categorieNom'] ?? '',
-                        style: TextStyle(color: primaryColor),
-                      ),
-                      const SizedBox(width: 16),
-                      Icon(Icons.location_on, size: 16, color: Colors.grey),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${widget.location['ville']}',
-                        style: const TextStyle(color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Prix et horaires
-                  _buildInfoCard(
-                    icon: Icons.attach_money,
-                    title: 'Prix d\'entrée',
-                    value: widget.location['prixEntree'] > 0
-                        ? '${widget.location['prixEntree']} FCFA'
-                        : 'Gratuit',
-                  ),
-                  _buildInfoCard(
-                    icon: Icons.access_time,
-                    title: 'Horaires',
-                    value: widget.location['heureOuverture'] ?? 'Non spécifié',
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Description
-                  const Text(
-                    'Description',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    widget.location['description'] ?? 'Aucune description',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.grey[700],
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Équipements
-                  if ((widget.location['equipements'] as List?)?.isNotEmpty ?? false)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            sliver: SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        const Text(
-                          'Équipements',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
+                        Expanded(
+                          child: Text(
+                            widget.location['nom'] ?? 'Nom inconnu',
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: (widget.location['equipements'] as List)
-                              .map((facility) => Chip(
-                                    label: Text(facility),
-                                    backgroundColor: primaryColor.withOpacity(0.1),
-                                    labelStyle: TextStyle(color: primaryColor),
-                                  ))
-                              .toList(),
                         ),
                       ],
                     ),
-                ],
+
+                    Row(
+                      children: [
+                        Icon(Icons.category, size: 16, color: primaryColor),
+                        const SizedBox(width: 4),
+                        Text(
+                          widget.location['categorieNom'] ??
+                              'Catégorie inconnue',
+                          style: TextStyle(color: primaryColor),
+                        ),
+                        const SizedBox(width: 16),
+                        Icon(Icons.location_on, size: 16, color: Colors.grey),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${widget.location['ville'] ?? 'Ville inconnue'}',
+                          style: const TextStyle(color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+
+                    (showPriceRange &&
+                            (widget.location['prixMinimum'] != null ||
+                                widget.location['prixMaximum'] != null))
+                        ? _buildPriceRangeCard()
+                        : (widget.location['prixEntree'] != null
+                            ? _buildInfoCard(
+                                icon: Icons.attach_money,
+                                title: 'Prix d\'entrée',
+                                value: widget.location['prixEntree'] > 0
+                                    ? '${widget.location['prixEntree']} FCFA'
+                                    : 'Gratuit',
+                              )
+                            : const SizedBox.shrink()),
+                    _buildInfoCard(
+                      icon: Icons.access_time,
+                      title: 'Horaires',
+                      value:
+                          widget.location['heureOuverture'] ?? 'Non spécifié',
+                    ),
+                    const SizedBox(height: 20),
+
+                    const Text(
+                      'Description',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      widget.location['description'] ??
+                          'Aucune description disponible',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey[700],
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    if ((widget.location['equipements'] as List?)?.isNotEmpty ??
+                        false)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Équipements disponibles',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: (widget.location['equipements'] as List)
+                                .map((facility) => Chip(
+                                      label: Text(facility.toString()),
+                                      backgroundColor:
+                                          primaryColor.withOpacity(0.1),
+                                      labelStyle:
+                                          TextStyle(color: primaryColor),
+                                    ))
+                                .toList(),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
-            
-            )
         ],
       ),
-
-floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-        },
-        icon: const Icon(Icons.shield_moon),
-        label: const Text('Mettre en partenariat'),
-        backgroundColor: primaryColor,
-      ),
+      floatingActionButton: widget.location['etat'] == 'partenaire'
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _togglePartnership(),
+              icon: const Icon(Icons.shield_moon),
+              label: const Text('Mettre en partenariat'),
+              backgroundColor: primaryColor,
+            ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+    );
+  }
+
+  Widget _buildPriceRangeCard() {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 15),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Icon(Icons.attach_money,
+                    color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 15),
+                const Text(
+                  'Fourchette de prix',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _buildPriceRangeItem('Minimum:', widget.location['prixMinimum']),
+            _buildPriceRangeItem('Maximum:', widget.location['prixMaximum']),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPriceRangeItem(String label, dynamic value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          const SizedBox(width: 40),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.grey[600],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            value > 0 ? '$value FCFA' : 'Gratuit',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -180,7 +255,7 @@ floatingActionButton: FloatingActionButton.extended(
         });
       },
       itemBuilder: (context, index) {
-       return CachedNetworkImage(
+        return CachedNetworkImage(
           imageUrl: imageUrls[index],
           fit: BoxFit.cover,
           placeholder: (context, url) => Container(
@@ -210,7 +285,9 @@ floatingActionButton: FloatingActionButton.extended(
             margin: const EdgeInsets.symmetric(horizontal: 4),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: _currentPage == index ? Colors.white : Colors.white.withOpacity(0.5),
+              color: _currentPage == index
+                  ? Colors.white
+                  : Colors.white.withOpacity(0.5),
             ),
           );
         }),
@@ -218,39 +295,53 @@ floatingActionButton: FloatingActionButton.extended(
     );
   }
 
-  Widget _buildInfoCard({required IconData icon, required String title, required String value}) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 15),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(15),
-        child: Row(
-          children: [
-            Icon(icon, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(width: 15),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey[600],
-                  ),
+  Future<void> _togglePartnership() async {}
+
+  Widget _buildInfoCard({
+    required IconData icon,
+    required String title,
+    required String value,
+  }) {
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 15),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      value,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      softWrap: true,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
