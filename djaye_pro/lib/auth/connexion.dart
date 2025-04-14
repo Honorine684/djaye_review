@@ -1,242 +1,229 @@
-import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/auth/inscription.dart';
+import 'package:djaye_pro/main.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
 
-class Connexion extends StatefulWidget {
-  const Connexion({super.key});
+
+class ConnexionPage extends StatefulWidget {
+  const ConnexionPage({super.key});
 
   @override
-  State<Connexion> createState() => _ConnexionState();
+  State<ConnexionPage> createState() => _ConnexionpageState();
 }
 
-class _ConnexionState extends State<Connexion> {
-  final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-
-  bool _obscurePassword = true;
-  bool _isLoading = false;
-
-  Future<void> _loginAdmin() async {
-    setState(() => _isLoading = true);
-
-    try {
-      final userCred = await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
-      );
-
-      final doc = await FirebaseFirestore.instance
-          .collection("admins")
-          .doc(userCred.user!.uid)
-          .get();
-
-      if (doc.exists && doc['role'] == 'admin') {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Connexion réussie ✅")),
-        );
-        Navigator.pushReplacementNamed(context, "/adminDashboard");
-      } else {
-        await FirebaseAuth.instance.signOut();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Accès refusé : vous n'êtes pas un admin.")),
-        );
-      }
-    } on FirebaseAuthException catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Erreur : ${e.message}")),
-      );
-    } finally {
-      setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _signInWithGoogle() async {
-    try {
-      final googleUser = await GoogleSignIn().signIn();
-      if (googleUser == null) return;
-
-      final googleAuth = await googleUser.authentication;
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      final userCred = await FirebaseAuth.instance.signInWithCredential(credential);
-      final user = userCred.user;
-
-      final doc = await FirebaseFirestore.instance.collection('admins').doc(user!.uid).get();
-      if (doc.exists && doc['role'] == 'admin') {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Connecté avec Google ✅")),
-        );
-        Navigator.pushReplacementNamed(context, "/adminDashboard");
-      } else {
-        await FirebaseAuth.instance.signOut();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Accès refusé à l'espace admin.")),
-        );
-      }
-    } catch (e) {
-      print("Erreur Google Sign-In: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Erreur Google : $e")),
-      );
-    }
-  }
+class _ConnexionpageState extends State<ConnexionPage> {
+  final formKey = GlobalKey<FormState>();
+  final email = TextEditingController();
+  final passWord = TextEditingController();
+  bool showPassword = false;
+  bool isLoading = false;
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final theme = Theme.of(context);
+
     return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.all(16),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 60),
-            const Text(
-              "Connexion Admin",
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            SizedBox(height: size.height * 0.05),
+            Image.asset(
+              "assets/images/4-removebg-preview.png",
+              height: size.height * 0.25,
+              fit: BoxFit.cover,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
+            Text(
+              "Content de vous revoir !",
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Connectez-vous pour accéder à votre compte djayePlus",
+              style: theme.textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 32),
             Form(
-              key: _formKey,
+              key: formKey,
               child: Column(
                 children: [
                   TextFormField(
-                    controller: _emailController,
+                    controller: email,
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
-                      labelText: "Email",
-                      prefixIcon: const Icon(Icons.email),
+                      labelText: 'Email',
+                      prefixIcon: const Icon(Icons.email_outlined),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     validator: (value) {
-                      if (value == null || !value.contains("@")) {
-                        return 'Entrez un email valide';
+                      if (value == null || value.isEmpty) {
+                        return 'Veuillez entrer votre email';
+                      }
+                      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                          .hasMatch(value)) {
+                        return 'Email invalide';
                       }
                       return null;
                     },
                   ),
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 16),
                   TextFormField(
-                    controller: _passwordController,
-                    obscureText: _obscurePassword,
+                    controller: passWord,
+                    obscureText: !showPassword,
                     decoration: InputDecoration(
-                      labelText: "Mot de passe",
-                      prefixIcon: const Icon(Icons.lock),
+                      labelText: 'Mot de passe',
+                      prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_off
-                              : Icons.visibility,
+                          showPassword
+                              ? Icons.visibility
+                              : Icons.visibility_off,
                         ),
-                        onPressed: () {
-                          setState(() => _obscurePassword = !_obscurePassword);
-                        },
+                        onPressed: () => setState(() {
+                          showPassword = !showPassword;
+                        }),
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     validator: (value) {
-                      if (value == null || value.length < 6) {
-                        return 'Mot de passe trop court';
+                      if (value == null || value.isEmpty) {
+                        return 'Mot de passe obligatoire';
+                      }
+                      if (value.length < 6) {
+                        return 'Minimum 6 caractères';
                       }
                       return null;
                     },
                   ),
-                  const SizedBox(height: 30),
-                  _isLoading
-                      ? const CircularProgressIndicator()
-                      : ElevatedButton(
-                          onPressed: () {
-                            if (_formKey.currentState!.validate()) {
-                              _loginAdmin();
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed: isLoading
+                        ? null
+                        : () async {
+                            if (formKey.currentState!.validate()) {
+                              setState(() => isLoading = true);
+                              try {
+                                await Auth().signinWithEmailAndPassword(
+                                    email.text, passWord.text);
+                                Navigator.pushReplacement(
+          context, 
+          MaterialPageRoute(builder: (context) => const MainApp())
+        );
+                              } on FirebaseAuthException catch (e) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(e.message ?? 'Erreur de connexion'),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              } finally {
+                                if (mounted) {
+                                  setState(() => isLoading = false);
+                                }
+                              }
                             }
                           },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF3D0D91),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 40, vertical: 15),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                    style: ElevatedButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: isLoading
+                        ? const SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
                             ),
+                          )
+                        : const Text(
+                            'Se connecter',
+                            style: TextStyle(fontSize: 16),
                           ),
-                          child: const Text("Se connecter"),
-                        ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                const Expanded(child: Divider()),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text('Ou continuer avec'),
+                ),
+                const Expanded(child: Divider()),
+              ],
+            ),
+            const SizedBox(height: 24),
+                   SizedBox(
+  height: 50,
+  child: OutlinedButton(
+    onPressed: () async {
+      
+      try {
+        await Auth().signInWithGoogle();
+
+
+        Navigator.pushReplacement(
+          context, 
+          MaterialPageRoute(builder: (context) => const MainApp())
+        );
+      } catch (e) {
+        print("voici le probleme $e");
+  
+      }
+    },
+    style: OutlinedButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      side: BorderSide(color: Colors.grey.shade300),
+    ),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Image.asset(
+          'assets/images/google_logo.png', 
+          height: 24,
+          width: 24,
+        ),
+        const SizedBox(width: 10),
+        const Text('Connexion avec Google'),
+      ],
+    ),
+  ),
+),
+            const SizedBox(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text("Pas encore de compte ?"),
-                GestureDetector(
-                  onTap: () {
+                const Text('Nouveau sur djayePlus?'),
+                TextButton(
+                  onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const Inscription()),
+                      MaterialPageRoute(builder: (context) => const Signup()),
                     );
                   },
-                  child: const Text(
-                    " S'inscrire",
-                    style: TextStyle(
-                      color: Color(0xFF3D0D91),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  child: const Text('Créer un compte'),
                 ),
               ],
             ),
-            const SizedBox(height: 25),
-            Row(
-              children: const [
-                Expanded(child: Divider(thickness: 1, color: Colors.grey)),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10),
-                  child: Text("ou"),
-                ),
-                Expanded(child: Divider(thickness: 1, color: Colors.grey)),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ElevatedButton(
-                  onPressed: () => _signInWithGoogle(),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    elevation: 2,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Image.asset(
-                        "assets/images/google_logo.png",
-                        height: 24,
-                      ),
-                      const SizedBox(width: 10),
-                      const Text(
-                        "Connexion avec Google",
-                        style: TextStyle(color: Colors.black),
-                      ),
-                    ],
-                  ),
-                )
-              ],
-            )
           ],
         ),
       ),

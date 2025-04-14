@@ -1,294 +1,277 @@
-import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:djaye_pro/auth/connexion.dart';
-import 'package:glass_kit/glass_kit.dart';
+import 'package:djaye_pro/main.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
 
-import 'backgroundAnimer';
 
-class Inscription extends StatefulWidget {
-  const Inscription({super.key});
+class Signup extends StatefulWidget {
+  const Signup({super.key});
 
   @override
-  State<Inscription> createState() => _InscriptionState();
+  State<Signup> createState() => _SignupState();
 }
 
-class _InscriptionState extends State<Inscription> {
-  final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _passwordController = TextEditingController();
+class _SignupState extends State<Signup> {
+  final formKey = GlobalKey<FormState>();
+  final nom = TextEditingController();
+  final prenom = TextEditingController();
+  final email = TextEditingController();
+  final passWord = TextEditingController();
+  final confirmPassword = TextEditingController();
+  bool showPassword = false;
+  bool showConfirmPassword = false;
+  bool isLoading = false;
 
-  bool _obscurePassword = true;
-  bool _isLoading = false;
-
-  Future<void> signInWithGoogle(BuildContext context) async {
-    try {
-      final googleUser = await GoogleSignIn().signIn();
-      if (googleUser == null) return;
-
-      final googleAuth = await googleUser.authentication;
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      final userCredential =
-          await FirebaseAuth.instance.signInWithCredential(credential);
-      final user = userCredential.user;
-
-      final adminDoc = await FirebaseFirestore.instance
-          .collection("admins")
-          .doc(user!.uid)
-          .get();
-
-      if (!adminDoc.exists) {
-        await FirebaseFirestore.instance
-            .collection("admins")
-            .doc(user.uid)
-            .set({
-          "email": user.email,
-          "name": user.displayName,
-          "role": "admin",
-          "createdAt": Timestamp.now(),
-        });
-      }
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Connecté avec Google ✅")),
-      );
-      Navigator.pushReplacementNamed(context, "/adminDashboard");
-    } catch (e) {
-      print("Erreur Google Sign-In: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Erreur Google : $e")),
-      );
+  String? validateEmail(String? value) {
+    const pattern = r"(?:[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'"
+        r'*+/=?^_`{|}~-]+)*|"(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21\x23-\x5b\x5d-'
+        r'\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])*")@(?:(?:[a-z0-9](?:[a-z0-9-]*'
+        r'[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?|\[(?:(?:(2(5[0-5]|[0-4]'
+        r'[0-9])|1[0-9][0-9]|[1-9]?[0-9]))\.){3}(?:(2(5[0-5]|[0-4][0-9])|1[0-9]'
+        r'[0-9]|[1-9]?[0-9])|[a-z0-9-]*[a-z0-9]:(?:[\x01-\x08\x0b\x0c\x0e-\x1f\'
+        r'x21-\x5a\x53-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])+)\])';
+    final regex = RegExp(pattern);
+    if (value!.isNotEmpty && !regex.hasMatch(value)) {
+      return "Entrez un email valide";
     }
-  }
-
-  Future<void> _registerAdmin() async {
-    setState(() => _isLoading = true);
-    try {
-      final userCred = await FirebaseAuth.instance
-          .createUserWithEmailAndPassword(
-              email: _emailController.text.trim(),
-              password: _passwordController.text.trim());
-
-      await FirebaseFirestore.instance
-          .collection("admins")
-          .doc(userCred.user!.uid)
-          .set({
-        'email': _emailController.text.trim(),
-        'telephone': _phoneController.text.trim(),
-        'role': 'admin',
-        'createdAt': Timestamp.now(),
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Admin inscrit avec succès")),
-      );
-    } on FirebaseAuthException catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Erreur : ${e.message}")),
-      );
-    } finally {
-      setState(() => _isLoading = false);
-    }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final theme = Theme.of(context);
+
     return Scaffold(
-      body: Stack(
-        children: [
-           
-          // 🔲 FOND FLUO
-          Container(
-            // decoration: const BoxDecoration(
-            //   image: DecorationImage(
-            //     image: AssetImage("assets/images/back.jpg"), // ton fond stylé ici
-            //     fit: BoxFit.cover,
-            //   ),
-            // ),
-            child:  AnimatedBackgroundDJAYE(
-            child: const SizedBox.expand(), // pour occuper tout l'espace
-          ),
-          ),
-          Center(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: GlassContainer(
-                  borderRadius: BorderRadius.circular(20),
-                  blur: 15,
-                  borderWidth: 1.5,
-                  height: 680,
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.white.withOpacity(0.2),
-                      Colors.white.withOpacity(0.05),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderGradient: LinearGradient(
-                    colors: [
-                      Colors.white.withOpacity(0.4),
-                      Colors.purpleAccent.withOpacity(0.2),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 10),
-                      Image.asset(
-                        "assets/images/4-removebg-preview.png",
-                        height: 100,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(height: size.height * 0.05),
+            Image.asset(
+              "assets/images/4-removebg-preview.png",
+              height: size.height * 0.25,
+              fit: BoxFit.cover,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              "Créer un compte",
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Bienvenue sur djayePlus, complétez votre inscription",
+              style: theme.textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 32),
+            Form(
+              key: formKey,
+              child: Column(
+                children: [
+                  TextFormField(
+                    controller: nom,
+                    decoration: InputDecoration(
+                      labelText: 'Nom',
+                      prefixIcon: const Icon(Icons.person_outline),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        "Inscription Admin",
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return "Votre nom est obligatoire";
+                      }
+                      if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(value)) {
+                        return "Ne peut contenir que des lettres";
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: prenom,
+                    decoration: InputDecoration(
+                      labelText: 'Prénom',
+                      prefixIcon: const Icon(Icons.person_outline),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return "Votre prénom est obligatoire";
+                      }
+                      if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(value)) {
+                        return "Ne peut contenir que des lettres";
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      labelText: 'Email',
+                      prefixIcon: const Icon(Icons.email_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    validator: validateEmail,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: passWord,
+                    obscureText: !showPassword,
+                    decoration: InputDecoration(
+                      labelText: 'Mot de passe',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          showPassword
+                              ? Icons.visibility
+                              : Icons.visibility_off,
                         ),
+                        onPressed: () => setState(() {
+                          showPassword = !showPassword;
+                        }),
                       ),
-                      const SizedBox(height: 20),
-                      Form(
-                        key: _formKey,
-                        child: Column(
-                          children: [
-                            _buildInputField("Email", _emailController,
-                                prefix: Icons.email),
-                            const SizedBox(height: 15),
-                            _buildInputField("Numéro de téléphone", _phoneController,
-                                prefix: Icons.phone, isNumber: true),
-                            const SizedBox(height: 15),
-                            TextFormField(
-                              controller: _passwordController,
-                              obscureText: _obscurePassword,
-                              decoration: InputDecoration(
-                                labelText: "Mot de passe",
-                                prefixIcon: const Icon(Icons.lock),
-                                suffixIcon: IconButton(
-                                  icon: Icon(_obscurePassword
-                                      ? Icons.visibility_off
-                                      : Icons.visibility),
-                                  onPressed: () {
-                                    setState(() =>
-                                        _obscurePassword = !_obscurePassword);
-                                  },
-                                ),
-                                filled: true,
-                                fillColor: Colors.white.withOpacity(0.2),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              validator: (value) {
-                                if (value == null || value.length < 6) {
-                                  return '6 caractères minimum';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 25),
-                            _isLoading
-                                ? const CircularProgressIndicator()
-                                : ElevatedButton(
-                                    onPressed: () {
-                                      if (_formKey.currentState!.validate()) {
-                                        _registerAdmin();
-                                      }
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF3D0D91),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 40, vertical: 15),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return "Mot de passe obligatoire";
+                      }
+                      if (value.length < 6) {
+                        return "Minimum 6 caractères";
+                      }
+                      if (!RegExp(r'[a-zA-Z]').hasMatch(value)) {
+                        return "Doit contenir des lettres";
+                      }
+                      if (!RegExp(r'\d').hasMatch(value)) {
+                        return "Doit contenir des chiffres";
+                      }
+                      if (value.contains(' ')) {
+                        return "Ne peut contenir d'espaces";
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: confirmPassword,
+                    obscureText: !showConfirmPassword,
+                    decoration: InputDecoration(
+                      labelText: 'Confirmez le mot de passe',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          showConfirmPassword
+                              ? Icons.visibility
+                              : Icons.visibility_off,
+                        ),
+                        onPressed: () => setState(() {
+                          showConfirmPassword = !showConfirmPassword;
+                        }),
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return "Confirmation obligatoire";
+                      }
+                      if (passWord.text != value) {
+                        return "Les mots de passe ne correspondent pas";
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton(
+                    onPressed: isLoading
+                        ? null
+                        : () async {
+                            if (formKey.currentState!.validate()) {
+                              setState(() => isLoading = true);
+                              try {
+                                await Auth().createUserWithEmailAndPassword(nom: nom.text, prenom: prenom.text, email: email.text, password: passWord.text);
+                                
+                                if (mounted) {
+                                  Navigator.pushReplacement(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const MainApp(),
                                     ),
-                                    child: const Text("S'inscrire"),
+                                  );
+                                }
+                              } on FirebaseAuthException catch (e) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(e.message ?? 'Erreur d\'inscription'),
+                                    backgroundColor: Colors.red,
                                   ),
-                          ],
-                        ),
+                                );
+                              } finally {
+                                if (mounted) {
+                                  setState(() => isLoading = false);
+                                }
+                              }
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      const SizedBox(height: 15),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text(
-                            "Déjà un compte ?",
-                            style: TextStyle(color: Colors.white),
-                          ),
-                          GestureDetector(
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => const Connexion()),
+                    ),
+                    child: isLoading
+                        ? const SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
                             ),
-                            child: const Text(
-                              " Connectez-vous",
-                              style: TextStyle(
-                                  color: Colors.lightBlueAccent,
-                                  fontWeight: FontWeight.bold),
+                          )
+                        : const Text(
+                            'S\'inscrire',
+                            style: TextStyle(fontSize: 16),
+                          ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('Déjà un compte ?'),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const ConnexionPage(),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      const Divider(color: Colors.white54),
-                      const SizedBox(height: 10),
-                      ElevatedButton.icon(
-                        onPressed: () => signInWithGoogle(context),
-                        icon: Image.asset("assets/images/google_logo.png", height: 24),
-                        label: const Text(
-                          "Connexion avec Google",
-                          style: TextStyle(color: Colors.black),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          elevation: 4,
-                        ),
+                          );
+                        },
+                        child: const Text('Se connecter'),
                       ),
                     ],
                   ),
-                ),
+                ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    );
-  }
-
-  Widget _buildInputField(String label, TextEditingController controller,
-      {IconData? prefix, bool isNumber = false}) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: isNumber ? TextInputType.phone : TextInputType.emailAddress,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: prefix != null ? Icon(prefix) : null,
-        filled: true,
-        fillColor: Colors.white.withOpacity(0.2),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Ce champ est requis';
-        }
-        return null;
-      },
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:djaye_pro/auth/redirection_page.dart';
 import 'package:djaye_pro/pages/add_event/add_event.dart';
 import 'package:djaye_pro/providers/theme_provider.dart';
 import 'package:djaye_pro/widgets/navbar.dart';
@@ -36,7 +37,7 @@ class MyApp extends StatelessWidget {
       builder: (context, themeProvider, _) {
         return MaterialApp(
           title: 'Djaye Pro',
-          home: MainApp(),
+          home: const Redirectionpage(),
           debugShowCheckedModeBanner: false,
           theme: themeProvider.getTheme(),
         );
