@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:djaye_pro/providers/theme_provider.dart';
 
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({Key? key}) : super(key: key);
+  const ProfilePage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -19,8 +19,8 @@ class ProfilePage extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            theme.colorScheme.background,
-            theme.colorScheme.background,
+            theme.colorScheme.surface,
+            theme.colorScheme.surface,
           ],
         ),
         borderRadius: BorderRadius.circular(30),
@@ -250,7 +250,7 @@ class ProfilePage extends StatelessWidget {
   }
 
   Widget _buildUtilities(BuildContext context) {
-    final theme = Theme.of(context);
+    Theme.of(context);
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
     
     return Padding(
@@ -310,7 +310,7 @@ class ProfilePage extends StatelessWidget {
     bool isBeginning = false,
     bool isEnd = false,
   }) {
-    final theme = Theme.of(context);
+    Theme.of(context);
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
     
     BorderRadiusGeometry radius;

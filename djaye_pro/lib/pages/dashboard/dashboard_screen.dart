@@ -1,18 +1,13 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/components/notification_badge.dart';
 import 'package:djaye_pro/pages/dashboard/partnership_management_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_pro/constants.dart';
 import 'package:icons_plus/icons_plus.dart';
-import 'package:provider/provider.dart';
-import 'package:djaye_pro/providers/theme_provider.dart';
 import 'location_management_screen.dart';
 import 'function_card.dart';
 import 'statistics_screen.dart';
 import 'activity_item.dart';
 import 'event_management_screen.dart';
-import 'package:djaye_pro/theme.dart';
-import 'package:djaye_pro/theme_provider.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -24,12 +19,12 @@ class AdminDashboardScreen extends StatefulWidget {
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
-   // Provider.of<ThemeProvider>(context);
+  //final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
     
     return Scaffold(
-      backgroundColor: colorScheme.background,
+      backgroundColor: colorScheme.surface,
       appBar: AppBar(
         backgroundColor: colorScheme.surface,
         elevation: 0,
@@ -138,7 +133,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       crossAxisCount: 2,
       crossAxisSpacing: 16,
       mainAxisSpacing: 16,
-      childAspectRatio: 1.3,
+      childAspectRatio: 1.5,
       children: [
         Card(
           elevation: 6,

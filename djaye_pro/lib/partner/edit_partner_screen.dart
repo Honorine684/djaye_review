@@ -7,7 +7,7 @@ import 'partner_service.dart';
 class EditPartnerScreen extends StatefulWidget {
   final Partner partner;
 
-  const EditPartnerScreen({Key? key, required this.partner}) : super(key: key);
+  const EditPartnerScreen({super.key, required this.partner});
 
   @override
   _EditPartnerScreenState createState() => _EditPartnerScreenState();

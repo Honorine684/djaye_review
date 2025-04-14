@@ -5,6 +5,8 @@ import 'partner_model.dart';
 import 'partner_service.dart';
 
 class AddPartnerScreen extends StatefulWidget {
+  const AddPartnerScreen({super.key});
+
   @override
   _AddPartnerScreenState createState() => _AddPartnerScreenState();
 }

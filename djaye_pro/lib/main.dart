@@ -1,21 +1,13 @@
+import 'package:djaye_pro/providers/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
-import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
 import 'firebase_options.dart';
-import 'theme_provider.dart';
 import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
 import 'package:djaye_pro/pages/add_lieu/add_lieu.dart';
 import 'package:djaye_pro/pages/home/home.dart';
 import 'package:djaye_pro/pages/profil/profil_page.dart';
-import 'package:djaye_pro/firebase_options.dart';
-import 'package:djaye_pro/pages/test/morph.dart';
 import 'package:djaye_pro/widgets/navbar.dart';
-import 'package:djaye_pro/providers/theme_provider.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
-import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:provider/provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +26,8 @@ void main() async {
 }
 
 class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return Consumer<ThemeProvider>(
@@ -121,7 +115,7 @@ class _MainAppState extends State<MainApp> {
         onTap: (index) => setState(() => _selectedIndex = index),
         icons: _icons,
         primaryColor: Theme.of(context).colorScheme.primary,
-        backgroundColor: Theme.of(context).colorScheme.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
       ),
     );
   }

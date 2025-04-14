@@ -22,6 +22,8 @@ class FunctionCard extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
+        width: MediaQuery.of(context).size.width*0.3,
+        height: 120, // Ajout d'une hauteur fixe
         padding: EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: theme.cardColor,
@@ -59,8 +61,10 @@ class FunctionCard extends StatelessWidget {
                 color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7), 
                 fontSize: 10
               ),
+              maxLines: 2, // Limiter le nombre de lignes
+              overflow: TextOverflow.ellipsis, // Ajouter des points de suspension si trop long
             ),
-            Spacer(),
+            SizedBox(height: 10), // Remplacer Spacer() par une hauteur fixe
             Row(
               children: [
                 Container(
