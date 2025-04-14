@@ -6,8 +6,8 @@ class FunctionCard extends StatelessWidget {
   final String description;
   final String count;
   final VoidCallback onTap;
-  
-  const FunctionCard({
+
+  const FunctionCard({super.key, 
     required this.color,
     required this.title,
     required this.description,
@@ -17,15 +17,23 @@ class FunctionCard extends StatelessWidget {
   
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     
     return InkWell(
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: theme.cardColor,
+          color: isDark ? Colors.grey[900] : Colors.white,
           borderRadius: BorderRadius.circular(10),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 5,
+              spreadRadius: 1,
+              offset: Offset(0, 2),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,7 +44,7 @@ class FunctionCard extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    color: theme.textTheme.titleLarge?.color,
+                    color: isDark ? Colors.white : Colors.black87, 
                     fontWeight: FontWeight.bold,
                     fontSize: 14.2
                   ),
@@ -48,7 +56,7 @@ class FunctionCard extends StatelessWidget {
             Text(
               description,
               style: TextStyle(
-                color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7), 
+                color: isDark ? Colors.grey : Colors.grey[700], 
                 fontSize: 10
               ),
             ),

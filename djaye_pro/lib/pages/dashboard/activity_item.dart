@@ -8,6 +8,7 @@ class ActivityItem extends StatelessWidget {
   final String action;
 
   const ActivityItem({
+    super.key, 
     required this.icon,
     required this.color,
     required this.name,
@@ -17,11 +18,8 @@ class ActivityItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Get the current theme and its colors
-    final theme = Theme.of(context);
-    final textColor = theme.textTheme.bodyLarge?.color ?? theme.colorScheme.onSurface;
-    final secondaryTextColor = theme.textTheme.bodyMedium?.color?.withOpacity(0.7) ?? theme.colorScheme.onSurface.withOpacity(0.7);
-
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -40,13 +38,13 @@ class ActivityItem extends StatelessWidget {
             flex: 2,
             child: Text(
               name,
-              style: TextStyle(color: textColor),
+              style: TextStyle(color: isDark ? Colors.white : Colors.black87),
             ),
           ),
           Expanded(
             child: Text(
               date,
-              style: TextStyle(color: secondaryTextColor),
+              style: TextStyle(color: isDark ? Colors.grey : Colors.grey[700]),
             ),
           ),
           Expanded(
