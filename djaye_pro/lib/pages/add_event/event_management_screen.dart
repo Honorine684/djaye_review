@@ -1,4 +1,5 @@
 import 'package:djaye_pro/pages/add_event/edit_event.dart';
+import 'package:djaye_pro/pages/add_event/event_details.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/pages/add_event/add_event.dart';
@@ -457,9 +458,18 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    OutlinedButton.icon(
+                    IconButton(
+                      onPressed:(){
+                     _viewEventDetails(id);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.primary,
+                        side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                       icon: Icon(Icons.visibility)),
+                    IconButton(
                       icon: Icon(Icons.edit, size: 16),
-                      label: Text('Modifier'),
                       onPressed: () {
                         Navigator.push(context, MaterialPageRoute(builder: (context)=> EditEvent(eventId: id,)));
                       },
@@ -470,9 +480,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                       ),
                     ),
                     SizedBox(width: 8),
-                    OutlinedButton.icon(
+                    IconButton(
                       icon: Icon(Icons.delete, size: 16),
-                      label: Text('Supprimer'),
                       onPressed: () {
                         _showDeleteConfirmationDialog(id);
                       },
@@ -491,6 +500,44 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
       ),
     );
   }
+  void _viewEventDetails(String id) async {
+  try {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
+
+    final eventData = await EventService().getEventById(id);
+    
+    Navigator.of(context).pop();
+
+    if (eventData != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => EventDetailsPage(event: eventData),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ce évenement n\'existe pas ou a été supprimé'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  } catch (e) {
+    Navigator.of(context).pop();
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Erreur: ${e.toString()}'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+}
 
   Future<void> _showDeleteConfirmationDialog(String eventId) async {
     return showDialog<void>(

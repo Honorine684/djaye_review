@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:djaye_pro/pages/add_lieu/add_lieu.dart';
 import 'package:djaye_pro/pages/add_lieu/edit_location.dart';
 import 'package:djaye_pro/pages/dashboard/location_details.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -29,7 +30,9 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
           ),
           IconButton(
             icon: Icon(Icons.add, color: theme.appBarTheme.foregroundColor),
-            onPressed: () => _showAddLocationDialog(),
+            onPressed: () {
+              Navigator.push(context, MaterialPageRoute(builder: (context)=> const Addlieu()));
+            }
           ),
         ],
       ),
@@ -187,21 +190,41 @@ Widget _buildLocationCard({
                 IconButton(
                   icon: Icon(Icons.visibility, color: Colors.blue),
                   onPressed: onView,
+                  style: OutlinedButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.primary,
+                        side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
                 ),
+                SizedBox(width: 8),
+
                 IconButton(
                   icon: Icon(Icons.edit, color: Colors.white),
                   onPressed: onEdit,
+                  style: OutlinedButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.primary,
+                        side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
                 ),
+                SizedBox(width: 8),
+
                 IconButton(
                   icon: Icon(Icons.delete, color: Colors.red),
                   onPressed: onDelete,
-                ),
+                   style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.red,
+                        side: BorderSide(color: Colors.red),
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                    ),
+        ]),
               ],
             ),
-          ],
+          
         ),
-      ),
-    );
+      );
+    
   }
 void _editLocation(String id) {
    Navigator.push(context, MaterialPageRoute(
@@ -251,7 +274,7 @@ void _viewLocationDetails(String id) async {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text("Confirmer la suppression"),
-        content: const Text("Êtes-vous sûr de vouloir supprimer ce lieu ?"),
+        content: const Text("Êtes-vous sûr de vouloir supprimer ce lieu? Cette action est irréversible"),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -264,7 +287,7 @@ void _viewLocationDetails(String id) async {
                 PlaceService().deleteLocation(id);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text("Logement supprimé avec succès"),
+                    content: Text("Lieu supprimé avec succès"),
                     backgroundColor: Colors.green,
                   ),
                 );
@@ -287,67 +310,5 @@ void _viewLocationDetails(String id) async {
     );
   }
 
-  void _showAddLocationDialog() {
-    final theme = Theme.of(context);
-    
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: theme.cardColor,
-        title: Text('Ajouter un lieu', style: TextStyle(color: theme.textTheme.titleLarge?.color)),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                decoration: InputDecoration(
-                  labelText: 'Nom du lieu',
-                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
-                  enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: theme.colorScheme.secondary),
-                  ),
-                ),
-                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
-              ),
-              SizedBox(height: 16),
-              TextField(
-                decoration: InputDecoration(
-                  labelText: 'Type',
-                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
-                  enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: theme.colorScheme.secondary),
-                  ),
-                ),
-                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
-              ),
-              SizedBox(height: 16),
-              TextField(
-                decoration: InputDecoration(
-                  labelText: 'Adresse',
-                  labelStyle: TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
-                  enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: theme.colorScheme.secondary),
-                  ),
-                ),
-                style: TextStyle(color: theme.textTheme.bodyLarge?.color),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            child: Text('Annuler', style: TextStyle(color: theme.colorScheme.secondary)),
-            onPressed: () => Navigator.pop(context),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: theme.colorScheme.primary,
-            ),
-            child: Text('Ajouter', style: TextStyle(color: Colors.white)),
-            onPressed: () => Navigator.pop(context),
-          ),
-        ],
-      ),
-    );
-  }
+  
 }

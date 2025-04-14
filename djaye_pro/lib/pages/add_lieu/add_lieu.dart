@@ -108,7 +108,6 @@ Future<void> loadCategories() async {
       }
     });
 
-    // Start button pulse animation
     _animationController!.repeat(reverse: true);
   }
 
@@ -400,8 +399,8 @@ void _handleError(dynamic error) {
                   child: ElevatedButton(
                     onPressed: _nextPage,
                     style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Color(0xFF228B22),
+                  foregroundColor: Colors.white,
+                            backgroundColor: Theme.of(context).colorScheme.primary,
                       padding:
                           EdgeInsets.symmetric(vertical: 12, horizontal: 32),
                       shape: RoundedRectangleBorder(
