@@ -6,7 +6,7 @@ class FunctionCard extends StatelessWidget {
   final String description;
   final String count;
   final VoidCallback onTap;
-  
+
   const FunctionCard({super.key, 
     required this.color,
     required this.title,
@@ -14,19 +14,17 @@ class FunctionCard extends StatelessWidget {
     required this.count,
     required this.onTap,
   });
-  
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     
     return InkWell(
       onTap: onTap,
       child: Container(
-        width: MediaQuery.of(context).size.width*0.3,
-        height: 120, // Ajout d'une hauteur fixe
         padding: EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: theme.cardColor,
+          color: isDark ? Colors.grey[900] : Colors.white,
           borderRadius: BorderRadius.circular(10),
           boxShadow: [
             BoxShadow(
@@ -46,25 +44,23 @@ class FunctionCard extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    color: theme.textTheme.titleLarge?.color,
+                    color: isDark ? Colors.white : Colors.black87, 
                     fontWeight: FontWeight.bold,
                     fontSize: 14.2
                   ),
                 ),
-                Icon(Icons.arrow_forward, color: color),
+                Icon(Icons.arrow_forward, color: color,),
               ],
             ),
             SizedBox(height: 8),
             Text(
               description,
               style: TextStyle(
-                color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7), 
+                color: isDark ? Colors.grey : Colors.grey[700], 
                 fontSize: 10
               ),
-              maxLines: 2, // Limiter le nombre de lignes
-              overflow: TextOverflow.ellipsis, // Ajouter des points de suspension si trop long
             ),
-            SizedBox(height: 10), // Remplacer Spacer() par une hauteur fixe
+            Spacer(),
             Row(
               children: [
                 Container(
