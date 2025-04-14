@@ -1,12 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye_pro/service/place_service.dart';
-import 'package:djaye_pro/service/cloudinary_service.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/components/pick_availableHours.dart';
 import 'package:djaye_pro/components/pick_maps.dart';
-import 'package:djaye_pro/models/categorie.dart';
-import 'package:djaye_pro/pages/dashboard/location_management_screen.dart';
+import 'package:djaye_pro/pages/add_lieu/location_management_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 class Addlieu extends StatefulWidget {
   const Addlieu({super.key});

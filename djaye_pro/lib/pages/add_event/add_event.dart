@@ -1,8 +1,10 @@
 import 'package:djaye_pro/components/date_time_picker.dart';
 import 'package:djaye_pro/components/location_picker.dart';
-import 'package:djaye_pro/models/categorie.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
+import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 
 class AddEvent extends StatefulWidget {
@@ -15,10 +17,11 @@ class AddEvent extends StatefulWidget {
 class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin {
   final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey();
   final PageController _pageController = PageController();
-  //final CloudinaryService _cloudinaryService = CloudinaryService();
-  //final EventService _eventService = EventService();
   
-  final bool _isUploading = false;
+  final CloudinaryService _cloudinaryService = CloudinaryService();
+  final EventService _eventService = EventService();
+  
+  bool _isUploading = false;
   int _currentPage = 0;
   final int _totalPages = 4;
   AnimationController? _animationController;
@@ -50,7 +53,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   @override
   void initState() {
     super.initState();
-   // loadCategories();
+   loadCategories();
     
     _animationController = AnimationController(
       duration: Duration(milliseconds: 400),
@@ -71,7 +74,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     _animationController!.repeat(reverse: true);
   }
 
-  /*Future<void> loadCategories() async {
+  Future<void> loadCategories() async {
     try {
       final snapshot = await _eventService.getCategorieEvent().first;
       
@@ -93,7 +96,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
         SnackBar(content: Text('Erreur lors du chargement des catégories'))
       );
     }
-  }*/
+  }
 
   @override
   void dispose() {
@@ -113,7 +116,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
         );
       }
     } else {
-     // _submitForm();
+      _submitForm();
     }
   }
 
@@ -126,7 +129,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     }
   }
 
-/*  void _submitForm() async {
+ void _submitForm() async {
     if (_isUploading) return;
     if (!_validateForm()) return;
     
@@ -259,7 +262,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
         backgroundColor: Colors.red,
       )
     );
-  }*/
+  }
 
   @override
   Widget build(BuildContext context) {

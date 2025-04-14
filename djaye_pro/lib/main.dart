@@ -9,6 +9,7 @@ import 'firebase_options.dart';
 import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
 import 'package:djaye_pro/pages/add_lieu/add_lieu.dart';
 import 'package:djaye_pro/pages/profil/profil_page.dart';
+// import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

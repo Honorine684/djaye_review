@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:djaye_pro/constants.dart';
 import 'package:icons_plus/icons_plus.dart';
 
-import 'location_management_screen.dart';
+import '../add_lieu/location_management_screen.dart';
 import 'function_card.dart';
 import 'statistics_screen.dart';
 import 'activity_item.dart';

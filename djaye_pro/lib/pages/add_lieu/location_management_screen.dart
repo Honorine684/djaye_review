@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye_pro/pages/dashboard/edit_location.dart';
+import 'package:djaye_pro/pages/add_lieu/edit_location.dart';
 import 'package:djaye_pro/pages/dashboard/location_details.dart';
-import 'package:djaye_pro/service/place_service.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter/material.dart';
 
 class LocationManagementScreen extends StatefulWidget {

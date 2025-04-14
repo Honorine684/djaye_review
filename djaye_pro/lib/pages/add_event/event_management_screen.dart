@@ -1,7 +1,10 @@
+import 'package:djaye_pro/pages/add_event/edit_event.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/pages/add_event/add_event.dart';
 import 'package:intl/intl.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
+
 
 
 class EventManagementScreen extends StatefulWidget {
@@ -16,7 +19,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _selectedFilter = 'Tous';
   final List<String> _filterOptions = ['Tous', 'À venir', 'Passés', 'Aujourd\'hui'];
-  //final EventService _eventService = EventService();
+  final EventService _eventService = EventService();
 
   @override
   void initState() {
@@ -458,7 +461,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                       icon: Icon(Icons.edit, size: 16),
                       label: Text('Modifier'),
                       onPressed: () {
-                        
+                        Navigator.push(context, MaterialPageRoute(builder: (context)=> EditEvent(eventId: id,)));
                       },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Theme.of(context).colorScheme.primary,
@@ -510,7 +513,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
               ),
               onPressed: () async {
                 try {
-                 // await _eventService.deleteEvent(eventId);
+                 await _eventService.deleteEvent(eventId);
                   Navigator.of(context).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
