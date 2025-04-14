@@ -66,28 +66,23 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
+        final theme = Theme.of(context);
+
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: Text(
-          'Gestion des Événements',
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        centerTitle: true,
+        backgroundColor: theme.appBarTheme.backgroundColor,
+        title: Text('📍 Gestion des évenements', style: TextStyle(color: theme.appBarTheme.foregroundColor,fontSize: 15)),
         actions: [
           IconButton(
-            icon: Icon(Icons.add_circle_outline, color: Theme.of(context).colorScheme.primary),
+            icon: Icon(Icons.filter_list, color: theme.appBarTheme.foregroundColor),
+            onPressed: () {},
+          ),
+          IconButton(
+            icon: Icon(Icons.add, color: theme.appBarTheme.foregroundColor),
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => AddEvent()),
-              );
-            },
+              Navigator.push(context, MaterialPageRoute(builder: (context)=> const AddEvent()));
+            }
           ),
         ],
       ),

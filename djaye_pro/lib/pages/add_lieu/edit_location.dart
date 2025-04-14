@@ -496,7 +496,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
                     onPressed: _nextPage,
                     style: ElevatedButton.styleFrom(
                       foregroundColor: Colors.white,
-                      backgroundColor: Color(0xFF228B22),
+                      backgroundColor: Color(0xFFE94D97),
                       padding:
                           EdgeInsets.symmetric(vertical: 12, horizontal: 32),
                       shape: RoundedRectangleBorder(
@@ -624,7 +624,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
+                  borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -651,7 +651,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
+                  borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -741,7 +741,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
+                borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
               ),
               contentPadding:
                   EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -762,7 +762,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
+                borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
               ),
               contentPadding:
                   EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -803,7 +803,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
                               );
                             });
                       },
-                      icon: Icon(Icons.map, size: 48, color: Colors.grey[600])),
+                      icon: Icon(Icons.map, size: 48, color: Color(0xFFE94D97))),
                   SizedBox(height: 8),
                   Text(
                     'Carte interactive',
@@ -932,7 +932,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
             child: Text(
               'Mettre 0 pour indiquer que l\'entrée est gratuite',
               style: TextStyle(
-                color: Colors.green,
+                color: Color(0xFFE94D97),
                 fontSize: 12,
                 fontStyle: FontStyle.italic,
               ),

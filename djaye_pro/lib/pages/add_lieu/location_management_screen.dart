@@ -2,8 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/pages/add_lieu/add_lieu.dart';
 import 'package:djaye_pro/pages/add_lieu/edit_location.dart';
 import 'package:djaye_pro/pages/dashboard/location_details.dart';
-import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter/material.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 class LocationManagementScreen extends StatefulWidget {
   const LocationManagementScreen({super.key});
@@ -13,7 +13,16 @@ class LocationManagementScreen extends StatefulWidget {
 }
 
 class LocationManagementScreenState extends State<LocationManagementScreen> {
-   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -22,7 +31,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: theme.appBarTheme.backgroundColor,
-        title: Text('📍 Gestion des Lieux', style: TextStyle(color: theme.appBarTheme.foregroundColor)),
+        title: Text('📍 Gestion des Lieux', style: TextStyle(color: theme.appBarTheme.foregroundColor,fontSize: 15)),
         actions: [
           IconButton(
             icon: Icon(Icons.filter_list, color: theme.appBarTheme.foregroundColor),
@@ -36,40 +45,96 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
           ),
         ],
       ),
-        body: StreamBuilder<QuerySnapshot>(
-        stream: _firestore.collection('lieux').snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(child: Text('Erreur de chargement'));
-          }
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Rechercher un lieu...',
+                prefixIcon: Icon(Icons.search),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: Icon(Icons.clear),
+                        onPressed: () {
+                          setState(() {
+                            _searchController.clear();
+                            _searchQuery = '';
+                          });
+                        },
+                      )
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+                contentPadding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                fillColor: Colors.grey[50],
+                filled: true,
+              ),
+              onChanged: (value) {
+                setState(() {
+                  _searchQuery = value.toLowerCase();
+                });
+              },
+            ),
+          ),
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: _getLocationsStream(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(child: Text('Erreur de chargement'));
+                }
 
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return Center(child: CircularProgressIndicator());
-          }
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return Center(child: CircularProgressIndicator());
+                }
 
-          final lieux = snapshot.data!.docs;
+                if (snapshot.data!.docs.isEmpty) {
+                  return Center(child: Text(_searchQuery.isEmpty
+                      ? 'Aucun lieu disponible'
+                      : 'Aucun résultat pour "$_searchQuery"'));
+                }
 
-          return ListView.builder(
-            padding: EdgeInsets.all(16),
-            itemCount: lieux.length,
-            itemBuilder: (context, index) {
-              final lieu = lieux[index].data() as Map<String, dynamic>;
-              return _buildLocationCard(
-                name: lieu['nom'] ?? 'Nom inconnu',
-                type: lieu['categorieNom'] ?? 'Type inconnu',
-                address: lieu['adresse'] ?? 'Adresse inconnue',
-                ville: lieu['ville'] ?? '',
-                etatPartenaire: lieu['etat'] ?? 'etat inconnu',
-                imageUrl: lieu['photoCouverture'] ?? '',
-                onEdit: () => _editLocation(lieux[index].id),
-                onDelete: () => _deleteLocation(lieux[index].id),
-                onView: () => _viewLocationDetails(lieux[index].id),
-              );
-            },
-          );
-        },
+                final lieux = snapshot.data!.docs;
+
+                return ListView.builder(
+                  padding: EdgeInsets.all(16),
+                  itemCount: lieux.length,
+                  itemBuilder: (context, index) {
+                    final lieu = lieux[index].data() as Map<String, dynamic>;
+                    return _buildLocationCard(
+                      name: lieu['nom'] ?? 'Nom inconnu',
+                      type: lieu['categorieNom'] ?? 'Type inconnu',
+                      address: lieu['adresse'] ?? 'Adresse inconnue',
+                      ville: lieu['ville'] ?? '',
+                      etatPartenaire: lieu['etat'] ?? 'etat inconnu',
+                      imageUrl: lieu['photoCouverture'] ?? '',
+                      onEdit: () => _editLocation(lieux[index].id),
+                      onDelete: () => _deleteLocation(lieux[index].id),
+                      onView: () => _viewLocationDetails(lieux[index].id),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  Stream<QuerySnapshot> _getLocationsStream() {
+    if (_searchQuery.isEmpty) {
+      return _firestore.collection('lieux').snapshots();
+    } else {
+      return _firestore
+          .collection('lieux')
+          .where('searchKeywords', arrayContains: _searchQuery)
+          .snapshots();
+    }
   }
 
 Widget _buildLocationCard({

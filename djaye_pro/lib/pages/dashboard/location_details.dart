@@ -210,32 +210,31 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
     );
   }
 
-  Widget _buildPriceRangeItem(String label, dynamic value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          const SizedBox(width: 40),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.grey[600],
-            ),
+Widget _buildPriceRangeItem(String label, dynamic value) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        const SizedBox(width: 40),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            color: Colors.grey[600],
           ),
-          const SizedBox(width: 8),
-          Text(
-            value > 0 ? '$value FCFA' : 'Gratuit',
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          (value == null || value == 0) ? 'Gratuit' : '$value FCFA',
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
           ),
-        ],
-      ),
-    );
-  }
-
+        ),
+      ],
+    ),
+  );
+}
   Widget _buildImageSlider(List<String> imageUrls) {
     if (imageUrls.isEmpty) {
       return Container(

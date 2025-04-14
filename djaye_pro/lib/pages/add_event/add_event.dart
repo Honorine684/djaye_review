@@ -1,7 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/components/date_time_picker.dart';
 import 'package:djaye_pro/components/location_picker.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -136,9 +138,23 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     setState(() => _isUploading = true);
 
     try {
+       User? currentUser = FirebaseAuth.instance.currentUser;
+    
+    if (currentUser == null) {
+      print("Aucun utilisateur connecté");
+      return;
+    }
+    DocumentSnapshot userDoc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(currentUser.uid)
+        .get();
+     // ignore: prefer_interpolation_to_compose_strings
+     String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
       final formData = await _prepareFormData();
       
       final eventRef = await _eventService.addEvent(
+        currentUser.uid,
+        adminNom,
         formData['nom'],
         formData['description'],
         formData['lieuId'],

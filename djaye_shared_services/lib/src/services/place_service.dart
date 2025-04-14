@@ -13,8 +13,8 @@ class PlaceService {
   }
 
   Future<DocumentReference<Object?>> addlieu(
-   /* String adminId,
-    String adminNom,*/
+    String adminId,
+    String adminNom,
     String nom,
     String description,
     String categorieId,
@@ -34,10 +34,13 @@ class PlaceService {
     String etat = "sans partenaire", 
     String partenaireId = '',
     String partenaireNom = '',
+    bool visibilite = true,
    
   }) async{ 
    try{
      DocumentReference lieuRef = await lieu.add({
+      'adminId':adminId,
+      'adminNom':adminNom,
       'nom': nom,
       'description': description,
       'categorieId':categorieId,
@@ -56,7 +59,9 @@ class PlaceService {
       'heureOuverture':heureOuverture,
       'partenaireId':partenaireId,
       'partenaireNom':partenaireNom,
+      'visibilite':visibilite,
       'createdAt': FieldValue.serverTimestamp(), 
+      
     });
     return lieuRef;
   

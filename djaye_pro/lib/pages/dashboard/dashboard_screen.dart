@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/components/notification_badge.dart';
 import 'package:djaye_pro/pages/add_event/event_management_screen.dart';
+import 'package:djaye_pro/pages/dashboard/partnership_management_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_pro/constants.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -38,10 +39,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             icon: Icon(Icons.search, color: isDark ? Colors.white : Colors.black87),
             onPressed: () {},
           ),
-         /*  IconButton(
-            icon: Icon(Icons.notifications, color: isDark ? Colors.white : Colors.black87),
-            onPressed: () {},
-          ), */
+          
           NotificationCountBadge(
             child: Container(
               height: 40,
@@ -97,7 +95,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _buildHeader(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
     
     return Row(
       children: [
@@ -109,112 +106,118 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        Spacer(),
-        ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: colorScheme.primary,
-            foregroundColor: Colors.white,
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          ),
-          onPressed: () {},
-          icon: Icon(Icons.add, color: Colors.white),
-          label: Text(
-            "Ajouter",
-            style: TextStyle(color: Colors.white),
-          ),
-        ),
       ],
     );
   }
 
   Widget _buildFunctionGrid(BuildContext context) {
-    return GridView.count(
-      shrinkWrap: true,
-      physics: NeverScrollableScrollPhysics(),
-      crossAxisCount: 2,
-      crossAxisSpacing: 16,
-      mainAxisSpacing: 16,
-      childAspectRatio: 1.3,
-      children: [
-StreamBuilder<QuerySnapshot>(
-  stream: FirebaseFirestore.instance
-      .collection('lieux')
-      .limit(1) 
-      .snapshots(),
-  builder: (context, snapshot) {
-    if (snapshot.hasError) {
-      return FunctionCard(
-        color: const Color(0xFF2697FF),
-        title: "📍 Lieux",
-        description: "Erreur de chargement",
-        count: "? lieux",
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => LocationManagementScreen()),
-        ),
-      );
-    }
-
-    if (!snapshot.hasData) {
-      return FunctionCard(
-        color: const Color(0xFF2697FF),
-        title: "📍 Lieux",
-        description: "Chargement...",
-        count: "... lieux",
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => LocationManagementScreen()),
-        ),
-      );
-    }
-
-    final count = snapshot.data!.docs.isEmpty 
-        ? 0 
-        : snapshot.data!.size;
-
-    return FunctionCard(
+return GridView.count(
+  shrinkWrap: true,
+  physics: NeverScrollableScrollPhysics(),
+  crossAxisCount: 2,
+  crossAxisSpacing: 16,
+  mainAxisSpacing: 16,
+  childAspectRatio: 1.3,
+  children: [
+    _buildCountCard(
+      collection: 'lieux',
       color: const Color(0xFF2697FF),
       title: "📍 Lieux",
       description: "Restaurants, bars, autres lieux",
-      count: "$count lieux",
+      route: LocationManagementScreen(),
+    ),
+    
+    _buildCountCard(
+      collection: 'evenements', 
+      color: const Color(0xFFA4CDFF),
+      title: "📅 Événements",
+      description: "Concerts, expos, spectacles",
+      route: EventManagementScreen(),
+    ),
+    
+    _buildCountCard(
+      collection: 'lieux',
+      color: const Color(0xFF26E5FF),
+      title: "⭐ Partenariats",
+      description: "Lieux partenaires",
+      route: PartnerListScreen(), 
+     // filter: (query) => query.where('etat', isEqualTo: 'partenaire'),
+    ),
+    
+    FunctionCard(
+      color: Colors.green,
+      title: "📊 Statistiques",
+      description: "Analyses et tendances",
+      count: "Voir détails",
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => LocationManagementScreen()),
+        MaterialPageRoute(builder: (context) => StatisticsScreen()),
       ),
-    );
-  },
-),
-        FunctionCard(
-          color: Color(0xFFA4CDFF),
-          title: "📅 Événements",
-          description: "Concerts, expos, spectacles",
-          count: "43 événements",
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) =>EventManagementScreen()),
-          ),
-        ),
-        FunctionCard(
-          color: Color(0xFF26E5FF),
-          title: "⭐ Partenariats",
-          description: "Lieux partenaires",
-          count: "28 partenaires",
-          onTap: () {},
-        ),
-        FunctionCard(
-          color: Colors.green,
-          title: "📊 Statistiques",
-          description: "Analyses et tendances",
-          count: "Voir détails",
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => StatisticsScreen()),
-          ),
-        ),
-      ],
-    );
+    ),
+  ],
+);
   }
 
+Widget _buildCountCard({
+  required String collection,
+  required Color color,
+  required String title,
+  required String description,
+  required Widget route,
+  Query Function(Query query)? filter,
+}) {
+  return StreamBuilder<QuerySnapshot>(
+    stream: () {
+      Query query = FirebaseFirestore.instance.collection(collection);
+      if (filter != null) {
+        query = filter(query);
+      }
+      return query.snapshots();
+    }(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return FunctionCard(
+          color: color,
+          title: title,
+          description: "Erreur de chargement",
+          count: "? éléments",
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => route),
+          ),
+        );
+      }
+
+      if (!snapshot.hasData) {
+        return FunctionCard(
+          color: color,
+          title: title,
+          description: "Chargement...",
+          count: "... éléments",
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => route),
+          ),
+        );
+      }
+
+      final count = snapshot.data!.size;
+      final suffix = collection == 'lieux' ? 'lieux' : 
+                     collection == 'evenements' ? 'événements' : 'éléments';
+
+      return FunctionCard(
+        color: color,
+        title: title,
+        description: description,
+        count: "$count $suffix",
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => route),
+        ),
+      );
+    },
+  );
+}
   Widget _buildRecentActivities(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
