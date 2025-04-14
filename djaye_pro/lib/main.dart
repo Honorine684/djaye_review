@@ -6,7 +6,6 @@ import 'package:djaye_pro/pages/dashboard/event_management_screen.dart';
 import 'package:djaye_pro/pages/home/home.dart';
 import 'package:djaye_pro/pages/profil/profil_page.dart';
 import 'package:djaye_pro/firebase_options.dart';
-import 'package:djaye_pro/pages/test/morph.dart';
 import 'package:djaye_pro/widgets/navbar.dart';
 import 'package:djaye_pro/providers/theme_provider.dart';
 import 'package:firebase_core/firebase_core.dart';
