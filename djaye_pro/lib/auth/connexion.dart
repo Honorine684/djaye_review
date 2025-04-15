@@ -32,7 +32,7 @@ class _ConnexionpageState extends State<ConnexionPage> {
           children: [
             SizedBox(height: size.height * 0.05),
             Image.asset(
-              "assets/images/4-removebg-preview.png",
+             'assets/images/logo.png',
               height: size.height * 0.25,
               fit: BoxFit.cover,
             ),

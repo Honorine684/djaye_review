@@ -1,131 +1,79 @@
 import 'package:djaye_pro/auth/connexion.dart';
+import 'package:djaye_pro/components/loading_screen.dart';
+import 'package:djaye_pro/components/onboarding.dart';
+import 'package:djaye_pro/components/splah_screen.dart';
 import 'package:djaye_pro/main.dart';
+
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
 
 class Redirectionpage extends StatefulWidget {
   const Redirectionpage({super.key});
 
   @override
-  State<Redirectionpage> createState() => RedirectionpageState();
+  State<Redirectionpage> createState() => _RedirectionpageState();
 }
 
-class RedirectionpageState extends State<Redirectionpage> {
+class _RedirectionpageState extends State<Redirectionpage> {
   bool _minDelayElapsed = false;
   bool _authChecked = false;
+  bool _showOnboarding = true;
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) {
-        setState(() => _minDelayElapsed = true);
-      }
-    });
+    _initializeApp();
+  }
+
+  Future<void> _initializeApp() async {
+    final prefs = await SharedPreferences.getInstance();
+    _showOnboarding = prefs.getBool('first_launch') ?? true;
+
+    await Future.delayed(const Duration(seconds: 3));
+    
+    if (mounted) {
+      setState(() => _minDelayElapsed = true);
+    }
+  }
+
+  Future<void> _completeOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('first_launch', false);
+    if (mounted) {
+      setState(() => _showOnboarding = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_minDelayElapsed) {
+      return const SplashScreen();
+    }
+
     return StreamBuilder(
       stream: Auth().authStateChange,
       builder: (context, snapshot) {
         if (!_authChecked && snapshot.connectionState != ConnectionState.waiting) {
           _authChecked = true;
         }
-        if (!_minDelayElapsed || snapshot.connectionState == ConnectionState.waiting) {
-          return LoadingScreen();
-        } else if (snapshot.hasData) {
+
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const LoadingScreen();
+        }
+        else if (_showOnboarding) {
+          return OnboardingScreen(
+            onCompleted: _completeOnboarding,
+            onSkip: _completeOnboarding,
+          );
+        }
+        else if (snapshot.hasData) {
           return const MainApp();
-        } else {
+        }
+        else {
           return const ConnexionPage();
         }
       },
-    );
-  }
-
-  Widget LoadingScreen() {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TweenAnimationBuilder(
-              tween: Tween(begin: 0.8, end: 1.2),
-              duration: const Duration(milliseconds: 1000),
-              builder: (context, value, child) {
-                return Transform.scale(
-                  scale: value,
-                  child: child,
-                );
-              },
-              child: SizedBox(
-                width: 120,
-                height: 120,
-                child: Stack(
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          color: Colors.pink.shade100,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                    Center(
-                      child: SizedBox(
-                        width: 100,
-                        height: 100,
-                        child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Color(0xFFE94D97),
-                          ),
-                          strokeWidth: 6,
-                        ),
-                      ),
-                    ),
-                    Center(
-                      child: Icon(
-                        Icons.man_outlined,
-                        size: 50,
-                        color: Color(0xFFE94D97),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 30),
-            AnimatedOpacity(
-              opacity: _minDelayElapsed ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 500),
-              child: Column(
-                children: [
-                  Text(
-                    "Chargement...",
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: Colors.black,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    "Veuillez patienter",
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.black,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

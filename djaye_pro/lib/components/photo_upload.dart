@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 class PhotoUpload extends StatefulWidget {
   final List<String>? initialImageUrls;
   final int? initialCoverIndex;
+
   const PhotoUpload({
     super.key,
     this.initialImageUrls,
@@ -20,6 +21,7 @@ class PhotoUploadState extends State<PhotoUpload> {
   final List<File> _selectedImages = [];
   List<String> _existingImageUrls = [];
   int? _coverImageIndex;
+
   List<File> get selectedImages => _selectedImages;
   List<String> get allImageUrls => [..._existingImageUrls];
   int? get coverImageIndex => _coverImageIndex;
@@ -37,7 +39,7 @@ class PhotoUploadState extends State<PhotoUpload> {
         _selectedImages.addAll(images.map((xfile) => File(xfile.path)));
         if (_coverImageIndex == null &&
             (_existingImageUrls.isNotEmpty || _selectedImages.isNotEmpty)) {
-          _coverImageIndex = _existingImageUrls.isNotEmpty ? 0 : 0;
+          _coverImageIndex = 0;
         }
       });
     }
@@ -55,8 +57,7 @@ class PhotoUploadState extends State<PhotoUpload> {
         _coverImageIndex = null;
       } else if (_coverImageIndex != null) {
         if (isExistingImage) {
-          if (_coverImageIndex! <
-              _existingImageUrls.length + _selectedImages.length) {
+          if (_coverImageIndex! < _existingImageUrls.length + _selectedImages.length) {
             if (index < _coverImageIndex!) {
               _coverImageIndex = _coverImageIndex! - 1;
             }
@@ -208,12 +209,36 @@ class PhotoUploadState extends State<PhotoUpload> {
                                           fit: BoxFit.cover,
                                           width: 120,
                                           height: 120,
+                                          errorBuilder:
+                                              (context, error, stackTrace) {
+                                            return Container(
+                                              color: Colors.grey[300],
+                                              child: const Center(
+                                                child: Icon(
+                                                  Icons.broken_image,
+                                                  color: Colors.red,
+                                                ),
+                                              ),
+                                            );
+                                          },
                                         )
                                       : Image.file(
                                           _selectedImages[imageIndex],
                                           fit: BoxFit.cover,
                                           width: 120,
                                           height: 120,
+                                          errorBuilder:
+                                              (context, error, stackTrace) {
+                                            return Container(
+                                              color: Colors.grey[300],
+                                              child: const Center(
+                                                child: Icon(
+                                                  Icons.broken_image,
+                                                  color: Colors.red,
+                                                ),
+                                              ),
+                                            );
+                                          },
                                         ),
                                 ),
                               ),
@@ -309,12 +334,42 @@ class PhotoUploadState extends State<PhotoUpload> {
                                   _existingImageUrls[_coverImageIndex!],
                                   fit: BoxFit.cover,
                                   width: double.infinity,
+                                  errorBuilder:
+                                      (context, error, stackTrace) {
+                                    return Center(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: const [
+                                          Icon(Icons.broken_image,
+                                              size: 48, color: Colors.red),
+                                          SizedBox(height: 8),
+                                          Text('Erreur de chargement'),
+                                        ],
+                                      ),
+                                    );
+                                  },
                                 )
                               : Image.file(
                                   _selectedImages[_coverImageIndex! -
                                       _existingImageUrls.length],
                                   fit: BoxFit.cover,
                                   width: double.infinity,
+                                  errorBuilder:
+                                      (context, error, stackTrace) {
+                                    return Center(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: const [
+                                          Icon(Icons.broken_image,
+                                              size: 48, color: Colors.red),
+                                          SizedBox(height: 8),
+                                          Text('Erreur de chargement'),
+                                        ],
+                                      ),
+                                    );
+                                  },
                                 ),
                         )
                       : Center(

@@ -38,8 +38,10 @@ class MyApp extends StatelessWidget {
         return MaterialApp(
           title: 'Djaye Pro',
           home: const Redirectionpage(),
+          
           debugShowCheckedModeBanner: false,
           theme: themeProvider.getTheme(),
+        
         );
       },
     );

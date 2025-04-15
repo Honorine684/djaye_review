@@ -4,7 +4,6 @@ import 'package:djaye_pro/components/location_picker.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
@@ -22,7 +21,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   
   final CloudinaryService _cloudinaryService = CloudinaryService();
   final EventService _eventService = EventService();
-  
+
   bool _isUploading = false;
   int _currentPage = 0;
   final int _totalPages = 4;
@@ -219,33 +218,43 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   }
 
   Future<Map<String, dynamic>> _prepareFormData() async {
-    final photoState = _photoUploadKey.currentState!;
-    final imageUrls = await _cloudinaryService.uploadImages(photoState.selectedImages);
-    final coverImageIndex = (photoState.coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
-
-    if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
-      throw Exception("Le nom et la description sont obligatoires");
-    }
-
-    return {
-      'nom': _nomController.text,
-      'description': _descriptionController.text,
-      'categorieId': selectedCategory?.idCategorie ?? '',
-      'categorieNom': selectedCategory?.nom ?? '',
-      'lieuId': _locationData['lieuId'] ?? '',
-      'lieuNom': _locationData['lieuNom'] ?? '',
-      'latitude': _locationData['latitude'] ?? 0.0,
-      'longitude': _locationData['longitude'] ?? 0.0,
-      'adresse': _locationData['adresse'] ?? '',
-      'ville': _locationData['ville'] ?? '',
-      'dateDebut': _dateDebut,
-      'dateFin': _dateFin,
-      'prixEntree': _prixEntree,
-      'equipements': _facilities,
-      'images': imageUrls,
-      'imageCouverture': imageUrls[coverImageIndex],
-    };
+  final photoState = _photoUploadKey.currentState;
+  if (photoState == null) {
+    throw Exception("Le widget PhotoUpload n'est pas prêt");
   }
+
+  final imageUrls = await _cloudinaryService.uploadImages(photoState.selectedImages);
+
+  if (imageUrls.isEmpty) {
+    throw Exception("Aucune image n'a pu être uploadée");
+  }
+
+  final coverImageIndex = (photoState.coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
+
+  if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
+    throw Exception("Le nom et la description sont obligatoires");
+  }
+
+  return {
+    'nom': _nomController.text,
+    'description': _descriptionController.text,
+    'categorieId': selectedCategory?.idCategorie ?? '',
+    'categorieNom': selectedCategory?.nom ?? '',
+    'lieuId': _locationData['lieuId'] ?? '',
+    'lieuNom': _locationData['lieuNom'] ?? '',
+    'latitude': _locationData['latitude'] ?? 0.0,
+    'longitude': _locationData['longitude'] ?? 0.0,
+    'adresse': _locationData['adresse'] ?? '',
+    'ville': _locationData['ville'] ?? '',
+    'dateDebut': _dateDebut,
+    'dateFin': _dateFin,
+    'prixEntree': _prixEntree,
+    'equipements': _facilities,
+    'images': imageUrls,
+    'imageCouverture': imageUrls[coverImageIndex],
+  };
+}
+
 
   void _handleSuccess(String eventId) {
     ScaffoldMessenger.of(context).showSnackBar(
