@@ -4,8 +4,9 @@ library;
 
 // Export des modèles
 export 'src/models/user_model.dart';
-// export 'src/models/category_model.dart';
+export 'src/models/category_model.dart';
 export 'src/models/event_model.dart';
+
 // export 'src/models/chat_room.dart';
 // export 'src/models/notification_model.dart';
 
@@ -13,6 +14,10 @@ export 'src/models/event_model.dart';
 export 'src/services/auth_service.dart';
 export 'src/services/category_service.dart';
 export 'src/services/event_service.dart';
+export 'src/services/cloudinary_service.dart';
+export 'src/services/place_service.dart';
+
+
 
 // Export des utilitaires
 export 'src/utils/constants.dart';

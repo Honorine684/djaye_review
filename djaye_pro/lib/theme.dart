@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 ThemeData lightMode = ThemeData(
   brightness: Brightness.light,
   colorScheme: ColorScheme.light(
-    background: Colors.grey.shade200,
     primary: Colors.blue,
     secondary: Colors.grey.shade500,
     surface: Colors.white,
@@ -32,7 +31,6 @@ ThemeData lightMode = ThemeData(
 ThemeData darkMode = ThemeData(
   brightness: Brightness.dark,
   colorScheme: ColorScheme.dark(
-    background: Colors.black,
     primary: Color(0xFF2697FF), 
     secondary: Colors.grey.shade700,
     surface: Color(0xFF1E1E1E),

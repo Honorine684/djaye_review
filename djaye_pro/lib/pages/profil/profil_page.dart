@@ -1,26 +1,90 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:djaye_pro/auth/connexion.dart';
+import 'package:djaye_pro/pages/profil/edit_profil.dart';
 import 'package:djaye_pro/widgets/theme_toggle_widget.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:djaye_pro/providers/theme_provider.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
 
-class ProfilePage extends StatelessWidget {
-  const ProfilePage({Key? key}) : super(key: key);
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() {
+    return ProfilePageState();
+  }
+}
+
+class ProfilePageState extends State<ProfilePage> {
+  String nom = '';
+  String prenom = '';
+  String email = '';
+  String photoUrl = '';
+  String phone = ''; 
+  String website = ''; 
+  String location = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    await getUserData();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> getUserData() async {
+    try {
+      final User? currentUser = Auth().currentUser;
+      DocumentSnapshot userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUser!.uid)
+          .get();
+
+      if (userDoc.exists) {
+        setState(() {
+          nom = userDoc.get('nom') ?? '';
+          prenom = userDoc.get('prenom') ?? '';
+          email = currentUser.email ?? '';
+          photoUrl = userDoc.get('photo') ?? '';
+          phone = userDoc.get('phone') ?? 'Non renseigné';
+          website = userDoc.get('website') ?? 'Non renseigné';
+          location = userDoc.get('location') ?? 'Non renseigné';
+        });
+      }
+    } catch (e) {
+      print("Erreur lors de la récupération de l'user: $e");
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final result = ModalRoute.of(context)?.settings.arguments;
+    if (result == true) {
+      _loadUserData();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
     final isDark = themeProvider.isDarkMode;
     final theme = Theme.of(context);
-    
+
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            theme.colorScheme.background,
-            theme.colorScheme.background,
+            theme.colorScheme.surface,
+            theme.colorScheme.surface,
           ],
         ),
         borderRadius: BorderRadius.circular(30),
@@ -36,7 +100,8 @@ class ProfilePage extends StatelessWidget {
             actions: [
               ThemeToggleIcon(),
             ],
-            systemOverlayStyle: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+            systemOverlayStyle:
+                isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
           ),
           body: SingleChildScrollView(
             child: Column(
@@ -60,7 +125,7 @@ class ProfilePage extends StatelessWidget {
   Widget _buildProfileHeader(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
-    
+
     return Center(
       child: Column(
         children: [
@@ -82,15 +147,37 @@ class ProfilePage extends StatelessWidget {
               ],
             ),
             child: ClipOval(
-              child: Image.network(
-                'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=1887&auto=format&fit=crop',
-                fit: BoxFit.cover,
-              ),
+              child: photoUrl.isNotEmpty
+                  ? Image.network(
+                      photoUrl,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return Center(
+                          child: CircularProgressIndicator(
+                            value: loadingProgress.expectedTotalBytes != null
+                                ? loadingProgress.cumulativeBytesLoaded /
+                                    loadingProgress.expectedTotalBytes!
+                                : null,
+                          ),
+                        );
+                      },
+                      errorBuilder: (context, error, stackTrace) => Icon(
+                        Icons.person,
+                        size: 50,
+                        color: theme.colorScheme.primary,
+                      ),
+                    )
+                  : Icon(
+                      Icons.person,
+                      size: 50,
+                      color: theme.colorScheme.primary,
+                    ),
             ),
           ),
           const SizedBox(height: 20),
           Text(
-            'Victoria Heard',
+            '$prenom $nom',
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
@@ -99,7 +186,7 @@ class ProfilePage extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           Text(
-            'victoria@gmail.com',
+            email,
             style: TextStyle(
               fontSize: 14,
               color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -114,7 +201,7 @@ class ProfilePage extends StatelessWidget {
   Widget _buildPersonalInfo(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
-    
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -124,7 +211,7 @@ class ProfilePage extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Personal Information',
+                'Informations personnelles',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -132,14 +219,22 @@ class ProfilePage extends StatelessWidget {
                 ),
               ),
               TextButton.icon(
-                onPressed: () {},
+                onPressed: () async {
+                  final result = await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => EditProfil()),
+                  );
+                  if (result == true) {
+                    _loadUserData();
+                  }
+                },
                 icon: Icon(
                   Icons.edit,
                   color: theme.colorScheme.secondary,
                   size: 14,
                 ),
                 label: Text(
-                  'Edit',
+                  'Modifier',
                   style: TextStyle(
                     color: theme.colorScheme.secondary,
                     fontSize: 14,
@@ -155,13 +250,14 @@ class ProfilePage extends StatelessWidget {
           ),
           const SizedBox(height: 15),
           const SizedBox(height: 5),
-          _buildInfoItem(context, Icons.phone_outlined, 'Phone', '9098712132', isBeginning: true),
+          _buildInfoItem(context, Icons.phone_outlined, 'Telephone', phone,
+              isBeginning: true),
+          const SizedBox(height: 5),
+          _buildInfoItem(context, Icons.language_outlined, 'Website', website),
           const SizedBox(height: 5),
           _buildInfoItem(
-              context, Icons.language_outlined, 'Website', 'www.randomweb.com'),
-          const SizedBox(height: 5),
-          _buildInfoItem(
-              context, Icons.location_on_outlined, 'Location', 'Antigua', isEnd: true),
+              context, Icons.location_on_outlined, 'Adresse', location,
+              isEnd: true),
           const SizedBox(height: 30),
         ],
       ),
@@ -178,7 +274,7 @@ class ProfilePage extends StatelessWidget {
   }) {
     final theme = Theme.of(context);
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
-    
+
     BorderRadiusGeometry radius;
 
     if (isBeginning && isEnd) {
@@ -202,8 +298,8 @@ class ProfilePage extends StatelessWidget {
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1A1625) : Colors.white,
         borderRadius: radius,
-        boxShadow: isDark 
-            ? [] 
+        boxShadow: isDark
+            ? []
             : [
                 BoxShadow(
                   color: Colors.grey.withOpacity(0.1),
@@ -218,7 +314,9 @@ class ProfilePage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: isDark ? Colors.grey[800] : theme.colorScheme.primary.withOpacity(0.1),
+              color: isDark
+                  ? Colors.grey[800]
+                  : theme.colorScheme.primary.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
@@ -250,9 +348,9 @@ class ProfilePage extends StatelessWidget {
   }
 
   Widget _buildUtilities(BuildContext context) {
-    final theme = Theme.of(context);
+    Theme.of(context);
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
-    
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -267,19 +365,24 @@ class ProfilePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 15),
-          _buildUtilityItem(
-            context,
-            icon: Icons.download_outlined,
-            iconColor: Colors.red.shade300,
-            title: 'Downloads',
-            isBeginning: true
-          ),
+          _buildUtilityItem(context,
+              icon: Icons.download_outlined,
+              iconColor: Colors.red.shade300,
+              title: 'Downloads', onTap: () {
+            // Action pour Downloads
+            print('Downloads tapped');
+            // Navigator.push(...);
+          }, isBeginning: true),
           const SizedBox(height: 5),
           _buildUtilityItem(
             context,
             icon: Icons.bar_chart_outlined,
             iconColor: Colors.purple.shade300,
             title: 'Usage Analytics',
+            onTap: () {
+              // Action pour Usage Analytics
+              print('Usage Analytics tapped');
+            },
           ),
           const SizedBox(height: 5),
           _buildUtilityItem(
@@ -287,15 +390,41 @@ class ProfilePage extends StatelessWidget {
             icon: Icons.chat_bubble_outline,
             iconColor: Colors.blue.shade300,
             title: 'Ask Help-Desk',
+            onTap: () {
+              // Action pour Ask Help-Desk
+              print('Help Desk tapped');
+            },
           ),
           const SizedBox(height: 5),
-          _buildUtilityItem(
-            context,
-            icon: Icons.logout_outlined,
-            iconColor: Colors.orange.shade300,
-            title: 'Log-Out',
-            isEnd: true
-          ),
+          _buildUtilityItem(context,
+              icon: Icons.logout_outlined,
+              iconColor: Colors.orange.shade300,
+              title: 'Log-Out', onTap: () {
+            showDialog(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: Text('Confirmation'),
+                content: Text('Êtes-vous sûr de vouloir vous déconnecter?'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text('Annuler'),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Auth().logout();
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                            builder: (context) => const ConnexionPage()),
+                        (route) => false,
+                      );
+                    },
+                    child: Text('Déconnexion'),
+                  ),
+                ],
+              ),
+            );
+          }, isEnd: true),
           const SizedBox(height: 30),
         ],
       ),
@@ -307,12 +436,13 @@ class ProfilePage extends StatelessWidget {
     required IconData icon,
     required Color iconColor,
     required String title,
+    required VoidCallback onTap,
     bool isBeginning = false,
     bool isEnd = false,
   }) {
-    final theme = Theme.of(context);
+    Theme.of(context);
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
-    
+
     BorderRadiusGeometry radius;
 
     if (isBeginning && isEnd) {
@@ -331,52 +461,56 @@ class ProfilePage extends StatelessWidget {
       radius = BorderRadius.circular(0);
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1625) : Colors.white,
-        borderRadius: radius,
-        boxShadow: isDark 
-            ? [] 
-            : [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.1),
-                  spreadRadius: 1,
-                  blurRadius: 1,
-                  offset: Offset(0, 1),
-                ),
-              ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(8),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(15),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1A1625) : Colors.white,
+          borderRadius: radius,
+          boxShadow: isDark
+              ? []
+              : [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.1),
+                    spreadRadius: 1,
+                    blurRadius: 1,
+                    offset: Offset(0, 1),
+                  ),
+                ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: iconColor.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                icon,
+                size: 22,
+                color: iconColor,
+              ),
             ),
-            child: Icon(
-              icon,
-              size: 22,
-              color: iconColor,
+            const SizedBox(width: 15),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 14,
+                color: isDark ? Colors.white : Colors.black87,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-          ),
-          const SizedBox(width: 15),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 14,
-              color: isDark ? Colors.white : Colors.black87,
-              fontWeight: FontWeight.w500,
+            const Spacer(),
+            Icon(
+              Icons.arrow_forward_ios,
+              size: 16,
+              color: isDark ? Colors.grey : Colors.grey.shade600,
             ),
-          ),
-          const Spacer(),
-          Icon(
-            Icons.arrow_forward_ios,
-            size: 16,
-            color: isDark ? Colors.grey : Colors.grey.shade600,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

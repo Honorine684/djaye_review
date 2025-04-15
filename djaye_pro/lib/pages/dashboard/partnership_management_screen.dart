@@ -7,12 +7,14 @@ import 'package:djaye_pro/partner/edit_partner_screen.dart';
 import 'package:intl/intl.dart';
 
 class PartnerListScreen extends StatefulWidget {
+  const PartnerListScreen({super.key});
+
   @override
   _PartnerListScreenState createState() => _PartnerListScreenState();
 }
 
 class _PartnerListScreenState extends State<PartnerListScreen> {
-  List<String> _tabs = ['Actifs', 'En attente', 'Expirés'];
+  final List<String> _tabs = ['Actifs', 'En attente', 'Expirés'];
   int _selectedTabIndex = 0;
 
   @override
@@ -355,7 +357,7 @@ class _PartnerListScreenState extends State<PartnerListScreen> {
           'Statistiques des partenariats',
           style: TextStyle(color: theme.textTheme.titleLarge?.color),
         ),
-        content: Container(
+        content: SizedBox(
           width: double.maxFinite,
           child: Column(
             mainAxisSize: MainAxisSize.min,

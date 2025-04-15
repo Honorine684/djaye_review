@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye_pro/pages/add_lieu/add_lieu.dart';
 import 'package:djaye_pro/components/pick_maps.dart';
 
 class LocationPicker extends StatefulWidget {
@@ -8,10 +7,10 @@ class LocationPicker extends StatefulWidget {
   final Map<String, dynamic>? initialLocation;
 
   const LocationPicker({
-    Key? key,
+    super.key,
     required this.onLocationSelected,
     this.initialLocation,
-  }) : super(key: key);
+  });
 
   @override
   _LocationPickerState createState() => _LocationPickerState();
@@ -21,7 +20,6 @@ class _LocationPickerState extends State<LocationPicker> {
   bool _isExistingLocation = true;
   Map<String, dynamic>? _selectedLocation;
   Map<String, dynamic>? _customLocation;
-  bool _isLoading = false;
   final TextEditingController _adresseController = TextEditingController();
   final TextEditingController _villeController = TextEditingController();
   

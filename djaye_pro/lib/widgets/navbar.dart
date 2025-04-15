@@ -9,13 +9,13 @@ class FuturisticNavBar extends StatelessWidget {
   final Color backgroundColor;
 
   const FuturisticNavBar({
-    Key? key,
+    super.key,
     required this.selectedIndex,
     required this.onTap,
     required this.icons,
     this.primaryColor = const Color(0xFFE94D97), 
     this.backgroundColor = const Color(0xFF0F0B16), 
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

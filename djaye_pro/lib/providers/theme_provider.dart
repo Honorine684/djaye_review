@@ -54,7 +54,6 @@ class ThemeProvider extends ChangeNotifier {
         secondary: Color(0xFF6C4BFB),
         tertiary: Color(0xFFFF6B81),
         surface: Color(0xFF1A1625),
-        background: Color(0xFF0F0B16),
       ),
       scaffoldBackgroundColor: Color(0xFF0F0B16),
       appBarTheme: AppBarTheme(
@@ -74,7 +73,6 @@ class ThemeProvider extends ChangeNotifier {
         secondary: Color(0xFF6C4BFB),
         tertiary: Color(0xFFFF6B81),
         surface: Colors.white,
-        background: Color(0xFFF5F5F5),
       ),
       scaffoldBackgroundColor: Color(0xFFF5F5F5),
       appBarTheme: AppBarTheme(

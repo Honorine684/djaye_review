@@ -1,16 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/components/date_time_picker.dart';
 import 'package:djaye_pro/components/location_picker.dart';
-import 'package:djaye_pro/service/cloudinary_service.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
-import 'package:djaye_pro/models/categorie.dart';
 import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 
 class AddEvent extends StatefulWidget {
-  const AddEvent({Key? key}) : super(key: key);
+  const AddEvent({super.key});
 
   @override
   State<AddEvent> createState() => _AddEventState();
@@ -19,9 +18,10 @@ class AddEvent extends StatefulWidget {
 class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin {
   final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey();
   final PageController _pageController = PageController();
+  
   final CloudinaryService _cloudinaryService = CloudinaryService();
   final EventService _eventService = EventService();
-  
+
   bool _isUploading = false;
   int _currentPage = 0;
   final int _totalPages = 4;
@@ -54,7 +54,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   @override
   void initState() {
     super.initState();
-    loadCategories();
+   loadCategories();
     
     _animationController = AnimationController(
       duration: Duration(milliseconds: 400),
@@ -130,16 +130,30 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     }
   }
 
-  void _submitForm() async {
+ void _submitForm() async {
     if (_isUploading) return;
     if (!_validateForm()) return;
     
     setState(() => _isUploading = true);
 
     try {
+       User? currentUser = FirebaseAuth.instance.currentUser;
+    
+    if (currentUser == null) {
+      print("Aucun utilisateur connecté");
+      return;
+    }
+    DocumentSnapshot userDoc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(currentUser.uid)
+        .get();
+     // ignore: prefer_interpolation_to_compose_strings
+     String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
       final formData = await _prepareFormData();
       
       final eventRef = await _eventService.addEvent(
+        currentUser.uid,
+        adminNom,
         formData['nom'],
         formData['description'],
         formData['lieuId'],
@@ -204,33 +218,43 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   }
 
   Future<Map<String, dynamic>> _prepareFormData() async {
-    final photoState = _photoUploadKey.currentState!;
-    final imageUrls = await _cloudinaryService.uploadImages(photoState.selectedImages);
-    final coverImageIndex = (photoState.coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
-
-    if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
-      throw Exception("Le nom et la description sont obligatoires");
-    }
-
-    return {
-      'nom': _nomController.text,
-      'description': _descriptionController.text,
-      'categorieId': selectedCategory?.idCategorie ?? '',
-      'categorieNom': selectedCategory?.nom ?? '',
-      'lieuId': _locationData['lieuId'] ?? '',
-      'lieuNom': _locationData['lieuNom'] ?? '',
-      'latitude': _locationData['latitude'] ?? 0.0,
-      'longitude': _locationData['longitude'] ?? 0.0,
-      'adresse': _locationData['adresse'] ?? '',
-      'ville': _locationData['ville'] ?? '',
-      'dateDebut': _dateDebut,
-      'dateFin': _dateFin,
-      'prixEntree': _prixEntree,
-      'equipements': _facilities,
-      'images': imageUrls,
-      'imageCouverture': imageUrls[coverImageIndex],
-    };
+  final photoState = _photoUploadKey.currentState;
+  if (photoState == null) {
+    throw Exception("Le widget PhotoUpload n'est pas prêt");
   }
+
+  final imageUrls = await _cloudinaryService.uploadImages(photoState.selectedImages);
+
+  if (imageUrls.isEmpty) {
+    throw Exception("Aucune image n'a pu être uploadée");
+  }
+
+  final coverImageIndex = (photoState.coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
+
+  if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
+    throw Exception("Le nom et la description sont obligatoires");
+  }
+
+  return {
+    'nom': _nomController.text,
+    'description': _descriptionController.text,
+    'categorieId': selectedCategory?.idCategorie ?? '',
+    'categorieNom': selectedCategory?.nom ?? '',
+    'lieuId': _locationData['lieuId'] ?? '',
+    'lieuNom': _locationData['lieuNom'] ?? '',
+    'latitude': _locationData['latitude'] ?? 0.0,
+    'longitude': _locationData['longitude'] ?? 0.0,
+    'adresse': _locationData['adresse'] ?? '',
+    'ville': _locationData['ville'] ?? '',
+    'dateDebut': _dateDebut,
+    'dateFin': _dateFin,
+    'prixEntree': _prixEntree,
+    'equipements': _facilities,
+    'images': imageUrls,
+    'imageCouverture': imageUrls[coverImageIndex],
+  };
+}
+
 
   void _handleSuccess(String eventId) {
     ScaffoldMessenger.of(context).showSnackBar(

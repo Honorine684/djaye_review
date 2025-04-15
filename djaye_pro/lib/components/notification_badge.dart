@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:provider/provider.dart';
 
 class NotificationBadge extends StatefulWidget {
   final Widget child;
@@ -8,11 +7,11 @@ class NotificationBadge extends StatefulWidget {
   final Color? badgeColor;
 
   const NotificationBadge({
-    Key? key,
+    super.key,
     required this.child,
     this.size = 10,
     this.badgeColor,
-  }) : super(key: key);
+  });
 
   @override
   State<NotificationBadge> createState() => _NotificationBadgeState();
@@ -88,13 +87,13 @@ class NotificationCountBadge extends StatefulWidget {
   final double fontSize;
 
   const NotificationCountBadge({
-    Key? key,
+    super.key,
     required this.child,
     this.size = 16,
     this.badgeColor,
     this.textColor,
     this.fontSize = 10,
-  }) : super(key: key);
+  });
 
   @override
   State<NotificationCountBadge> createState() => _NotificationCountBadgeState();

@@ -14,7 +14,7 @@ class FunctionCard extends StatelessWidget {
     required this.count,
     required this.onTap,
   });
-  
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -49,7 +49,7 @@ class FunctionCard extends StatelessWidget {
                     fontSize: 14.2
                   ),
                 ),
-                Icon(Icons.arrow_forward, color: color),
+                //Icon(Icons.arrow_forward, color: color,),
               ],
             ),
             SizedBox(height: 8),

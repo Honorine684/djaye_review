@@ -1,12 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye_pro/service/place_service.dart';
-import 'package:djaye_pro/service/cloudinary_service.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/components/pick_availableHours.dart';
 import 'package:djaye_pro/components/pick_maps.dart';
-import 'package:djaye_pro/models/categorie.dart';
-import 'package:djaye_pro/pages/dashboard/location_management_screen.dart';
+import 'package:djaye_pro/pages/add_lieu/location_management_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 class Addlieu extends StatefulWidget {
   const Addlieu({super.key});
@@ -110,7 +109,6 @@ Future<void> loadCategories() async {
       }
     });
 
-    // Start button pulse animation
     _animationController!.repeat(reverse: true);
   }
 
@@ -155,9 +153,23 @@ void _submitForm() async {
   setState(() => _isUploading = true);
 
   try {
+     User? currentUser = FirebaseAuth.instance.currentUser;
+    
+    if (currentUser == null) {
+      print("Aucun utilisateur connecté");
+      return;
+    }
+    DocumentSnapshot userDoc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(currentUser.uid)
+        .get();
+     // ignore: prefer_interpolation_to_compose_strings
+     String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
     final formData = await _prepareFormData();
     
     final lieuRef = await PlaceService().addlieu(
+      currentUser.uid,
+      adminNom,
       formData['nom'],
       formData['description'],
       formData['categorieId'],
@@ -402,8 +414,8 @@ void _handleError(dynamic error) {
                   child: ElevatedButton(
                     onPressed: _nextPage,
                     style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Color(0xFF228B22),
+                  foregroundColor: Colors.white,
+                            backgroundColor: Theme.of(context).colorScheme.primary,
                       padding:
                           EdgeInsets.symmetric(vertical: 12, horizontal: 32),
                       shape: RoundedRectangleBorder(
@@ -531,7 +543,7 @@ void _handleError(dynamic error) {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
+                  borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -558,7 +570,7 @@ void _handleError(dynamic error) {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
+                  borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -645,7 +657,7 @@ Widget _buildLocalisationForm() {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
+                  borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -666,7 +678,7 @@ Widget _buildLocalisationForm() {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFF228B22), width: 2),
+                  borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -709,7 +721,7 @@ Widget _buildLocalisationForm() {
                               });
                         },
                         icon:
-                            Icon(Icons.map, size: 48, color: Colors.grey[600])),
+                            Icon(Icons.map, size: 48, color: Color(0xFFE94D97))),
                     SizedBox(height: 8),
                     Text(
                       'Carte interactive',
@@ -841,7 +853,7 @@ Widget _buildSinglePriceSection() {
           child: Text(
             'Mettre 0 pour indiquer que l\'entrée est gratuite',
             style: TextStyle(
-              color: Colors.green,
+              color: Color(0xFFE94D97),
               fontSize: 12,
               fontStyle: FontStyle.italic,
             ),

@@ -9,13 +9,13 @@ class DateTimePicker extends StatefulWidget {
   final bool allowPastDates;
 
   const DateTimePicker({
-    Key? key,
+    super.key,
     this.initialDateTime,
     required this.labelText,
     required this.icon,
     required this.onDateTimeChanged,
     this.allowPastDates = false,
-  }) : super(key: key);
+  });
 
   @override
   _DateTimePickerState createState() => _DateTimePickerState();
@@ -54,8 +54,7 @@ class _DateTimePickerState extends State<DateTimePicker> {
               onPrimary: Colors.white,
               surface: Colors.white,
               onSurface: Colors.black87,
-            ),
-            dialogBackgroundColor: Colors.white,
+            ), dialogTheme: DialogThemeData(backgroundColor: Colors.white),
           ),
           child: child!,
         );
@@ -74,8 +73,7 @@ class _DateTimePickerState extends State<DateTimePicker> {
                 onPrimary: Colors.white,
                 surface: Colors.white,
                 onSurface: Colors.black87,
-              ),
-              dialogBackgroundColor: Colors.white,
+              ), dialogTheme: DialogThemeData(backgroundColor: Colors.white),
             ),
             child: child!,
           );

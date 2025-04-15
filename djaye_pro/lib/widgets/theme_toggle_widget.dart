@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:djaye_pro/providers/theme_provider.dart';
 
 class ThemeToggle extends StatelessWidget {
-  const ThemeToggle({Key? key}) : super(key: key);
+  const ThemeToggle({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +23,7 @@ class ThemeToggle extends StatelessWidget {
 }
 
 class ThemeToggleIcon extends StatelessWidget {
-  const ThemeToggleIcon({Key? key}) : super(key: key);
+  const ThemeToggleIcon({super.key});
 
   @override
   Widget build(BuildContext context) {

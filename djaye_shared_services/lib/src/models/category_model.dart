@@ -1,20 +1,20 @@
 class Categorie {
   String idCategorie;
   String nom;
-  String type;
-  String description;
-  int order;
-  String image;
-  String couleur;
+  String? type;
+  String? description;
+  int? order;
+  String? image;
+  String? couleur;
 
   Categorie({
     required this.idCategorie,
     required this.nom,
-    required this.type,
-    required this.description,
-    required this.order,
-    required this.image,
-    required this.couleur,
+    this.type,
+    this.description,
+    this.order,
+    this.image,
+    this.couleur,
   });
 
   factory Categorie.fromMap(Map<String, dynamic> data) {
