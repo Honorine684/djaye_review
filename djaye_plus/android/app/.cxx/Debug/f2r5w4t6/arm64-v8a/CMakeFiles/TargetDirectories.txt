@@ -1,2 +1,0 @@
-C:/Users/Anselme DOVONON/StudioProjects/BossFinal03/BossFinal/djaye_plus/android/app/.cxx/Debug/f2r5w4t6/arm64-v8a/CMakeFiles/edit_cache.dir
-C:/Users/Anselme DOVONON/StudioProjects/BossFinal03/BossFinal/djaye_plus/android/app/.cxx/Debug/f2r5w4t6/arm64-v8a/CMakeFiles/rebuild_cache.dir
