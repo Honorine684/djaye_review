@@ -1,15 +1,25 @@
-
-import 'package:djaye_plus/Produits/galerie_photos_page.dart';
-import 'package:djaye_plus/Produits/produits_page.dart';
-import 'package:djaye_plus/pages/dashboard_page.dart';
-import 'package:djaye_plus/welcome_page.dart';
+import 'package:djaye_pro/authentication/redirection_page.dart';
+import 'package:djaye_pro/firebase_options.dart';
+import 'package:djaye_pro/providers/theme_provider.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:djaye_plus/onboarding_page.dart';
-import 'package:djaye_plus/connexion/login_page.dart';
-import 'package:djaye_plus/nav_bar.dart';
+import 'package:provider/provider.dart'; 
 
-void main() {
-  runApp(const MyApp());
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform
+  );
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -18,18 +28,18 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Djaye_plus',
+      title: 'Djaye_pro',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        scaffoldBackgroundColor: Colors.white,
+        primaryColor: const Color(0xFF2A3647),
+        visualDensity: VisualDensity.adaptivePlatformDensity,
+        colorScheme: ColorScheme.light(
+          primary: Colors.blue, 
+        ),
         useMaterial3: true,
       ),
-     
-      home: const MainScreen (),
-      // Ajouter les routes nommées
-      routes: {
-        '/login': (context) => const LoginPage(), 
-        '/onboarding': (context) => const OnboardingPage(), 
-      },
+      home: const Redirectionpage(),
     );
   }
 }

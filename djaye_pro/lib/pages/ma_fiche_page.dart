@@ -22,7 +22,7 @@ class _MaFichePageState extends State<MaFichePage> {
   String _typeEtablissementPrincipal = 'Restaurant';
   Set<String> _activitesSecondaires = {};
   File? _imageFile;
-  List<String> _photos = [];
+  final List<String> _photos = [];
   
   // Options pour le type d'établissement principal
   final List<String> _typesEtablissementPrincipaux = [
@@ -459,7 +459,7 @@ class _MaFichePageState extends State<MaFichePage> {
                     ],
                   ),
                 );
-              }).toList(),
+              }),
               
               const SizedBox(height: 20),
               

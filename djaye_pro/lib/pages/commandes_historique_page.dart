@@ -199,7 +199,7 @@ class _CommandesHistoriquePageState extends State<CommandesHistoriquePage> with 
               ],
             ),
             trailing: Text(
-              '${NumberFormat.currency(locale: 'fr', symbol: 'FCFA', decimalDigits: 0).format(commande['amount'])}',
+              NumberFormat.currency(locale: 'fr', symbol: 'FCFA', decimalDigits: 0).format(commande['amount']),
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,

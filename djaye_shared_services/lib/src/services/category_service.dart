@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:djaye_shared_services/src/models/category_model.dart';
 
 class CategoryService {
@@ -72,7 +71,7 @@ class CategoryService {
       }
     } catch (e) {
       print("Erreur lors de l'ajout de la categorie: $e");
-      throw e;
+      rethrow;
     }
   }
 
@@ -89,7 +88,7 @@ class CategoryService {
           .update(categorie.toMap());
     } catch (e) {
       print('Erreur lors de la mise à jour de la catégorie: $e');
-      throw e;
+      rethrow;
     }
   }
 
