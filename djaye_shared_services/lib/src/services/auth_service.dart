@@ -21,7 +21,7 @@ class Auth {
   String? phone = '',
   String? location = '',
   String? website = '',
-  String role = 'partenaire',
+  String role = 'admin',
 }) async {
   try {
     if (password.length < 6) {
@@ -126,7 +126,7 @@ class Auth {
     String? phone = '',
   String? location = '',
   String? website = '',
-    String role = 'partenaire',
+    String role = 'admin',
   }) async {
     try {
       await firestore.collection('users').doc(userID).set({

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:djaye_shared_services/src/models/category_model.dart';
 
 class CategoryService {

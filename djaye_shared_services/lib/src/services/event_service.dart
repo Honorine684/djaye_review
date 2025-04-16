@@ -16,6 +16,8 @@ class EventService {
   }
 
   Future<DocumentReference<Object?>> addEvent(
+    String organisateurId,
+    String organisateurNom,
     String nom,
     String description,
     String lieuId,
@@ -34,12 +36,13 @@ class EventService {
     String photoCouverture,
     {
       String etat = "actif",
-      String organisateurId = '',
-      String organisateurNom = '',
+      bool visibilite = false,
     }
   ) async {
     try {
       DocumentReference eventRef = await evenement.add({
+        'organisateurId':organisateurId,
+        'organisateurNom':organisateurNom,
         'nom': nom,
         'description': description,
         'lieuId': lieuId,
@@ -57,8 +60,7 @@ class EventService {
         'images': FieldValue.arrayUnion(images),
         'photoCouverture': photoCouverture,
         'etat': etat,
-        'organisateurId': organisateurId,
-        'organisateurNom': organisateurNom,
+        'visibilite':visibilite,
         'createdAt': FieldValue.serverTimestamp(),
       });
       return eventRef;
@@ -90,4 +92,6 @@ class EventService {
       rethrow;
     }
   }
+
+
 }

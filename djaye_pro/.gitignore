@@ -1,3 +1,11 @@
+# Fichiers de clés sensibles
+assets/keys
+assets/keys.*
+
+# Fichiers d'environnement
+.env
+.env.*
+
 # Miscellaneous
 *.class
 *.log

@@ -1,9 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:djaye_pro/add_event/add_event.dart';
+import 'package:djaye_pro/add_lieu/add_lieu.dart';
+import 'package:djaye_pro/components/notification_badge.dart';
 import 'package:djaye_pro/pages/commandes_historique_page.dart';
 import 'package:djaye_pro/pages/ma_fiche_page.dart';
-import 'package:djaye_pro/pages/notifications_page.dart';
+import 'package:djaye_pro/pages/notification_page.dart';
+import 'package:djaye_pro/pages/statistiques_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:icons_plus/icons_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart'; 
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -23,6 +28,7 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
   
   late TabController _tabController;
   final List<String> _tabTitles = ['Dashboard', 'Statistiques', 'Revenus'];
+  
   
   final List<Map<String, dynamic>> _currentOrders = [
     {
@@ -218,170 +224,10 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
     );
   }
 
-  void _showAddLocationDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Ajouter un lieu'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const TextField(
-                decoration: InputDecoration(
-                  labelText: 'Nom du lieu',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const TextField(
-                decoration: InputDecoration(
-                  labelText: 'Adresse',
-                  border: OutlineInputBorder(),
-                  alignLabelWithHint: true,
-                ),
-                maxLines: 2,
-              ),
-              const SizedBox(height: 16),
-              const TextField(
-                decoration: InputDecoration(
-                  labelText: 'Description',
-                  border: OutlineInputBorder(),
-                  alignLabelWithHint: true,
-                ),
-                maxLines: 3,
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      decoration: const InputDecoration(
-                        labelText: 'Latitude',
-                        border: OutlineInputBorder(),
-                      ),
-                      keyboardType: TextInputType.number,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: TextFormField(
-                      decoration: const InputDecoration(
-                        labelText: 'Longitude',
-                        border: OutlineInputBorder(),
-                      ),
-                      keyboardType: TextInputType.number,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Ajouter'),
-          ),
-        ],
-      ),
-    );
-  }
-
- /* void _showAddEventDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Ajouter un événement'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const TextField(
-                decoration: InputDecoration(
-                  labelText: 'Titre de l\'événement',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const TextField(
-                decoration: InputDecoration(
-                  labelText: 'Description',
-                  border: OutlineInputBorder(),
-                  alignLabelWithHint: true,
-                ),
-                maxLines: 3,
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      decoration: const InputDecoration(
-                        labelText: 'Date',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.calendar_today),
-                      ),
-                      readOnly: true,
-                      initialValue: DateFormat('dd/MM/yyyy').format(DateTime.now()),
-                    )),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: TextFormField(
-                      decoration: const InputDecoration(
-                        labelText: 'Heure',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.access_time),
-                      ),
-                      readOnly: true,
-                      initialValue: DateFormat('HH:mm').format(DateTime.now()),
-                    ),
-                  ),
-              ])],
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                decoration: const InputDecoration(
-                  labelText: 'Lieu',
-                  border: OutlineInputBorder(),
-                ),
-                value: 'Choisir un lieu',
-                items: [
-                  'Choisir un lieu',
-                  'Restaurant Le Délice',
-                  'Salle des fêtes',
-                  'Plage de Lomé'
-                ].map((String value) {
-                  return DropdownMenuItem<String>(
-                    value: value,
-                    child: Text(value),
-                  );
-                }).toList(),
-                onChanged: (value) {},
-              ),
-        
-          ),
-        ),
-    actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Créer'),
-          ),
-        ],
-      );
-    
-  }*/
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hour = DateTime.now().hour;
     String greeting;
     
@@ -403,20 +249,41 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
         
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: const Text('Djaye Pro'),
+          title: const Text('Djaye_Pro'),
           actions: [
-            IconButton(
-              icon: const Icon(Icons.notifications),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const NotificationsPage()),
-                );
-              },
-              tooltip: 'Notifications',
+          NotificationCountBadge(
+            child: Container(
+              height: 40,
+              width: 40,
+              decoration: BoxDecoration(
+                color: isDark ? Colors.grey[900] : Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    spreadRadius: 0.5,
+                    blurRadius: 2,
+                    offset: const Offset(1, 1),
+                  ),
+                ],
+              ),
+              child: IconButton(
+                color: isDark ? Colors.white : Colors.black87,
+                icon: const Icon(Iconsax.notification_bing_outline),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                       builder: (context) => NotificationsPage(),
+                    ),
+                   );
+                },
+              ),
             ),
-        
-          ],
+          ),
+        ],
+      
+          
           bottom: TabBar(
             controller: _tabController,
             tabs: _tabTitles.map((title) => Tab(text: title)).toList(),
@@ -429,32 +296,7 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
           controller: _tabController,
           children: [
             _buildDashboardTab(isSmallScreen, isMediumScreen, greeting),
-            
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.bar_chart,
-                    size: 100,
-                    color: Colors.grey[400],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Statistiques détaillées',
-                    style: TextStyle(
-                      fontSize: 20,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ElevatedButton(
-                    onPressed: () {},
-                    child: const Text('Générer un rapport'),
-                  ),
-                ],
-              ),
-            ),
+            StatistiquesPage(),
             
             Center(
               child: Column(
@@ -502,7 +344,9 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
               foregroundColor: Colors.white,
               label: 'Ajouter un lieu',
               labelStyle: const TextStyle(fontSize: 16.0),
-              onTap: _showAddLocationDialog,
+              onTap:(){
+                Navigator.push(context, MaterialPageRoute(builder: (context)=> const Addlieu()));
+              }
             ),
             SpeedDialChild(
               child: const Icon(Icons.event),
@@ -510,7 +354,10 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
               foregroundColor: Colors.white,
               label: 'Ajouter un événement',
               labelStyle: const TextStyle(fontSize: 16.0),
-              onTap: (){},
+              onTap: (){
+              Navigator.push(context, MaterialPageRoute(builder: (context)=> const AddEvent()));
+
+              },
             ),
             SpeedDialChild(
               child: const Icon(Icons.local_offer),

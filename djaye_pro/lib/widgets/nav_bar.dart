@@ -1,6 +1,6 @@
 import 'package:djaye_pro/pages/dashboard_page.dart';
+import 'package:djaye_pro/pages/vue_ensemble.dart';
 import 'package:djaye_pro/profil/page_profil.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:stylish_bottom_bar/stylish_bottom_bar.dart';
 
@@ -104,17 +104,21 @@ class MainScreenState extends State<MainScreen> {
         },
         backgroundColor: Colors.white,
         child: Icon(
-          heart ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+          heart ? Icons.qr_code_scanner_outlined : Icons.qr_code,
           color: Colors.red,
+          size: 30,
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       body: SafeArea(
+      
         child: PageView(
+          
           controller: controller,
+          
           children: const [
             DashboardPage(),
-            Center(child: Text('Star')),
+            UserContentPage(),
             Center(child: Text('Style')),
             ProfilePage()
           ],
