@@ -115,17 +115,20 @@ class _EditPartnerScreenState extends State<EditPartnerScreen> with SingleTicker
       final partnerService = Provider.of<PartnerService>(context, listen: false);
       
       // Créer une mise à jour du partenaire
-      final updatedPartner = Partner(
-        id: widget.partner.id,
-        businessName: _businessNameController.text.trim(),
-        businessType: _businessTypeController.text.trim(),
-        placeId: widget.partner.placeId, // Conserver le placeId existant
-        niveauPartenariat: _niveauPartenariat!,
-        datePartenariatDebut: _startDate,
-        datePartenariatFin: _endDate,
-        tauxCommission: double.parse(_commissionRateController.text),
-        status: widget.partner.status, // Conserver le statut existant
-      );
+   final updatedPartner = Partner(
+  id: widget.partner.id,
+  businessName: _businessNameController.text.trim(),
+  businessType: _businessTypeController.text.trim(),
+  placeId: widget.partner.placeId,
+  niveauPartenariat: _niveauPartenariat!,
+  datePartenariatDebut: _startDate,
+  datePartenariatFin: _endDate,
+  tauxCommission: double.parse(_commissionRateController.text),
+  status: widget.partner.status,
+  email: widget.partner.email, // Conserve l'email existant
+  phone: widget.partner.phone, // Conserve le téléphone existant
+  accountActivated: widget.partner.accountActivated, // Conserve le statut d'activation
+);
       
       // Mettre à jour le partenaire
       partnerService.updatePartner(updatedPartner);

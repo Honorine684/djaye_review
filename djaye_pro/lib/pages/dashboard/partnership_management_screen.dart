@@ -20,8 +20,7 @@ class _PartnerListScreenState extends State<PartnerListScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final partnerService = Provider.of<PartnerService>(context);
-
+    
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
@@ -40,51 +39,55 @@ class _PartnerListScreenState extends State<PartnerListScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _buildTabBar(),
-          Expanded(
-            child: StreamBuilder<List<Partner>>(
-              stream: partnerService.partnersStream,
-              initialData: partnerService.partners,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return Center(child: Text('Une erreur est survenue'));
-                }
+      body: Consumer<PartnerService>(
+        builder: (context, partnerService, child) {
+          return Column(
+            children: [
+              _buildTabBar(),
+              Expanded(
+                child: StreamBuilder<List<Partner>>(
+                  stream: partnerService.partnersStream,
+                  initialData: partnerService.partners,
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return Center(child: Text('Une erreur est survenue'));
+                    }
 
-                if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return Center(child: Text('Aucun partenaire disponible'));
-                }
+                    if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                      return Center(child: Text('Aucun partenaire disponible'));
+                    }
 
-                final partners = snapshot.data!.where((partner) {
-                  if (_selectedTabIndex == 0) return partner.status == 'Actif';
-                  if (_selectedTabIndex == 1) return partner.status == 'En attente';
-                  return partner.status == 'Expiré';
-                }).toList();
+                    final partners = snapshot.data!.where((partner) {
+                      if (_selectedTabIndex == 0) return partner.status == 'Actif';
+                      if (_selectedTabIndex == 1) return partner.status == 'En attente';
+                      return partner.status == 'Expiré';
+                    }).toList();
 
-                if (partners.isEmpty) {
-                  return Center(
-                    child: Text('Aucun partenaire ${_tabs[_selectedTabIndex].toLowerCase()}'),
-                  );
-                }
+                    if (partners.isEmpty) {
+                      return Center(
+                        child: Text('Aucun partenaire ${_tabs[_selectedTabIndex].toLowerCase()}'),
+                      );
+                    }
 
-                return ListView.builder(
-                  padding: EdgeInsets.all(16),
-                  itemCount: partners.length,
-                  itemBuilder: (context, index) {
-                    final partner = partners[index];
-                    return _buildPartnershipCard(partner);
+                    return ListView.builder(
+                      padding: EdgeInsets.all(16),
+                      itemCount: partners.length,
+                      itemBuilder: (context, index) {
+                        final partner = partners[index];
+                        return _buildPartnershipCard(context, partner);
+                      },
+                    );
                   },
-                );
-              },
-            ),
-          ),
-        ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: theme.colorScheme.primary,
         child: Icon(Icons.assessment, color: Colors.white),
-        onPressed: () => _showAnalyticsDialog(),
+        onPressed: () => _showAnalyticsDialog(context),
       ),
     );
   }
@@ -139,7 +142,7 @@ class _PartnerListScreenState extends State<PartnerListScreen> {
     );
   }
 
-  Widget _buildPartnershipCard(Partner partner) {
+ Widget _buildPartnershipCard(BuildContext context, partner) {
     final theme = Theme.of(context);
     Color statusColor;
 
@@ -280,14 +283,14 @@ class _PartnerListScreenState extends State<PartnerListScreen> {
                     icon: Icons.cancel,
                     label: "Suspendre",
                     color: Colors.red,
-                    onTap: () => _changePartnerStatus(partner.id!, "En attente"),
+                    onTap: () => _changePartnerStatus(context, partner.id!, "En attente"),
                   ),
                 if (partner.status == "En attente")
                   _buildActionButton(
                     icon: Icons.check_circle,
                     label: "Activer",
                     color: Colors.green,
-                    onTap: () => _changePartnerStatus(partner.id!, "Actif"),
+                    onTap: () => _changePartnerStatus(context, partner.id!, "Actif"),
                   ),
               ],
             ),
@@ -335,12 +338,12 @@ class _PartnerListScreenState extends State<PartnerListScreen> {
     );
   }
 
-  void _changePartnerStatus(String partnerId, String newStatus) {
+  void _changePartnerStatus(BuildContext context, String partnerId, String newStatus) {
     final partnerService = Provider.of<PartnerService>(context, listen: false);
     partnerService.changePartnerStatus(partnerId, newStatus);
   }
 
-  void _showAnalyticsDialog() {
+  void _showAnalyticsDialog(BuildContext context) {
     final theme = Theme.of(context);
     final partnerService = Provider.of<PartnerService>(context, listen: false);
     
@@ -442,6 +445,7 @@ class _PartnerListScreenState extends State<PartnerListScreen> {
       ),
     );
   }
+
 
   Widget _buildStatCard({
     required String title,

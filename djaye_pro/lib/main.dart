@@ -11,6 +11,7 @@ import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
 import 'package:djaye_pro/pages/add_lieu/add_lieu.dart';
 import 'package:djaye_pro/pages/profil/profil_page.dart';
 // import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'package:djaye_pro/partner/partner_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +23,7 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider(create: (_) => PartnerService()),
       ],
       child: MyApp(),
     )

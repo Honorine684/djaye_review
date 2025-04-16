@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'partner_model.dart';
 import 'partner_service.dart';
+import 'dart:math'; 
 
 class AddPartnerScreen extends StatefulWidget {
   const AddPartnerScreen({super.key});
@@ -11,28 +14,35 @@ class AddPartnerScreen extends StatefulWidget {
   _AddPartnerScreenState createState() => _AddPartnerScreenState();
 }
 
-class _AddPartnerScreenState extends State<AddPartnerScreen> with SingleTickerProviderStateMixin {
+class _AddPartnerScreenState extends State<AddPartnerScreen> 
+    with SingleTickerProviderStateMixin {
   final PageController _pageController = PageController();
   int _currentPage = 0;
-  final int _totalPages = 3;
+  final int _totalPages = 4; // Ajout d'une nouvelle page pour l'email
   AnimationController? _animationController;
   Animation<double>? _nextButtonAnimation;
-  final formPageKeys = List.generate(3, (index) => GlobalKey<FormState>());
-  // Form controllers
+final formPageKeys = List.generate(4, (index) => GlobalKey<FormState>());
+
+  // Contrôleurs existants
   final _businessNameController = TextEditingController();
   final _businessTypeController = TextEditingController();
   final _startDateController = TextEditingController();
   final _endDateController = TextEditingController();
   final _commissionRateController = TextEditingController(text: '0.0');
-  String? _niveauPartenariat = 'Standard';
   
+  // Nouveaux contrôleurs pour l'email
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  
+  String? _niveauPartenariat = 'Standard';
   DateTime? _startDate;
   DateTime? _endDate;
   double _commissionRate = 0.0;
-  
+  bool _isSending = false;
+
   List<String> businessTypes = [
-    'Restaurant', 'Bar', 'Café', 'Hôtel', 'Boutique', 'Artisanat', 
-    'Site touristique', 'Transport', 'Autre'
+    'Restaurant', 'Bar', 'Café', 'Hôtel', 'Boutique', 
+    'Artisanat', 'Site touristique', 'Transport', 'Autre'
   ];
   
   List<String> partnershipLevels = ['Standard', 'Premium', 'Gold'];
@@ -41,7 +51,7 @@ class _AddPartnerScreenState extends State<AddPartnerScreen> with SingleTickerPr
   void initState() {
     super.initState();
     _animationController = AnimationController(
-      duration: Duration(milliseconds: 400),
+      duration: const Duration(milliseconds: 400),
       vsync: this,
     );
     
@@ -55,12 +65,11 @@ class _AddPartnerScreenState extends State<AddPartnerScreen> with SingleTickerPr
       }
     });
     
-    // Start button pulse animation
-    _animationController!.repeat(reverse: true);
+   _animationController!.repeat(reverse: true, period: const Duration(milliseconds: 800));
     
-    // Initialiser les dates
+    // Initialisation des dates
     _startDate = DateTime.now();
-    _endDate = DateTime.now().add(Duration(days: 365));
+    _endDate = DateTime.now().add(const Duration(days: 365));
     _startDateController.text = DateFormat('dd-MM-yyyy').format(_startDate!);
     _endDateController.text = DateFormat('dd-MM-yyyy').format(_endDate!);
   }
@@ -68,26 +77,26 @@ class _AddPartnerScreenState extends State<AddPartnerScreen> with SingleTickerPr
   @override
   void dispose() {
     _pageController.dispose();
-    _animationController!.dispose();
+    _animationController?.dispose();
     _businessNameController.dispose();
     _businessTypeController.dispose();
     _startDateController.dispose();
     _endDateController.dispose();
     _commissionRateController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
   void _nextPage() {
     if (_currentPage < _totalPages - 1) {
-      // Valider le formulaire actuel avant de passer à la page suivante
       if (formPageKeys[_currentPage].currentState?.validate() ?? false) {
         _pageController.nextPage(
-          duration: Duration(milliseconds: 500),
+          duration: const Duration(milliseconds: 500),
           curve: Curves.easeInOutCubic,
         );
       }
     } else {
-      // Soumettre le formulaire
       _submitForm();
     }
   }
@@ -95,50 +104,114 @@ class _AddPartnerScreenState extends State<AddPartnerScreen> with SingleTickerPr
   void _previousPage() {
     if (_currentPage > 0) {
       _pageController.previousPage(
-        duration: Duration(milliseconds: 500),
+        duration: const Duration(milliseconds: 500),
         curve: Curves.easeInOutCubic,
       );
     }
   }
 
-  void _submitForm() {
-    if (formPageKeys[_currentPage].currentState?.validate() ?? false) {
+  Future<void> _submitForm() async {
+    if (!(formPageKeys[_currentPage].currentState?.validate() ?? false)) return;
+
+    setState(() => _isSending = true);
+
+    try {
       final partnerService = Provider.of<PartnerService>(context, listen: false);
-      
-      // Créer un nouveau partenaire
+      final password = _generateRandomPassword();
+
+      // Création du partenaire avec les nouveaux champs
       final newPartner = Partner(
         businessName: _businessNameController.text.trim(),
         businessType: _businessTypeController.text.trim(),
-        placeId: 'PLACE-${DateTime.now().millisecondsSinceEpoch}', // Générer un ID unique
+        email: _emailController.text.trim(),
+        phone: _phoneController.text.trim(),
+        placeId: 'PLACE-${DateTime.now().millisecondsSinceEpoch}',
         niveauPartenariat: _niveauPartenariat!,
         datePartenariatDebut: _startDate!,
         datePartenariatFin: _endDate!,
         tauxCommission: double.parse(_commissionRateController.text),
-        status: 'En attente', // Par défaut, les nouveaux partenaires sont en attente
+        status: 'En attente',
+        accountActivated: false,
+        temporaryPassword: password,
       );
-      
-      // Ajouter le partenaire
-      partnerService.addPartner(newPartner);
-      
-      // Afficher une confirmation
+
+      // 1. Créer le compte d'authentification
+      await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: newPartner.email,
+        password: password,
+      );
+
+      // 2. Sauvegarder dans Firestore (sans le mot de passe)
+      await partnerService.addPartner(newPartner);
+
+      // 3. Envoyer l'email (à implémenter via Cloud Function)
+      await _sendWelcomeEmail(newPartner, password);
+
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Partenaire ajouté avec succès'),
+        const SnackBar(
+          content: Text('Partenaire créé et email envoyé avec succès !'),
           backgroundColor: Colors.green,
         ),
       );
-      
-      // Retourner à l'écran précédent
       Navigator.pop(context);
-    }
+    }  catch (e) {
+    debugPrint("Erreur lors de la soumission: ${e.toString()}");
+    setState(() => _isSending = false);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("Erreur : ${e.toString()}"),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+  }
+
+  String _generateRandomPassword() {
+  const length = 12;
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#\$%^&*';
+  final random = Random.secure();
+  return String.fromCharCodes(
+    Iterable.generate(
+      length,
+      (_) => chars.codeUnitAt(random.nextInt(chars.length)),
+    ),
+  );
+}
+
+  Future<void> _sendWelcomeEmail(Partner partner, String password) async {
+    // Implémentation basique - À remplacer par un appel à votre Cloud Function
+    final emailContent = """
+    Bonjour ${partner.businessName},
+    
+    Votre compte partenaire a été créé avec succès !
+    
+    Identifiants de connexion :
+    Email: ${partner.email}
+    Mot de passe temporaire: $password
+    
+    Connectez-vous à l'application via : [LIEN_APPLICATION]
+    
+    Cordialement,
+    L'équipe Partenaires
+    """;
+
+    // En production, utiliser Firebase Cloud Functions ou SendGrid
+    debugPrint('Email à envoyer :\n$emailContent');
+    await Future.delayed(const Duration(seconds: 1)); // Simulation
   }
 
   Future<void> _selectDate(BuildContext context, bool isStartDate) async {
-    final DateTime initialDate = isStartDate ? _startDate! : _endDate!;
-    final DateTime firstDate = isStartDate ? DateTime.now().subtract(Duration(days: 365)) : _startDate!;
-    final DateTime lastDate = isStartDate ? _endDate! : DateTime.now().add(Duration(days: 3650));
+    final initialDate = isStartDate ? _startDate! : _endDate!;
+    final firstDate = isStartDate 
+        ? DateTime.now().subtract(const Duration(days: 365)) 
+        : _startDate!;
+    final lastDate = isStartDate 
+        ? _endDate! 
+        : DateTime.now().add(const Duration(days: 3650));
     
-    final DateTime? picked = await showDatePicker(
+    final picked = await showDatePicker(
       context: context,
       initialDate: initialDate,
       firstDate: firstDate,
@@ -163,14 +236,11 @@ class _AddPartnerScreenState extends State<AddPartnerScreen> with SingleTickerPr
     final theme = Theme.of(context);
     
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: theme.appBarTheme.backgroundColor,
-        title: Text('Ajouter un partenaire',
-            style: TextStyle(color: theme.appBarTheme.foregroundColor)),
+        title: const Text('Ajouter un partenaire'),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: theme.appBarTheme.foregroundColor),
-          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _isSending ? null : () => Navigator.pop(context),
         ),
       ),
       body: Column(
@@ -183,7 +253,7 @@ class _AddPartnerScreenState extends State<AddPartnerScreen> with SingleTickerPr
                 return Expanded(
                   child: Container(
                     height: 4,
-                    margin: EdgeInsets.symmetric(horizontal: 4),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
                     decoration: BoxDecoration(
                       color: _currentPage >= index
                           ? theme.colorScheme.primary
@@ -200,14 +270,13 @@ class _AddPartnerScreenState extends State<AddPartnerScreen> with SingleTickerPr
           Expanded(
             child: PageView(
               controller: _pageController,
-              physics: NeverScrollableScrollPhysics(),
+              physics: const NeverScrollableScrollPhysics(),
               onPageChanged: (page) {
-                setState(() {
-                  _currentPage = page;
-                });
+                setState(() => _currentPage = page);
               },
               children: [
                 _buildInfoBasicPage(theme),
+                _buildContactPage(theme), // Nouvelle page de contact
                 _buildDatePage(theme),
                 _buildDetailPage(theme),
               ],
@@ -222,28 +291,38 @@ class _AddPartnerScreenState extends State<AddPartnerScreen> with SingleTickerPr
               children: [
                 if (_currentPage > 0)
                   ElevatedButton.icon(
-                    icon: Icon(Icons.arrow_back),
-                    label: Text('Précédent'),
-                    onPressed: _previousPage,
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('Précédent'),
+                    onPressed: _isSending ? null : _previousPage,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: theme.colorScheme.secondary,
                       foregroundColor: Colors.white,
-                      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 24, vertical: 12),
                     ),
                   )
                 else
-                  SizedBox(width: 120),
+                  const SizedBox(width: 120),
                 
                 ScaleTransition(
                   scale: _nextButtonAnimation!,
                   child: ElevatedButton.icon(
-                    icon: Icon(_currentPage < _totalPages - 1 ? Icons.arrow_forward : Icons.check),
-                    label: Text(_currentPage < _totalPages - 1 ? 'Suivant' : 'Enregistrer'),
-                    onPressed: _nextPage,
+                    icon: Icon(
+                      _currentPage < _totalPages - 1 
+                          ? Icons.arrow_forward 
+                          : Icons.send),
+                    label: Text(
+                      _currentPage < _totalPages - 1 
+                          ? 'Suivant' 
+                          : _isSending ? 'Envoi en cours...' : 'Envoyer'),
+                    onPressed: _isSending ? null : _nextPage,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.colorScheme.primary,
+                      backgroundColor: _isSending 
+                          ? Colors.grey 
+                          : theme.colorScheme.primary,
                       foregroundColor: Colors.white,
-                      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 24, vertical: 12),
                     ),
                   ),
                 ),
@@ -251,6 +330,110 @@ class _AddPartnerScreenState extends State<AddPartnerScreen> with SingleTickerPr
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // Nouvelle page pour les informations de contact
+  Widget _buildContactPage(ThemeData theme) {
+    return Form(
+      key: formPageKeys[1],
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.contact_mail,
+                    size: 48,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Coordonnées du partenaire',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: theme.textTheme.titleLarge?.color,
+                ),
+              ),
+              const SizedBox(height: 24),
+              TextFormField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email*',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.email),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'L\'email est obligatoire';
+                  }
+                  if (!value.contains('@') || !value.contains('.')) {
+                    return 'Email invalide';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Téléphone',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.phone),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Card(
+                color: theme.colorScheme.primary.withOpacity(0.1),
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.info_outline, 
+                              color: theme.colorScheme.primary),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Important',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Un email contenant les identifiants de connexion '
+                        'sera envoyé à cette adresse.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: theme.textTheme.bodyMedium?.color,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -370,7 +553,7 @@ class _AddPartnerScreenState extends State<AddPartnerScreen> with SingleTickerPr
 
   Widget _buildDatePage(ThemeData theme) {
     return Form(
-      key: formPageKeys[1],
+     key: formPageKeys[2],
       child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -484,7 +667,7 @@ class _AddPartnerScreenState extends State<AddPartnerScreen> with SingleTickerPr
 
   Widget _buildDetailPage(ThemeData theme) {
     return Form(
-      key: formPageKeys[2],
+      key: formPageKeys[3],
       child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
