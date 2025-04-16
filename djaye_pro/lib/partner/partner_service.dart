@@ -39,8 +39,11 @@ class PartnerService with ChangeNotifier {
       datePartenariatFin: partner.datePartenariatFin,
       tauxCommission: partner.tauxCommission,
       status: partner.status,
+      email: partner.email,
+      phone: partner.phone,
+      accountActivated: partner.accountActivated,
     );
-    
+
     _partners.add(newPartner);
     _notifyListeners();
   }
@@ -79,10 +82,10 @@ class PartnerService with ChangeNotifier {
   // Charger des données d'exemple
   void _loadSampleData() {
     final now = DateTime.now();
-    
+
     _partners = List.generate(8, (index) {
       final id = (index + 1).toString();
-      
+
       String status;
       if (index % 3 == 0) {
         status = 'Actif';
@@ -91,7 +94,7 @@ class PartnerService with ChangeNotifier {
       } else {
         status = 'Expiré';
       }
-      
+
       return Partner(
         id: id,
         businessName: 'Partenaire #$id',
@@ -104,12 +107,15 @@ class PartnerService with ChangeNotifier {
         datePartenariatFin: DateTime(now.year, 12, 31),
         tauxCommission: (index + 1) * 2.5,
         status: status,
+        email: 'partner$id@example.com',
+        phone: '+123456789$id',
+        accountActivated: true,
       );
     });
-    
+
     _notifyListeners();
   }
-  
+
   @override
   void dispose() {
     _partnersController.close();

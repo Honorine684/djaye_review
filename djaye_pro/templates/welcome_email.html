@@ -1,0 +1,32 @@
+<!-- Modèle pour welcome_email -->
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+    <div style="text-align: center; margin-bottom: 20px;">
+      <img src="https://votre-logo.com/logo.png" alt="Logo" style="width: 150px;">
+    </div>
+    
+    <h2 style="color: #333;">Bienvenue, {{businessName}} !</h2>
+    
+    <p>Nous sommes ravis de vous accueillir en tant que partenaire. Votre compte a été créé avec succès.</p>
+    
+    <div style="background-color: #f5f5f5; padding: 15px; border-radius: 5px; margin: 20px 0;">
+      <h3 style="margin-top: 0; color: #333;">Vos identifiants de connexion</h3>
+      <p><strong>Email:</strong> {{email}}</p>
+      <p><strong>Mot de passe temporaire:</strong> {{password}}</p>
+      <p><small>Pour des raisons de sécurité, nous vous recommandons de changer ce mot de passe lors de votre première connexion.</small></p>
+    </div>
+    
+    <p>Pour commencer à utiliser l'application partenaire, cliquez sur le bouton ci-dessous :</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="{{appLink}}" style="background-color: #4CAF50; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Accéder à l'application</a>
+    </div>
+    
+    <p>Si vous avez des questions ou besoin d'assistance, n'hésitez pas à nous contacter.</p>
+    
+    <p>Cordialement,<br>L'équipe Partenaires</p>
+    
+    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; font-size: 12px; color: #777; text-align: center;">
+      <p>© 2025 Votre Entreprise. Tous droits réservés.</p>
+      <p>Cet email a été envoyé à {{email}}. Si vous n'êtes pas à l'origine de cette demande, veuillez nous contacter.</p>
+    </div>
+  </div>

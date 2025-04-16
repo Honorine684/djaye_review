@@ -62,10 +62,10 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Rechercher un lieu...',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(Icons.search, color: theme.appBarTheme.foregroundColor),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: Icon(Icons.clear),
+                        icon: Icon(Icons.clear , color: theme.appBarTheme.foregroundColor),
                         onPressed: () {
                           setState(() {
                             _searchController.clear();
@@ -79,7 +79,8 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
                   borderSide: BorderSide(color: Colors.grey.shade300),
                 ),
                 contentPadding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                fillColor: Colors.grey[50],
+                fillColor: Theme.of(context).inputDecorationTheme.fillColor ?? theme.cardColor
+,
                 filled: true,
               ),
               onChanged: (value) {
@@ -135,6 +136,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
     );
   }
 
+
 Widget _buildLocationCard({
   required String name,
   required String type,
@@ -146,10 +148,12 @@ Widget _buildLocationCard({
   required VoidCallback onDelete,
   required VoidCallback onView,
 }) {
+   final theme = Theme.of(context);
   final isPartner = etatPartenaire == 'partenaire'; 
   
   return Card(
-    color: Colors.grey[900],
+    
+    color: theme.cardColor,
     margin: EdgeInsets.only(bottom: 16),
     child: Padding(
       padding: EdgeInsets.all(16),
@@ -174,7 +178,7 @@ Widget _buildLocationCard({
                 child: Text(
                   name,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: theme.textTheme.bodyLarge?.color,
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
                   ),
@@ -184,7 +188,7 @@ Widget _buildLocationCard({
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.amber.withOpacity(0.2),
+                    color: theme.colorScheme.primary.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -275,13 +279,19 @@ Widget _buildLocationCard({
                 IconButton(
                   icon: Icon(Icons.delete, color: Colors.red),
                   onPressed: onDelete,
-                ),
+                   style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.red,
+                        side: BorderSide(color: Colors.red),
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                    ),
+        ]),
               ],
             ),
-          ],
+          
         ),
-      ),
-    );
+      );
+    
   }
 void _editLocation(String id) {
    Navigator.push(context, MaterialPageRoute(

@@ -5,6 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/pages/add_event/add_event.dart';
 import 'package:intl/intl.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'package:djaye_pro/theme.dart';
+import 'package:djaye_pro/theme_provider.dart';
 
 
 
@@ -69,7 +71,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
         final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+        backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: theme.appBarTheme.backgroundColor,
         title: Text('📍 Gestion des évenements', style: TextStyle(color: theme.appBarTheme.foregroundColor,fontSize: 15)),
@@ -91,7 +93,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
           
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Colors.white,
+          color: Theme.of(context).colorScheme.surfaceVariant,
+
             child: Column(
               children: [
                 TextField(
@@ -123,7 +126,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                       borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
                     ),
                     contentPadding: EdgeInsets.symmetric(vertical: 0),
-                    fillColor: Colors.grey[50],
+                    fillColor: Theme.of(context).inputDecorationTheme.fillColor ?? theme.cardColor
+,
                     filled: true,
                   ),
                 ),
@@ -135,28 +139,29 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                   child: Row(
                     children: _filterOptions.map((filter) {
                       final isSelected = _selectedFilter == filter;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8.0),
-                        child: ChoiceChip(
-                          label: Text(filter),
-                          selected: isSelected,
-                          onSelected: (selected) {
-                            if (selected) {
-                              setState(() {
-                                _selectedFilter = filter;
-                              });
-                            }
-                          },
-                          backgroundColor: Colors.grey[200],
-                          selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-                          labelStyle: TextStyle(
-                            color: isSelected 
-                                ? Theme.of(context).colorScheme.primary
-                                : Colors.black87,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                          ),
-                        ),
-                      );
+                    return Padding(
+  padding: const EdgeInsets.only(right: 8.0),
+  child: ChoiceChip(
+    label: Text(filter),
+    selected: isSelected,
+    onSelected: (selected) {
+      if (selected) {
+        setState(() {
+          _selectedFilter = filter;
+        });
+      }
+    },
+    backgroundColor: Theme.of(context).colorScheme.surface, // ✅ Adaptatif
+    selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+    labelStyle: TextStyle(
+      color: isSelected
+          ? Theme.of(context).colorScheme.primary
+          : Theme.of(context).colorScheme.onSurface, // ✅ Adaptatif aussi
+      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+    ),
+  ),
+);
+
                     }).toList(),
                   ),
                 ),
@@ -262,7 +267,9 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
     );
   }
 
-  Widget _buildEventCard(String id, Map<String, dynamic> data, bool isUpcoming, bool isPast) {
+  Widget _buildEventCard(String id, Map<String, dynamic> data, bool isUpcoming, bool isPast  ) {
+    final theme = Theme.of(context);
+
     final nom = data['nom'] ?? 'Sans nom';
     final lieu = data['lieuNom'] ?? 'Lieu inconnu';
     final ville = data['ville'] ?? '';
@@ -291,6 +298,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
     }
     
     return Card(
+
+  
       margin: EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -312,7 +321,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) => Container(
                           height: 150,
-                          color: Colors.grey[300],
+                         color: Theme.of(context).colorScheme.surfaceVariant,
+
                           child: Center(
                             child: Icon(Icons.image_not_supported, size: 50, color: Colors.grey[400]),
                           ),
@@ -320,7 +330,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                       )
                     : Container(
                         height: 150,
-                        color: Colors.grey[300],
+                        color: Theme.of(context).colorScheme.surfaceVariant,
+
                         child: Center(
                           child: Icon(Icons.event, size: 50, color: Colors.grey[400]),
                         ),
@@ -337,7 +348,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                     child: Text(
                       statusText,
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onBackground
+
+
+                        ,
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
                       ),
@@ -356,7 +370,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                     child: Text(
                       categorie,
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onBackground,
+
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
                       ),
