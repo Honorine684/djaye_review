@@ -18,32 +18,50 @@ class PhotoUpload extends StatefulWidget {
 }
 
 class PhotoUploadState extends State<PhotoUpload> {
+  bool _isPickerActive = false;
   final List<File> _selectedImages = [];
   List<String> _existingImageUrls = [];
   int? _coverImageIndex;
 
   List<File> get selectedImages => _selectedImages;
-  List<String> get allImageUrls => [..._existingImageUrls];
-  int? get coverImageIndex => _coverImageIndex;
+List<String> get allImageUrls => [..._existingImageUrls];
+int? get coverImageIndex => _coverImageIndex ?? 
+  (_selectedImages.isNotEmpty || _existingImageUrls.isNotEmpty ? 0 : null);
 
   Future<void> _pickImages() async {
-    final ImagePicker picker = ImagePicker();
-    final List<XFile> images = await picker.pickMultiImage(
-      imageQuality: 85,
-      maxWidth: 1920,
-      maxHeight: 1080,
-    );
+    // Protection contre les appels multiples
+    if (_isPickerActive) return;
+    
+    setState(() => _isPickerActive = true);
+    
+    try {
+      final ImagePicker picker = ImagePicker();
+      final List<XFile> images = await picker.pickMultiImage(
+        imageQuality: 85,
+        maxWidth: 1920,
+        maxHeight: 1080,
+      );
 
-    if (images.isNotEmpty) {
-      setState(() {
-        _selectedImages.addAll(images.map((xfile) => File(xfile.path)));
-        if (_coverImageIndex == null &&
-            (_existingImageUrls.isNotEmpty || _selectedImages.isNotEmpty)) {
-          _coverImageIndex = 0;
-        }
-      });
+      if (images.isNotEmpty && mounted) {
+        setState(() {
+          _selectedImages.addAll(images.map((xfile) => File(xfile.path)));
+          if (_coverImageIndex == null &&
+              (_existingImageUrls.isNotEmpty || _selectedImages.isNotEmpty)) {
+            _coverImageIndex = 0;
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('Erreur lors de la sélection d\'images: $e');
+      // Optionnel: afficher un message d'erreur à l'utilisateur
+    } finally {
+      // Assurez-vous de toujours réinitialiser le flag, même en cas d'erreur
+      if (mounted) {
+        setState(() => _isPickerActive = false);
+      }
     }
   }
+
 
   void _removeImage(int index, bool isExistingImage) {
     setState(() {
@@ -85,11 +103,12 @@ class PhotoUploadState extends State<PhotoUpload> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    _existingImageUrls = widget.initialImageUrls ?? [];
-    _coverImageIndex = widget.initialCoverIndex;
-  }
+void initState() {
+  super.initState();
+  _existingImageUrls = widget.initialImageUrls ?? [];
+  _coverImageIndex = widget.initialCoverIndex;
+
+}
 
   @override
   Widget build(BuildContext context) {

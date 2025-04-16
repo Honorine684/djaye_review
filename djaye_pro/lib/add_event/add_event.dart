@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/components/date_time_picker.dart';
 import 'package:djaye_pro/components/location_picker.dart';
@@ -16,7 +18,7 @@ class AddEvent extends StatefulWidget {
 }
 
 class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin {
-  final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey();
+final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>();
   final PageController _pageController = PageController();
   
   final CloudinaryService _cloudinaryService = CloudinaryService();
@@ -73,6 +75,9 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
 
     
     _animationController!.repeat(reverse: true);
+  debugPrint('PhotoUploadState monté !');
+
+
   }
 
   Future<void> loadCategories() async {
@@ -131,110 +136,121 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   }
 
  void _submitForm() async {
-    if (_isUploading) return;
-    if (!_validateForm()) return;
-    
-    setState(() => _isUploading = true);
+  if (_isUploading) return;
 
-    try {
-       User? currentUser = FirebaseAuth.instance.currentUser;
+  // Vérifie d'abord si le formulaire est valide
+  if (!_validateForm()) return;
+
+  setState(() => _isUploading = true);
+  debugPrint('Accès à PhotoUploadState');
+final photoState = _photoUploadKey.currentState;
+if (photoState == null) {
+  debugPrint('PhotoUploadState est NULL');
+} else {
+  debugPrint('PhotoUploadState trouvé ✅');
+}
+
+
+  try {
+    // Attendre un moment pour s'assurer que tous les widgets sont montés
+    await Future.delayed(Duration(milliseconds: 200));
+
+    User? currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) throw Exception("Aucun utilisateur connecté");
+
+    final formData = await _prepareFormData();
+    final eventRef = await _eventService.addEvent(
+      currentUser.uid,
+      "mira", // adminNom
+      formData['nom'],
+      formData['description'],
+      formData['lieuId'],
+      formData['lieuNom'],
+      formData['latitude'],
+      formData['longitude'],
+      formData['adresse'],
+      formData['ville'],
+      formData['categorieId'],
+      formData['categorieNom'],
+      formData['dateDebut'],
+      formData['dateFin'],
+      formData['prixEntree'],
+      formData['equipements'],
+      formData['images'],
+      formData['imageCouverture'],
+    );
     
-    if (currentUser == null) {
-      print("Aucun utilisateur connecté");
-      return;
-    }
-    DocumentSnapshot userDoc = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(currentUser.uid)
-        .get();
-     // ignore: prefer_interpolation_to_compose_strings
-     String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
-      final formData = await _prepareFormData();
-      
-      final eventRef = await _eventService.addEvent(
-        currentUser.uid,
-        adminNom,
-        formData['nom'],
-        formData['description'],
-        formData['lieuId'],
-        formData['lieuNom'],
-        formData['latitude'],
-        formData['longitude'],
-        formData['adresse'],
-        formData['ville'],
-        formData['categorieId'],
-        formData['categorieNom'],
-        formData['dateDebut'],
-        formData['dateFin'],
-        formData['prixEntree'],
-        formData['equipements'],
-        formData['images'],
-        formData['imageCouverture'],
-      );
-      
-      _handleSuccess(eventRef.id);
-    } catch (e) {
-      _handleError(e);
-    } finally {
-      if (mounted) setState(() => _isUploading = false);
-    }
+    _handleSuccess(eventRef.id);
+  } catch (e) {
+    _handleError(e);
+  } finally {
+    if (mounted) setState(() => _isUploading = false);
+  }
+}
+
+bool _validateForm() {
+  // Vérifier si le formulaire actuel est valide
+  if (_formPageKeys[_currentPage].currentState?.validate() != true) {
+    return false;
   }
 
-  bool _validateForm() {
-    if (_formPageKeys[_currentPage].currentState?.validate() != true) {
-      return false;
-    }
-
+  // Si nous sommes sur la page des photos, vérifions le widget PhotoUpload
+  if (_currentPage == 3) { // Index de la page des photos
     final photoState = _photoUploadKey.currentState;
-    if (photoState == null || photoState.selectedImages.isEmpty) {
+    
+    // Vérifie si le widget est disponible
+    if (photoState == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez ajouter au moins une image'))
+        const SnackBar(content: Text('Veuillez attendre que le widget photo se charge'))
       );
       return false;
     }
-
-    if (selectedCategory == null) {
+    
+    // Vérifie s'il y a des images sélectionnées
+    if (photoState.selectedImages.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez sélectionner une catégorie'))
+        const SnackBar(content: Text('Veuillez sélectionner au moins une image'))
       );
       return false;
     }
-
-    if (_locationData.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez sélectionner un lieu pour l\'événement'))
-      );
-      return false;
-    }
-
-    if (_dateDebut.isAfter(_dateFin)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('La date de fin doit être après la date de début'))
-      );
-      return false;
-    }
-
-    return true;
   }
 
-  Future<Map<String, dynamic>> _prepareFormData() async {
+  if (_dateDebut.isAfter(_dateFin)) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('La date de fin doit être après la date de début'))
+    );
+    return false;
+  }
+
+  return true;
+}
+
+
+
+
+Future<Map<String, dynamic>> _prepareFormData() async {
+  // Capture l'état du widget photo une seule fois pour éviter les problèmes de synchronisation
   final photoState = _photoUploadKey.currentState;
   if (photoState == null) {
-    throw Exception("Le widget PhotoUpload n'est pas prêt");
+    throw Exception("Le widget PhotoUpload n'est pas accessible");
   }
 
-  final imageUrls = await _cloudinaryService.uploadImages(photoState.selectedImages);
+  // Capture les images sélectionnées
+  final selectedImages = List<File>.from(photoState.selectedImages);
+  if (selectedImages.isEmpty) {
+    throw Exception("Veuillez sélectionner au moins une image");
+  }
 
+  // Upload des images
+  final List<String> imageUrls = await _cloudinaryService.uploadImages(selectedImages);
   if (imageUrls.isEmpty) {
-    throw Exception("Aucune image n'a pu être uploadée");
+    throw Exception("Échec de l'upload des images");
   }
 
-  final coverImageIndex = (photoState.coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
-
-  if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
-    throw Exception("Le nom et la description sont obligatoires");
-  }
-
+  // Déterminer l'image de couverture
+  String imageCouverture = imageUrls.first; // Par défaut
+  
+  // Le reste du code...
   return {
     'nom': _nomController.text,
     'description': _descriptionController.text,
@@ -251,10 +267,9 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     'prixEntree': _prixEntree,
     'equipements': _facilities,
     'images': imageUrls,
-    'imageCouverture': imageUrls[coverImageIndex],
+    'imageCouverture': imageCouverture,
   };
 }
-
 
   void _handleSuccess(String eventId) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -809,15 +824,16 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     );
   }
 
-  Widget _buildPhotosForm() {
-    return AnimatedCard(
-      child: Form(
-        key: _formPageKeys[3],
-        child: PhotoUpload(key: _photoUploadKey)
+Widget _buildPhotosForm() {
+  return AnimatedCard(
+    child: Form(
+      key: _formPageKeys[3],
+      child: PhotoUpload(
+        key: _photoUploadKey,
       ),
-    );
-  }
-}
+    ),
+  );
+}}
 
 class AnimatedCard extends StatelessWidget {
   final Widget child;
