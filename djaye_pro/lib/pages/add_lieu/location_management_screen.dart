@@ -16,7 +16,16 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
-
+   Stream<QuerySnapshot> _getLocationsStream() {
+    if (_searchQuery.isEmpty) {
+      return _firestore.collection('lieux').snapshots();
+    } else {
+      return _firestore
+          .collection('lieux')
+          .where('searchKeywords', arrayContains: _searchQuery)
+          .snapshots();
+    }
+  }
   @override
   void dispose() {
     _searchController.dispose();
@@ -124,17 +133,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
         ],
       ),
     );
-  }
-
-  Stream<QuerySnapshot> _getLocationsStream() {
-    if (_searchQuery.isEmpty) {
-      return _firestore.collection('lieux').snapshots();
-    } else {
-      return _firestore
-          .collection('lieux')
-          .where('searchKeywords', arrayContains: _searchQuery)
-          .snapshots();
-    }
   }
 
 Widget _buildLocationCard({
@@ -277,19 +275,13 @@ Widget _buildLocationCard({
                 IconButton(
                   icon: Icon(Icons.delete, color: Colors.red),
                   onPressed: onDelete,
-                   style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red,
-                        side: BorderSide(color: Colors.red),
-                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      ),
-                    ),
-        ]),
+                ),
               ],
             ),
-          
+          ],
         ),
-      );
-    
+      ),
+    );
   }
 void _editLocation(String id) {
    Navigator.push(context, MaterialPageRoute(
