@@ -15,7 +15,6 @@ class CloudinaryService {
     
     try {
       for (var image in images) {
-        // Vérifier si le fichier existe et est accessible
         if (!await image.exists()) {
           debugPrint('Le fichier n\'existe pas: ${image.path}');
           continue;
@@ -38,7 +37,6 @@ class CloudinaryService {
       return imageUrls;
     } catch (e) {
       debugPrint('Erreur lors de l\'upload vers Cloudinary: $e');
-      // Si des images ont déjà été uploadées, retourne-les plutôt que de tout annuler
       if (imageUrls.isNotEmpty) {
         debugPrint('Retour des ${imageUrls.length} images uploadées avec succès');
         return imageUrls;
