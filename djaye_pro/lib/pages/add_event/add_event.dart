@@ -8,7 +8,6 @@ import 'package:djaye_pro/pages/dashboard/dashboard_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
-
 class AddEvent extends StatefulWidget {
   const AddEvent({Key? key}) : super(key: key);
 
@@ -16,18 +15,19 @@ class AddEvent extends StatefulWidget {
   State<AddEvent> createState() => _AddEventState();
 }
 
-class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin {
+class _AddEventState extends State<AddEvent>
+    with SingleTickerProviderStateMixin {
   final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey();
   final PageController _pageController = PageController();
   final CloudinaryService _cloudinaryService = CloudinaryService();
   final EventService _eventService = EventService();
-  
+
   bool _isUploading = false;
   int _currentPage = 0;
   final int _totalPages = 4;
   AnimationController? _animationController;
   Animation<double>? _nextButtonAnimation;
-  
+
   final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
   final _nomController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -36,7 +36,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   double _prixEntree = 0.0;
   DateTime _dateDebut = DateTime.now().add(Duration(days: 1));
   DateTime _dateFin = DateTime.now().add(Duration(days: 1, hours: 3));
-  
+
   List<String> facilitiesOptions = [
     'Parking',
     'Wifi',
@@ -47,7 +47,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     'Espace enfants',
     'Vestiaire'
   ];
-  
+
   List<Categorie> categories = [];
   Categorie? selectedCategory;
 
@@ -55,15 +55,15 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     loadCategories();
-    
+
     _animationController = AnimationController(
       duration: Duration(milliseconds: 400),
       vsync: this,
     );
 
     _nextButtonAnimation = Tween<double>(begin: 1.0, end: 1.1).animate(
-      CurvedAnimation(parent: _animationController!, curve: Curves.easeInOut)
-    );
+        CurvedAnimation(
+            parent: _animationController!, curve: Curves.easeInOut));
 
     _animationController!.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
@@ -71,14 +71,13 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       }
     });
 
-    
     _animationController!.repeat(reverse: true);
   }
 
   Future<void> loadCategories() async {
     try {
       final snapshot = await _eventService.getCategorieEvent().first;
-      
+
       setState(() {
         categories = snapshot.docs.map((doc) {
           return Categorie(
@@ -86,16 +85,17 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
             nom: doc.get('nom') ?? 'Nom inconnu',
           );
         }).toList();
-        
-        if (selectedCategory != null && !categories.any((c) => c.idCategorie == selectedCategory!.idCategorie)) {
+
+        if (selectedCategory != null &&
+            !categories
+                .any((c) => c.idCategorie == selectedCategory!.idCategorie)) {
           selectedCategory = null;
         }
       });
     } catch (e) {
       debugPrint('Erreur chargement catégories: $e');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors du chargement des catégories'))
-      );
+          SnackBar(content: Text('Erreur lors du chargement des catégories')));
     }
   }
 
@@ -133,12 +133,12 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   void _submitForm() async {
     if (_isUploading) return;
     if (!_validateForm()) return;
-    
+
     setState(() => _isUploading = true);
 
     try {
       final formData = await _prepareFormData();
-      
+
       final eventRef = await _eventService.addEvent(
         formData['nom'],
         formData['description'],
@@ -157,7 +157,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
         formData['images'],
         formData['imageCouverture'],
       );
-      
+
       _handleSuccess(eventRef.id);
     } catch (e) {
       _handleError(e);
@@ -174,29 +174,25 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     final photoState = _photoUploadKey.currentState;
     if (photoState == null || photoState.selectedImages.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez ajouter au moins une image'))
-      );
+          SnackBar(content: Text('Veuillez ajouter au moins une image')));
       return false;
     }
 
     if (selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez sélectionner une catégorie'))
-      );
+          SnackBar(content: Text('Veuillez sélectionner une catégorie')));
       return false;
     }
 
     if (_locationData.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez sélectionner un lieu pour l\'événement'))
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Veuillez sélectionner un lieu pour l\'événement')));
       return false;
     }
 
     if (_dateDebut.isAfter(_dateFin)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('La date de fin doit être après la date de début'))
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('La date de fin doit être après la date de début')));
       return false;
     }
 
@@ -205,8 +201,10 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
 
   Future<Map<String, dynamic>> _prepareFormData() async {
     final photoState = _photoUploadKey.currentState!;
-    final imageUrls = await _cloudinaryService.uploadImages(photoState.selectedImages);
-    final coverImageIndex = (photoState.coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
+    final imageUrls =
+        await _cloudinaryService.uploadImages(photoState.selectedImages);
+    final coverImageIndex =
+        (photoState.coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
 
     if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
       throw Exception("Le nom et la description sont obligatoires");
@@ -233,12 +231,10 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   }
 
   void _handleSuccess(String eventId) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Événement créé avec succès!'),
-        backgroundColor: Colors.green,
-      )
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('Événement créé avec succès!'),
+      backgroundColor: Colors.green,
+    ));
 
     Navigator.pushAndRemoveUntil(
       context,
@@ -249,7 +245,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
 
   void _handleError(dynamic error) {
     debugPrint('Erreur lors de la soumission: $error');
-    
+
     String errorMessage = 'Une erreur est survenue';
     if (error is FirebaseException) {
       errorMessage = 'Erreur Firebase: ${error.message}';
@@ -257,12 +253,10 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       errorMessage = error.toString();
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(errorMessage),
-        backgroundColor: Colors.red,
-      )
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(errorMessage),
+      backgroundColor: Colors.red,
+    ));
   }
 
   @override
@@ -309,14 +303,12 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
             )
           : Column(
               children: [
-                
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16.0),
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 24.0),
                     child: Column(
                       children: [
-                        
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -327,7 +319,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                           ],
                         ),
                         SizedBox(height: 8),
-                        
                         SizedBox(
                           height: 6,
                           child: ClipRRect(
@@ -345,8 +336,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                     ),
                   ),
                 ),
-
-                
                 Expanded(
                   child: PageView(
                     controller: _pageController,
@@ -364,8 +353,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                     ],
                   ),
                 ),
-
-                
                 Container(
                   padding: EdgeInsets.all(24),
                   decoration: BoxDecoration(
@@ -382,7 +369,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      
                       _currentPage > 0
                           ? TextButton.icon(
                               icon: Icon(Icons.arrow_back),
@@ -395,17 +381,16 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                               ),
                             )
                           : SizedBox(width: 100),
-
-                      
                       ScaleTransition(
                         scale: _nextButtonAnimation!,
                         child: ElevatedButton(
                           onPressed: _nextPage,
                           style: ElevatedButton.styleFrom(
                             foregroundColor: Colors.white,
-                            backgroundColor: Theme.of(context).colorScheme.primary,
-                            padding:
-                                EdgeInsets.symmetric(vertical: 12, horizontal: 32),
+                            backgroundColor:
+                                Theme.of(context).colorScheme.primary,
+                            padding: EdgeInsets.symmetric(
+                                vertical: 12, horizontal: 32),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(50),
                             ),
@@ -437,6 +422,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                     ],
                   ),
                 ),
+                SizedBox(height: 70),
               ],
             ),
     );
@@ -448,7 +434,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
 
     return Column(
       children: [
-        
         AnimatedContainer(
           duration: Duration(milliseconds: 300),
           height: 30,
@@ -476,7 +461,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
           ),
         ),
         SizedBox(height: 4),
-        
         Text(
           label,
           style: TextStyle(
@@ -517,8 +501,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               ),
             ),
             SizedBox(height: 24),
-
-            
             TextFormField(
               controller: _nomController,
               decoration: InputDecoration(
@@ -531,7 +513,8 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                  borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -544,8 +527,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               },
             ),
             SizedBox(height: 20),
-
-            
             TextFormField(
               controller: _descriptionController,
               decoration: InputDecoration(
@@ -558,7 +539,8 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                  borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -572,8 +554,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               },
             ),
             SizedBox(height: 20),
-
-            
             DropdownButtonFormField<Categorie>(
               decoration: InputDecoration(
                 labelText: 'Catégorie',
@@ -584,11 +564,13 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                 ),
               ),
               value: selectedCategory,
-              validator: (value) => value == null ? 'Ce champ est obligatoire' : null,
+              validator: (value) =>
+                  value == null ? 'Ce champ est obligatoire' : null,
               items: [
                 DropdownMenuItem<Categorie>(
                   value: null,
-                  child: Text('Sélectionnez une catégorie', style: TextStyle(color: Colors.grey)),
+                  child: Text('Sélectionnez une catégorie',
+                      style: TextStyle(color: Colors.grey)),
                 ),
                 ...categories.map((categorie) {
                   return DropdownMenuItem<Categorie>(
@@ -611,7 +593,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   Widget _buildDateLocationForm() {
     return AnimatedCard(
       child: Form(
-        key: _formPageKeys[1], 
+        key: _formPageKeys[1],
         child: ListView(
           padding: EdgeInsets.all(16),
           children: [
@@ -632,8 +614,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               ),
             ),
             SizedBox(height: 24),
-
-            
             DateTimePicker(
               labelText: 'Date et heure de début',
               icon: Icons.calendar_today,
@@ -641,8 +621,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               onDateTimeChanged: (dateTime) {
                 setState(() {
                   _dateDebut = dateTime;
-                  
-                  
+
                   if (_dateFin.isBefore(_dateDebut)) {
                     _dateFin = _dateDebut.add(Duration(hours: 3));
                   }
@@ -650,8 +629,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               },
             ),
             SizedBox(height: 20),
-
-            
             DateTimePicker(
               labelText: 'Date et heure de fin',
               icon: Icons.calendar_today,
@@ -663,8 +640,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               },
             ),
             SizedBox(height: 20),
-
-            
             LocationPicker(
               onLocationSelected: (locationData) {
                 setState(() {
@@ -697,8 +672,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               style: TextStyle(color: Colors.grey[600], fontSize: 14),
             ),
             SizedBox(height: 24),
-
-            
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -757,9 +730,8 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               ],
             ),
             SizedBox(height: 20),
-
-            
-            Text('Services disponibles', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text('Services disponibles',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -770,9 +742,12 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                   label: Text(facility),
                   selected: isSelected,
                   onSelected: (selected) => setState(() {
-                    selected ? _facilities.add(facility) : _facilities.remove(facility);
+                    selected
+                        ? _facilities.add(facility)
+                        : _facilities.remove(facility);
                   }),
-                  selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                  selectedColor:
+                      Theme.of(context).colorScheme.primary.withOpacity(0.2),
                   checkmarkColor: Theme.of(context).colorScheme.primary,
                   avatar: isSelected ? Icon(Icons.check, size: 16) : null,
                 );
@@ -787,10 +762,8 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
 
   Widget _buildPhotosForm() {
     return AnimatedCard(
-      child: Form(
-        key: _formPageKeys[3],
-        child: PhotoUpload(key: _photoUploadKey)
-      ),
+      child:
+          Form(key: _formPageKeys[3], child: PhotoUpload(key: _photoUploadKey)),
     );
   }
 }

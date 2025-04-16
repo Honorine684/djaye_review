@@ -27,6 +27,7 @@ class FuturisticNavBar extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: primaryColor.withOpacity(0.3),
+            // color: Colors.white,
             blurRadius: 15,
             spreadRadius: 1,
           ),
@@ -48,6 +49,8 @@ class FuturisticNavBar extends StatelessWidget {
               ),
               border: Border.all(
                 color: primaryColor.withOpacity(0.2),
+            // color: Colors.white,
+
                 width: 1.5,
               ),
               borderRadius: BorderRadius.circular(30),
@@ -100,9 +103,10 @@ class FuturisticNavBar extends StatelessWidget {
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: primaryColor.withOpacity(0.5),
-                    blurRadius: 10,
-                    spreadRadius: 1,
+                    color: primaryColor.withOpacity(0.8),
+                    // color: Colors.white.withOpacity(1),
+                    // blurRadius: 10,
+                    // spreadRadius: 1,
                   )
                 ]
               : null,
@@ -110,7 +114,7 @@ class FuturisticNavBar extends StatelessWidget {
         child: Icon(
           icons[index],
           color: isSelected 
-              ? Colors.white.withOpacity(0.4)
+              ? Colors.white.withOpacity(0.8)
               : Colors.white.withOpacity(1), //0.7
           size: 26,
         ),
