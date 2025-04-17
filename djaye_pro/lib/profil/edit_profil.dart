@@ -16,7 +16,9 @@ class _EditProfilState extends State<EditProfil> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+       backgroundColor: Theme.of(context).colorScheme.background,
       appBar: AppBar(
+         backgroundColor: Theme.of(context).colorScheme.surface,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
@@ -46,6 +48,7 @@ class UserInfoForm extends StatefulWidget {
   @override
   _UserInfoFormState createState() => _UserInfoFormState();
 }
+
 
 class _UserInfoFormState extends State<UserInfoForm> {
   final _formKey = GlobalKey<FormState>();
@@ -128,6 +131,7 @@ class _UserInfoFormState extends State<UserInfoForm> {
     } catch (e) {
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
+        
         SnackBar(
             content: Text('Erreur lors du téléchargement de l\'image: $e')),
       );
@@ -220,8 +224,9 @@ class _UserInfoFormState extends State<UserInfoForm> {
             alignment: Alignment.bottomRight,
             children: [
               CircleAvatar(
+
                 radius: 50,
-                backgroundColor: Colors.grey[200],
+                backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
                 backgroundImage: (_photoUrl != null &&
                         _photoUrl!.isNotEmpty &&
                         _photoUrl!.startsWith('http'))
@@ -294,6 +299,7 @@ class _UserInfoFormState extends State<UserInfoForm> {
     return TextFormField(
       controller: controller,
       decoration: InputDecoration(
+        
         labelText: label,
         prefixIcon: Icon(icon),
         border: OutlineInputBorder(
@@ -304,8 +310,8 @@ class _UserInfoFormState extends State<UserInfoForm> {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.grey.shade300),
         ),
-        filled: true,
-        fillColor: Colors.grey.shade50,
+      filled: true,
+    fillColor: Theme.of(context).colorScheme.surfaceVariant,
       ),
       keyboardType: keyboardType,
       validator: (value) {

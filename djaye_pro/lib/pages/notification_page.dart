@@ -120,7 +120,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
               return Container(
                 margin: EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                   color: Theme.of(context).colorScheme.surface,
+
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(

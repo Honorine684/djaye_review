@@ -69,10 +69,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
         final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+    backgroundColor: Theme.of(context).colorScheme.background,
       appBar: AppBar(
-        backgroundColor: theme.appBarTheme.backgroundColor,
-        title: Text('📍 Gestion des évenements', style: TextStyle(color: theme.appBarTheme.foregroundColor,fontSize: 15)),
+       backgroundColor: Theme.of(context).colorScheme.surface,
+        title: Text('📍 Gestion des évenements', style: TextStyle( color: Theme.of(context).colorScheme.onSurface,fontSize: 15)),
         actions: [
           IconButton(
             icon: Icon(Icons.filter_list, color: theme.appBarTheme.foregroundColor),
@@ -91,12 +91,13 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
           
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Colors.white,
+           color: Theme.of(context).colorScheme.surface,
             child: Column(
               children: [
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
+                    
                     hintText: 'Rechercher un événement...',
                     prefixIcon: Icon(Icons.search),
                     suffixIcon: _searchQuery.isNotEmpty
@@ -123,8 +124,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                       borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
                     ),
                     contentPadding: EdgeInsets.symmetric(vertical: 0),
-                    fillColor: Colors.grey[50],
-                    filled: true,
+                    fillColor: Theme.of(context).colorScheme.surfaceVariant, 
                   ),
                 ),
                 SizedBox(height: 12),
@@ -147,12 +147,12 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                               });
                             }
                           },
-                          backgroundColor: Colors.grey[200],
+                          backgroundColor: Theme.of(context).colorScheme.surfaceVariant, 
                           selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
                           labelStyle: TextStyle(
                             color: isSelected 
                                 ? Theme.of(context).colorScheme.primary
-                                : Colors.black87,
+                                : Theme.of(context).colorScheme.onSurface, 
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                           ),
                         ),

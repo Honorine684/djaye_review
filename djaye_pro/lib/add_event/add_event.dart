@@ -9,7 +9,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
-
 class AddEvent extends StatefulWidget {
   const AddEvent({super.key});
 
@@ -17,10 +16,12 @@ class AddEvent extends StatefulWidget {
   State<AddEvent> createState() => _AddEventState();
 }
 
-class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin {
-final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>();
+class _AddEventState extends State<AddEvent>
+    with SingleTickerProviderStateMixin {
+  final GlobalKey<PhotoUploadState> _photoUploadKey =
+      GlobalKey<PhotoUploadState>();
   final PageController _pageController = PageController();
-  
+
   final CloudinaryService _cloudinaryService = CloudinaryService();
   final EventService _eventService = EventService();
 
@@ -29,7 +30,7 @@ final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>(
   final int _totalPages = 4;
   AnimationController? _animationController;
   Animation<double>? _nextButtonAnimation;
-  
+
   final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
   final _nomController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -38,7 +39,7 @@ final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>(
   double _prixEntree = 0.0;
   DateTime _dateDebut = DateTime.now().add(Duration(days: 1));
   DateTime _dateFin = DateTime.now().add(Duration(days: 1, hours: 3));
-  
+
   List<String> facilitiesOptions = [
     'Parking',
     'Wifi',
@@ -49,23 +50,23 @@ final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>(
     'Espace enfants',
     'Vestiaire'
   ];
-  
+
   List<Categorie> categories = [];
   Categorie? selectedCategory;
 
   @override
   void initState() {
     super.initState();
-   loadCategories();
-    
+    loadCategories();
+
     _animationController = AnimationController(
       duration: Duration(milliseconds: 400),
       vsync: this,
     );
 
     _nextButtonAnimation = Tween<double>(begin: 1.0, end: 1.1).animate(
-      CurvedAnimation(parent: _animationController!, curve: Curves.easeInOut)
-    );
+        CurvedAnimation(
+            parent: _animationController!, curve: Curves.easeInOut));
 
     _animationController!.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
@@ -73,17 +74,14 @@ final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>(
       }
     });
 
-    
     _animationController!.repeat(reverse: true);
-  debugPrint('PhotoUploadState monté !');
-
-
+    debugPrint('PhotoUploadState monté !');
   }
 
   Future<void> loadCategories() async {
     try {
       final snapshot = await _eventService.getCategorieEvent().first;
-      
+
       setState(() {
         categories = snapshot.docs.map((doc) {
           return Categorie(
@@ -91,16 +89,17 @@ final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>(
             nom: doc.get('nom') ?? 'Nom inconnu',
           );
         }).toList();
-        
-        if (selectedCategory != null && !categories.any((c) => c.idCategorie == selectedCategory!.idCategorie)) {
+
+        if (selectedCategory != null &&
+            !categories
+                .any((c) => c.idCategorie == selectedCategory!.idCategorie)) {
           selectedCategory = null;
         }
       });
     } catch (e) {
       debugPrint('Erreur chargement catégories: $e');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors du chargement des catégories'))
-      );
+          SnackBar(content: Text('Erreur lors du chargement des catégories')));
     }
   }
 
@@ -135,149 +134,142 @@ final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>(
     }
   }
 
- void _submitForm() async {
-  if (_isUploading) return;
+  void _submitForm() async {
+    if (_isUploading) return;
 
-  // Vérifie d'abord si le formulaire est valide
-  if (!_validateForm()) return;
+    // Vérifie d'abord si le formulaire est valide
+    if (!_validateForm()) return;
 
-  setState(() => _isUploading = true);
-  debugPrint('Accès à PhotoUploadState');
-final photoState = _photoUploadKey.currentState;
-if (photoState == null) {
-  debugPrint('PhotoUploadState est NULL');
-} else {
-  debugPrint('PhotoUploadState trouvé ✅');
-}
-
-
-  try {
-    // Attendre un moment pour s'assurer que tous les widgets sont montés
-    await Future.delayed(Duration(milliseconds: 200));
-
-    User? currentUser = FirebaseAuth.instance.currentUser;
-    if (currentUser == null) throw Exception("Aucun utilisateur connecté");
-
-    final formData = await _prepareFormData();
-    final eventRef = await _eventService.addEvent(
-      currentUser.uid,
-      "mira", // adminNom
-      formData['nom'],
-      formData['description'],
-      formData['lieuId'],
-      formData['lieuNom'],
-      formData['latitude'],
-      formData['longitude'],
-      formData['adresse'],
-      formData['ville'],
-      formData['categorieId'],
-      formData['categorieNom'],
-      formData['dateDebut'],
-      formData['dateFin'],
-      formData['prixEntree'],
-      formData['equipements'],
-      formData['images'],
-      formData['imageCouverture'],
-    );
-    
-    _handleSuccess(eventRef.id);
-  } catch (e) {
-    _handleError(e);
-  } finally {
-    if (mounted) setState(() => _isUploading = false);
-  }
-}
-
-bool _validateForm() {
-  // Vérifier si le formulaire actuel est valide
-  if (_formPageKeys[_currentPage].currentState?.validate() != true) {
-    return false;
-  }
-
-  // Si nous sommes sur la page des photos, vérifions le widget PhotoUpload
-  if (_currentPage == 3) { // Index de la page des photos
+    setState(() => _isUploading = true);
+    debugPrint('Accès à PhotoUploadState');
     final photoState = _photoUploadKey.currentState;
-    
-    // Vérifie si le widget est disponible
     if (photoState == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez attendre que le widget photo se charge'))
+      debugPrint('PhotoUploadState est NULL');
+    } else {
+      debugPrint('PhotoUploadState trouvé ✅');
+    }
+
+    try {
+      // Attendre un moment pour s'assurer que tous les widgets sont montés
+      await Future.delayed(Duration(milliseconds: 200));
+
+      User? currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) throw Exception("Aucun utilisateur connecté");
+
+      final formData = await _prepareFormData();
+      final eventRef = await _eventService.addEvent(
+        currentUser.uid,
+        "mira", // adminNom
+        formData['nom'],
+        formData['description'],
+        formData['lieuId'],
+        formData['lieuNom'],
+        formData['latitude'],
+        formData['longitude'],
+        formData['adresse'],
+        formData['ville'],
+        formData['categorieId'],
+        formData['categorieNom'],
+        formData['dateDebut'],
+        formData['dateFin'],
+        formData['prixEntree'],
+        formData['equipements'],
+        formData['images'],
+        formData['imageCouverture'],
       );
+
+      _handleSuccess(eventRef.id);
+    } catch (e) {
+      _handleError(e);
+    } finally {
+      if (mounted) setState(() => _isUploading = false);
+    }
+  }
+
+  bool _validateForm() {
+    // Vérifier si le formulaire actuel est valide
+    if (_formPageKeys[_currentPage].currentState?.validate() != true) {
       return false;
     }
-    
-    // Vérifie s'il y a des images sélectionnées
-    if (photoState.selectedImages.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez sélectionner au moins une image'))
-      );
+
+    // Si nous sommes sur la page des photos, vérifions le widget PhotoUpload
+    if (_currentPage == 3) {
+      // Index de la page des photos
+      final photoState = _photoUploadKey.currentState;
+
+      // Vérifie si le widget est disponible
+      if (photoState == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Veuillez attendre que le widget photo se charge')));
+        return false;
+      }
+
+      // Vérifie s'il y a des images sélectionnées
+      if (photoState.selectedImages.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Veuillez sélectionner au moins une image')));
+        return false;
+      }
+    }
+
+    if (_dateDebut.isAfter(_dateFin)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('La date de fin doit être après la date de début')));
       return false;
     }
+
+    return true;
   }
 
-  if (_dateDebut.isAfter(_dateFin)) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('La date de fin doit être après la date de début'))
-    );
-    return false;
+  Future<Map<String, dynamic>> _prepareFormData() async {
+    // Capture l'état du widget photo une seule fois pour éviter les problèmes de synchronisation
+    final photoState = _photoUploadKey.currentState;
+    if (photoState == null) {
+      throw Exception("Le widget PhotoUpload n'est pas accessible");
+    }
+
+    // Capture les images sélectionnées
+    final selectedImages = List<File>.from(photoState.selectedImages);
+    if (selectedImages.isEmpty) {
+      throw Exception("Veuillez sélectionner au moins une image");
+    }
+
+    // Upload des images
+    final List<String> imageUrls =
+        await _cloudinaryService.uploadImages(selectedImages);
+    if (imageUrls.isEmpty) {
+      throw Exception("Échec de l'upload des images");
+    }
+
+    // Déterminer l'image de couverture
+    String imageCouverture = imageUrls.first; // Par défaut
+
+    // Le reste du code...
+    return {
+      'nom': _nomController.text,
+      'description': _descriptionController.text,
+      'categorieId': selectedCategory?.idCategorie ?? '',
+      'categorieNom': selectedCategory?.nom ?? '',
+      'lieuId': _locationData['lieuId'] ?? '',
+      'lieuNom': _locationData['lieuNom'] ?? '',
+      'latitude': _locationData['latitude'] ?? 0.0,
+      'longitude': _locationData['longitude'] ?? 0.0,
+      'adresse': _locationData['adresse'] ?? '',
+      'ville': _locationData['ville'] ?? '',
+      'dateDebut': _dateDebut,
+      'dateFin': _dateFin,
+      'prixEntree': _prixEntree,
+      'equipements': _facilities,
+      'images': imageUrls,
+      'imageCouverture': imageCouverture,
+    };
   }
-
-  return true;
-}
-
-
-
-
-Future<Map<String, dynamic>> _prepareFormData() async {
-  // Capture l'état du widget photo une seule fois pour éviter les problèmes de synchronisation
-  final photoState = _photoUploadKey.currentState;
-  if (photoState == null) {
-    throw Exception("Le widget PhotoUpload n'est pas accessible");
-  }
-
-  // Capture les images sélectionnées
-  final selectedImages = List<File>.from(photoState.selectedImages);
-  if (selectedImages.isEmpty) {
-    throw Exception("Veuillez sélectionner au moins une image");
-  }
-
-  // Upload des images
-  final List<String> imageUrls = await _cloudinaryService.uploadImages(selectedImages);
-  if (imageUrls.isEmpty) {
-    throw Exception("Échec de l'upload des images");
-  }
-
-  // Déterminer l'image de couverture
-  String imageCouverture = imageUrls.first; // Par défaut
-  
-  // Le reste du code...
-  return {
-    'nom': _nomController.text,
-    'description': _descriptionController.text,
-    'categorieId': selectedCategory?.idCategorie ?? '',
-    'categorieNom': selectedCategory?.nom ?? '',
-    'lieuId': _locationData['lieuId'] ?? '',
-    'lieuNom': _locationData['lieuNom'] ?? '',
-    'latitude': _locationData['latitude'] ?? 0.0,
-    'longitude': _locationData['longitude'] ?? 0.0,
-    'adresse': _locationData['adresse'] ?? '',
-    'ville': _locationData['ville'] ?? '',
-    'dateDebut': _dateDebut,
-    'dateFin': _dateFin,
-    'prixEntree': _prixEntree,
-    'equipements': _facilities,
-    'images': imageUrls,
-    'imageCouverture': imageCouverture,
-  };
-}
 
   void _handleSuccess(String eventId) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Événement créé avec succès!'),
-        backgroundColor: Colors.green,
-      )
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('Événement créé avec succès!'),
+      backgroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
+    ));
 
     Navigator.pushAndRemoveUntil(
       context,
@@ -288,7 +280,7 @@ Future<Map<String, dynamic>> _prepareFormData() async {
 
   void _handleError(dynamic error) {
     debugPrint('Erreur lors de la soumission: $error');
-    
+
     String errorMessage = 'Une erreur est survenue';
     if (error is FirebaseException) {
       errorMessage = 'Erreur Firebase: ${error.message}';
@@ -296,40 +288,34 @@ Future<Map<String, dynamic>> _prepareFormData() async {
       errorMessage = error.toString();
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(errorMessage),
-        backgroundColor: Colors.red,
-      )
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(errorMessage),
+      backgroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: Theme.of(context).colorScheme.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: Text(
-          'Ajouter un événement',
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.bold,
+          backgroundColor: Theme.of(context).colorScheme.background,
+          elevation: 0,
+          title: Text(
+            'Ajouter un événement',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
-        ),
-        centerTitle: true,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, color: Colors.black87),
-          onPressed: () {
-            if (_currentPage == 0) {
-              Navigator.pop(context);
-            } else {
-              _previousPage();
-            }
-          },
-        ),
-      ),
+          centerTitle: true,
+          leading: IconButton.filledTonal(
+            icon: Icon(Icons.arrow_back),
+            onPressed: () =>
+                _currentPage == 0 ? Navigator.pop(context) : _previousPage(),
+            style: IconButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
+              minimumSize: Size(48, 48),
+            ),
+          )),
       body: _isUploading
           ? Center(
               child: Column(
@@ -348,14 +334,12 @@ Future<Map<String, dynamic>> _prepareFormData() async {
             )
           : Column(
               children: [
-                
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16.0),
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 24.0),
                     child: Column(
                       children: [
-                        
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -366,14 +350,16 @@ Future<Map<String, dynamic>> _prepareFormData() async {
                           ],
                         ),
                         SizedBox(height: 8),
-                        
                         SizedBox(
                           height: 6,
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(3),
                             child: LinearProgressIndicator(
                               value: (_currentPage + 1) / _totalPages,
-                              backgroundColor: Colors.grey[300],
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withOpacity(0.1),
                               valueColor: AlwaysStoppedAnimation<Color>(
                                 Theme.of(context).colorScheme.primary,
                               ),
@@ -384,8 +370,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
                     ),
                   ),
                 ),
-
-                
                 Expanded(
                   child: PageView(
                     controller: _pageController,
@@ -403,12 +387,10 @@ Future<Map<String, dynamic>> _prepareFormData() async {
                     ],
                   ),
                 ),
-
-                
-                Container(
+                  Container(
                   padding: EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.surface,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withOpacity(0.05),
@@ -421,30 +403,38 @@ Future<Map<String, dynamic>> _prepareFormData() async {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      
+                      // Bouton Retour
                       _currentPage > 0
                           ? TextButton.icon(
                               icon: Icon(Icons.arrow_back),
                               label: Text('Retour'),
                               onPressed: _previousPage,
                               style: TextButton.styleFrom(
-                                foregroundColor: Colors.grey[700],
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withOpacity(0.7),
                                 padding: EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 12),
+                                minimumSize: Size(48, 48),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
                             )
                           : SizedBox(width: 100),
 
-                      
+                      // Bouton Suivant/Terminer
                       ScaleTransition(
                         scale: _nextButtonAnimation!,
                         child: ElevatedButton(
                           onPressed: _nextPage,
                           style: ElevatedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            backgroundColor: Theme.of(context).colorScheme.primary,
-                            padding:
-                                EdgeInsets.symmetric(vertical: 12, horizontal: 32),
+                            foregroundColor:
+                                Theme.of(context).colorScheme.onPrimary,
+                            backgroundColor:
+                                Theme.of(context).colorScheme.primary,
+                            padding: EdgeInsets.symmetric(
+                                vertical: 12, horizontal: 32),
+                            minimumSize: Size(64, 48),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(50),
                             ),
@@ -487,7 +477,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
 
     return Column(
       children: [
-        
         AnimatedContainer(
           duration: Duration(milliseconds: 300),
           height: 30,
@@ -515,7 +504,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
           ),
         ),
         SizedBox(height: 4),
-        
         Text(
           label,
           style: TextStyle(
@@ -541,11 +529,7 @@ Future<Map<String, dynamic>> _prepareFormData() async {
           children: [
             Text(
               'Informations de base',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             ),
             SizedBox(height: 8),
             Text(
@@ -556,8 +540,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               ),
             ),
             SizedBox(height: 24),
-
-            
             TextFormField(
               controller: _nomController,
               decoration: InputDecoration(
@@ -570,7 +552,8 @@ Future<Map<String, dynamic>> _prepareFormData() async {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                  borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -583,8 +566,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               },
             ),
             SizedBox(height: 20),
-
-            
             TextFormField(
               controller: _descriptionController,
               decoration: InputDecoration(
@@ -597,7 +578,8 @@ Future<Map<String, dynamic>> _prepareFormData() async {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                  borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -611,8 +593,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               },
             ),
             SizedBox(height: 20),
-
-            
             DropdownButtonFormField<Categorie>(
               decoration: InputDecoration(
                 labelText: 'Catégorie',
@@ -623,11 +603,13 @@ Future<Map<String, dynamic>> _prepareFormData() async {
                 ),
               ),
               value: selectedCategory,
-              validator: (value) => value == null ? 'Ce champ est obligatoire' : null,
+              validator: (value) =>
+                  value == null ? 'Ce champ est obligatoire' : null,
               items: [
                 DropdownMenuItem<Categorie>(
                   value: null,
-                  child: Text('Sélectionnez une catégorie', style: TextStyle(color: Colors.grey)),
+                  child: Text('Sélectionnez une catégorie',
+                      style: TextStyle(color: Colors.grey)),
                 ),
                 ...categories.map((categorie) {
                   return DropdownMenuItem<Categorie>(
@@ -650,17 +632,13 @@ Future<Map<String, dynamic>> _prepareFormData() async {
   Widget _buildDateLocationForm() {
     return AnimatedCard(
       child: Form(
-        key: _formPageKeys[1], 
+        key: _formPageKeys[1],
         child: ListView(
           padding: EdgeInsets.all(16),
           children: [
             Text(
-              'Date et lieu',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
+              'Date et Lieu',
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             ),
             SizedBox(height: 8),
             Text(
@@ -671,8 +649,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               ),
             ),
             SizedBox(height: 24),
-
-            
             DateTimePicker(
               labelText: 'Date et heure de début',
               icon: Icons.calendar_today,
@@ -680,8 +656,7 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               onDateTimeChanged: (dateTime) {
                 setState(() {
                   _dateDebut = dateTime;
-                  
-                  
+
                   if (_dateFin.isBefore(_dateDebut)) {
                     _dateFin = _dateDebut.add(Duration(hours: 3));
                   }
@@ -689,8 +664,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               },
             ),
             SizedBox(height: 20),
-
-            
             DateTimePicker(
               labelText: 'Date et heure de fin',
               icon: Icons.calendar_today,
@@ -702,8 +675,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               },
             ),
             SizedBox(height: 20),
-
-            
             LocationPicker(
               onLocationSelected: (locationData) {
                 setState(() {
@@ -736,8 +707,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               style: TextStyle(color: Colors.grey[600], fontSize: 14),
             ),
             SizedBox(height: 24),
-
-            
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -796,9 +765,8 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               ],
             ),
             SizedBox(height: 20),
-
-            
-            Text('Services disponibles', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text('Services disponibles',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -809,9 +777,12 @@ Future<Map<String, dynamic>> _prepareFormData() async {
                   label: Text(facility),
                   selected: isSelected,
                   onSelected: (selected) => setState(() {
-                    selected ? _facilities.add(facility) : _facilities.remove(facility);
+                    selected
+                        ? _facilities.add(facility)
+                        : _facilities.remove(facility);
                   }),
-                  selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                  selectedColor:
+                      Theme.of(context).colorScheme.primary.withOpacity(0.2),
                   checkmarkColor: Theme.of(context).colorScheme.primary,
                   avatar: isSelected ? Icon(Icons.check, size: 16) : null,
                 );
@@ -824,16 +795,17 @@ Future<Map<String, dynamic>> _prepareFormData() async {
     );
   }
 
-Widget _buildPhotosForm() {
-  return AnimatedCard(
-    child: Form(
-      key: _formPageKeys[3],
-      child: PhotoUpload(
-        key: _photoUploadKey,
+  Widget _buildPhotosForm() {
+    return AnimatedCard(
+      child: Form(
+        key: _formPageKeys[3],
+        child: PhotoUpload(
+          key: _photoUploadKey,
+        ),
       ),
-    ),
-  );
-}}
+    );
+  }
+}
 
 class AnimatedCard extends StatelessWidget {
   final Widget child;
