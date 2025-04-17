@@ -16,8 +16,8 @@ class EventService {
   }
 
   Future<DocumentReference<Object?>> addEvent(
-    String organisateurId,
-    String organisateurNom,
+    String partenaireId,
+    String partenaireNom,
     String nom,
     String description,
     String lieuId,
@@ -35,14 +35,14 @@ class EventService {
     List<String> images,
     String photoCouverture,
     {
-      String etat = "actif",
+      String etat = "pertenaire",
       bool visibilite = false,
     }
   ) async {
     try {
       DocumentReference eventRef = await evenement.add({
-        'organisateurId':organisateurId,
-        'organisateurNom':organisateurNom,
+        'partenaireId':partenaireId,
+        'partenaireNom':partenaireNom,
         'nom': nom,
         'description': description,
         'lieuId': lieuId,

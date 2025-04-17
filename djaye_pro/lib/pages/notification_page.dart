@@ -35,6 +35,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     }
   }
 
+  // Méthode pour formater la date relative
   String _formatRelativeTime(Timestamp timestamp) {
     DateTime notificationTime = timestamp.toDate();
     DateTime now = DateTime.now();
@@ -65,9 +66,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
         elevation: 0,
         actions: [
           IconButton(
-            icon: Icon(Icons.more_vert, color: Colors.black87),
+            icon: Icon(Icons.delete_outline, color: Colors.black87),
             onPressed: () {
-              // Options supplémentaires
+              _markAllAsRead();
             },
           ),
         ],
@@ -79,7 +80,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 .collection('notifications')
                 .where('receiverId',
                     isEqualTo: FirebaseAuth.instance.currentUser!.uid)
-                .orderBy('timestamp', descending: true)
                 .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -96,9 +96,23 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
             return Center(
-              child: Text(
-                'Aucune notification',
-                style: TextStyle(color: Colors.grey),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.notifications_off_outlined,
+                    size: 80,
+                    color: Colors.grey[400],
+                  ),
+                  SizedBox(height: 16),
+                  Text(
+                    'Aucune notification',
+                    style: TextStyle(
+                      color: Colors.grey[500],
+                      fontSize: 18,
+                    ),
+                  ),
+                ],
               ),
             );
           }
@@ -120,7 +134,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               return Container(
                 margin: EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: notificationData['isRead'] ? Colors.white : Colors.blue[50],
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
@@ -148,7 +162,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   title: Text(
                     notificationData['title'],
                     style: TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: notificationData['isRead'] ? FontWeight.normal : FontWeight.bold,
                       fontSize: 16,
                     ),
                   ),
@@ -164,144 +178,32 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         ),
                       ),
                       SizedBox(height: 8),
-                      Container(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: style['color'].withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          notificationData['isRead'] ? 'Lu' : 'Nouveau',
-                          style: TextStyle(
-                            color: style['color'],
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      Text(
+                        _formatRelativeTime(notificationData['timestamp']),
+                        style: TextStyle(
+                          color: Colors.grey[500], 
+                          fontSize: 12,
+                          fontStyle: FontStyle.italic,
                         ),
                       ),
                     ],
                   ),
                   trailing: notificationData['isRead']
-                      ? Text(
-                          _formatRelativeTime(notificationData['timestamp']),
-                          style:
-                              TextStyle(color: Colors.grey[500], fontSize: 12),
-                        )
-                      : ElevatedButton(
-                          onPressed: () async {
-                            /*String currentUserId =
-                                FirebaseAuth.instance.currentUser!.uid;
-                            String currentUserName = FirebaseAuth
-                                    .instance.currentUser!.displayName ??
-                                "admin inconnu";*/
-
-                            /*if (notificationData['lieuId'] != null) {
-                              try {
-                                await FirebaseFirestore.instance
-                                    .collection('lieux')
-                                    .doc(notificationData['lieuId'])
-                                    .update({
-                                  'status': 'approuvé',
-                                  'adminId': currentUserId,
-                                  'adminNom': currentUserName,
-                                });
-
-                                // Marquer la notification comme lue
-                                await FirebaseFirestore.instance
-                                    .collection('notifications')
-                                    .doc(notification.id)
-                                    .update({'isRead': true});
-
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                        "Le lieu a été approuvé avec succès !"),
-                                    backgroundColor: Colors.green,
-                                  ),
-                                );
-                              } catch (e) {
-                                print(
-                                    "Erreur lors de l'approbation du lieu : $e");
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                        "Erreur lors de l'approbation du lieu."),
-                                    backgroundColor: Colors.red,
-                                  ),
-                                );
-                              }
-                            } 
-                            // Traiter une notification d'événement
-                            else if (notificationData['eventId'] != null) {
-                              try {
-                                // Mettre à jour l'événement dans Firestore
-                                await FirebaseFirestore.instance
-                                    .collection('events')
-                                    .doc(notificationData['eventId'])
-                                    .update({
-                                  'status': 'approuvé',
-                                  'adminId': currentUserId,
-                                  'adminNom': currentUserName,
-                                });
-
-                                // Marquer la notification comme lue
-                                await FirebaseFirestore.instance
-                                    .collection('notifications')
-                                    .doc(notification.id)
-                                    .update({'isRead': true});
-
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                        "L'événement a été approuvé avec succès !"),
-                                    backgroundColor: Colors.green,
-                                  ),
-                                );
-                              } catch (e) {
-                                print(
-                                    "Erreur lors de l'approbation de l'événement : $e");
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                        "Erreur lors de l'approbation de l'événement."),
-                                    backgroundColor: Colors.red,
-                                  ),
-                                );
-                              }
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                      "Aucun lieu ou événement associé à cette notification."),
-                                  backgroundColor: Colors.orange,
-                                ),
-                              );
-                            }*/
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 6),
-                          ),
-                          child: Text(
-                            "Accepter",
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold),
+                      ? null
+                      : Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: Colors.blue,
+                            shape: BoxShape.circle,
                           ),
                         ),
                   onTap: () {
-                    // Marquer comme lu
                     FirebaseFirestore.instance
                         .collection('notifications')
                         .doc(notification.id)
                         .update({'isRead': true});
                         
-                    // Redirection vers la page appropriée selon le type
                     if (notificationData['lieuId'] != null) {
                       String lieuId = notificationData['lieuId'];
                       Navigator.pushNamed(
@@ -331,5 +233,41 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (lieuId != null) return 'lieu';
     if (eventId != null) return 'event';
     return 'default';
+  }
+  
+  Future<void> _markAllAsRead() async {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
+    
+    try {
+      final unreadNotifications = await FirebaseFirestore.instance
+          .collection('notifications')
+          .where('receiverId', isEqualTo: currentUserId)
+          .where('isRead', isEqualTo: false)
+          .get();
+      
+      final batch = FirebaseFirestore.instance.batch();
+      
+      for (var doc in unreadNotifications.docs) {
+        batch.update(doc.reference, {'isRead': true});
+      }
+      
+      await batch.commit();
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Toutes les notifications ont été marquées comme lues'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      print('Erreur lors du marquage des notifications: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur lors de la mise à jour des notifications'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 }

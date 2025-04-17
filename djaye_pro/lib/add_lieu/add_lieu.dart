@@ -140,7 +140,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
         );
       }
     } else {
-      _submitForm();
+      _showConfirmationDialog();
     }
   }
 
@@ -195,7 +195,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
         formData['imageCouverture'],
         formData['horaires'],
       );
-
+    await PushNotificationMethode().envoyerNotificationCreationLieu(lieuRef.id, formData['nom'], FirebaseAuth.instance.currentUser!.uid);
       _handleSuccess(lieuRef.id);
     } catch (e) {
       _handleError(e);
@@ -312,7 +312,91 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
       )
     );
   }
+void _showConfirmationDialog() {
+  final commissionRate = 5.0; 
 
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (BuildContext context) {
+      return AlertDialog(
+        title: Text("Conditions d'utilisation"),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                "En confirmant l'ajout de votre service, vous acceptez :",
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 12),
+              _buildConditionItem("✓ Nos conditions générales d'utilisation"),
+              _buildConditionItem(
+                  "✓ Que votre service sera soumis à validation par notre équipe"),
+              _buildConditionItem(
+                  "✓ Un délai de traitement de 48h pour la publication"),
+              SizedBox(height: 12),
+              RichText(
+                text: TextSpan(
+                  style: TextStyle(color: Colors.black87),
+                  children: [
+                    TextSpan(
+                      text: "Commission de service : ",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    TextSpan(
+                      text:
+                          "Pour chaque réservation effectuée via notre plateforme, une commission de $commissionRate% sera prélevée sur le montant total. "
+                          "Cette commission couvre les frais de service, de promotion et de gestion des paiements.",
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 16),
+              Text(
+                "Souhaitez-vous confirmer l'ajout de votre service avec ces conditions ?",
+                style: TextStyle(fontStyle: FontStyle.italic),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            child: Text("Annuler", style: TextStyle(color: Colors.grey)),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Colors.white,
+
+            ),
+            child: Text("Confirmer"),
+            onPressed: () {
+              Navigator.of(context).pop();
+              _submitForm(); 
+            },
+          ),
+        ],
+      );
+    },
+  );
+}
+
+Widget _buildConditionItem(String text) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4.0),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.check_circle, color: Colors.green, size: 20),
+        SizedBox(width: 8),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
+}
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -339,7 +423,23 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
           },
         ),
       ),
-      body: Column(
+            body: _isUploading
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  SizedBox(height: 16),
+                  Text(
+                    'Création du lieu en cours...',
+                    style: TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ),
+            )
+          : Column(
         children: [
           // Indicateur de progression animé
           Padding(
