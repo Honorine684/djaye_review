@@ -1,0 +1,2 @@
+/home/honorine/Bureau/dclic/BossFinal/djaye_plus/android/app/.cxx/Debug/5q1n3n5y/arm64-v8a/CMakeFiles/edit_cache.dir
+/home/honorine/Bureau/dclic/BossFinal/djaye_plus/android/app/.cxx/Debug/5q1n3n5y/arm64-v8a/CMakeFiles/rebuild_cache.dir

@@ -5,8 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/pages/add_event/add_event.dart';
 import 'package:intl/intl.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:djaye_pro/theme.dart';
-import 'package:djaye_pro/theme_provider.dart';
+
 
 
 
