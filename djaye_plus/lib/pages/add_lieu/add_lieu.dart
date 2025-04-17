@@ -6,6 +6,7 @@ import 'package:djaye_plus/pages/add_lieu/location_management_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'dart:io';
 
 class Addlieu extends StatefulWidget {
   const Addlieu({super.key});
@@ -26,7 +27,12 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
   final int _totalPages = 4;
   AnimationController? _animationController;
   Animation<double>? _nextButtonAnimation;
-final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
+  
+  // Nouvelles propriétés pour stocker directement les images sélectionnées
+  List<File> _selectedImages = [];
+  int? _coverImageIndex;
+  
+  final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
   final _nomController = TextEditingController();
   final _descriptionController = TextEditingController();
   final hoursController = TextEditingController();
@@ -37,20 +43,21 @@ final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
   late HoursManager? _currentHoursManager;
   double _prixMinimum = 0.0;
   double _prixMaximum = 150000.0;
-bool _shouldShowPriceRange() {
-  if (selectedCategory == null) return false;
   
-  final categoriesWithRange = [
-    'Bar & Lounge', 
-    'Boutique', 
-    'Restaurant', 
-    'Café', 
-    'Hôtel'
-  ];
-  
-  return categoriesWithRange.any((category) => 
-    selectedCategory!.nom.toLowerCase() == category.toLowerCase());
-}
+  bool _shouldShowPriceRange() {
+    if (selectedCategory == null) return false;
+    
+    final categoriesWithRange = [
+      'Bar & Lounge', 
+      'Boutique', 
+      'Restaurant', 
+      'Café', 
+      'Hôtel'
+    ];
+    
+    return categoriesWithRange.any((category) => 
+      selectedCategory!.nom.toLowerCase() == category.toLowerCase());
+  }
 
   List<String> facilitiesOptions = [
     'Parking',
@@ -65,29 +72,30 @@ bool _shouldShowPriceRange() {
   double _prixEntree = 0.0;
   List<Categorie> categories = [];
   Categorie? selectedCategory;
-Future<void> loadCategories() async {
-  try {
-    final snapshot = await PlaceService().getCategoriePlace().first;
-    
-    setState(() {
-      categories = snapshot.docs.map((doc) {
-        return Categorie(
-          idCategorie: doc.id,
-          nom: doc.get('nom') ?? 'Nom inconnu',
-        );
-      }).toList();
+  
+  Future<void> loadCategories() async {
+    try {
+      final snapshot = await PlaceService().getCategoriePlace().first;
       
-      if (selectedCategory != null && !categories.any((c) => c.idCategorie == selectedCategory!.idCategorie)) {
-        selectedCategory = null;
-      }
-    });
-  } catch (e) {
-    debugPrint('Erreur chargement catégories: $e');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Erreur lors du chargement des catégories')),
-    );
+      setState(() {
+        categories = snapshot.docs.map((doc) {
+          return Categorie(
+            idCategorie: doc.id,
+            nom: doc.get('nom') ?? 'Nom inconnu',
+          );
+        }).toList();
+        
+        if (selectedCategory != null && !categories.any((c) => c.idCategorie == selectedCategory!.idCategorie)) {
+          selectedCategory = null;
+        }
+      });
+    } catch (e) {
+      debugPrint('Erreur chargement catégories: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors du chargement des catégories')),
+      );
+    }
   }
-}
 
   @override
   void initState() {
@@ -124,17 +132,17 @@ Future<void> loadCategories() async {
   }
 
   void _nextPage() {
-  if (_currentPage < _totalPages - 1) {
-    if (_currentPage == 3 || _formPageKeys[_currentPage].currentState!.validate()) {
-      _pageController.nextPage(
-        duration: Duration(milliseconds: 500),
-        curve: Curves.easeInOutCubic,
-      );
+    if (_currentPage < _totalPages - 1) {
+      if (_currentPage == 3 || _formPageKeys[_currentPage].currentState!.validate()) {
+        _pageController.nextPage(
+          duration: Duration(milliseconds: 500),
+          curve: Curves.easeInOutCubic,
+        );
+      }
+    } else {
+      _submitForm();
     }
-  } else {
-    _submitForm();
   }
-}
 
   void _previousPage() {
     if (_currentPage > 0) {
@@ -145,153 +153,165 @@ Future<void> loadCategories() async {
     }
   }
 
-void _submitForm() async {
-  if (_isUploading) return;
-  
-  if (!_validateForm()) return;
-  
-  setState(() => _isUploading = true);
+  void _submitForm() async {
+    if (_isUploading) return;
+    
+    if (!_validateForm()) return;
+    
+    setState(() => _isUploading = true);
 
-  try {
-     User? currentUser = FirebaseAuth.instance.currentUser;
-    
-    if (currentUser == null) {
-      print("Aucun utilisateur connecté");
-      return;
+    try {
+      User? currentUser = FirebaseAuth.instance.currentUser;
+      
+      if (currentUser == null) {
+        print("Aucun utilisateur connecté");
+        return;
+      }
+      DocumentSnapshot userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUser.uid)
+          .get();
+          
+      // ignore: prefer_interpolation_to_compose_strings
+      String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
+      final formData = await _prepareFormData();
+      
+      final lieuRef = await PlaceService().addlieu(
+        currentUser.uid,
+        adminNom,
+        formData['nom'],
+        formData['description'],
+        formData['categorieId'],
+        formData['categorieNom'],
+        formData['adresse'],
+        formData['ville'],
+        formData['latitude'],
+        formData['longitude'],
+        formData['prixEntree'],
+        formData['prixMinimum'],
+        formData['prixMaximum'],
+        formData['equipements'],
+        formData['images'],
+        formData['imageCouverture'],
+        formData['horaires'],
+      );
+
+      _handleSuccess(lieuRef.id);
+    } catch (e) {
+      _handleError(e);
+    } finally {
+      if (mounted) setState(() => _isUploading = false);
     }
-    DocumentSnapshot userDoc = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(currentUser.uid)
-        .get();
-     // ignore: prefer_interpolation_to_compose_strings
-     String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
-    final formData = await _prepareFormData();
+  }
+
+  bool _validateForm() {
+    if (_currentPage < 3 && 
+        (_formPageKeys[_currentPage].currentState?.validate() != true)) {
+      return false;
+    }
+
+    // Utiliser directement _selectedImages au lieu d'accéder à l'état de PhotoUpload
+    if (_selectedImages.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Veuillez ajouter au moins une image')));
+      return false;
+    }
+
+    if (selectedCategory == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Veuillez sélectionner une catégorie')));
+      return false;
+    }
+
+    if (locationData.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Veuillez sélectionner une localisation')));
+      return false;
+    }
+
+    final formattedHours = _currentHoursManager?.getFormattedSchedule(context);
+    if (formattedHours == 'Aucun horaire défini') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Veuillez définir au moins un horaire d\'ouverture')));
+      return false;
+    }
+
+    return true;
+  }
+
+  Future<Map<String, dynamic>> _prepareFormData() async {
+    // Utiliser directement _selectedImages au lieu d'accéder à l'état de PhotoUpload
+    if (_selectedImages.isEmpty) {
+      throw Exception("Veuillez ajouter au moins une image");
+    }
+
+    final imageUrls = await _cloudinaryService.uploadImages(_selectedImages);
     
-    final lieuRef = await PlaceService().addlieu(
-      currentUser.uid,
-      adminNom,
-      formData['nom'],
-      formData['description'],
-      formData['categorieId'],
-      formData['categorieNom'],
-      formData['adresse'],
-      formData['ville'],
-      formData['latitude'],
-      formData['longitude'],
-      formData['prixEntree'],
-      formData['prixMinimum'],
-      formData['prixMaximum'],
-      formData['equipements'],
-      formData['images'],
-      formData['imageCouverture'],
-      formData['horaires'],
+    if (imageUrls.isEmpty) {
+      throw Exception("Aucune image n'a pu être uploadée");
+    }
+
+    // Utiliser _coverImageIndex ou 0 si non défini
+    final coverImageIndex = (_coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
+
+    if (_nomController.text.isEmpty || 
+        _descriptionController.text.isEmpty ||
+        _adresseController.text.isEmpty ||
+        _villeController.text.isEmpty) {
+      throw Exception("Tous les champs textuels doivent être remplis");
+    }
+
+    return {
+      'nom': _nomController.text,
+      'description': _descriptionController.text,
+      'categorieId': selectedCategory?.idCategorie ?? '',
+      'categorieNom': selectedCategory?.nom ?? '',
+      'adresse': _adresseController.text,
+      'ville': _villeController.text,
+      'latitude': locationData['latitude'] ?? 0.0,
+      'longitude': locationData['longitude'] ?? 0.0,
+      'prixEntree': _shouldShowPriceRange() ? 0.0 : _prixEntree,
+      'prixMinimum': _shouldShowPriceRange() ? _prixMinimum : 0.0,
+      'prixMaximum': _shouldShowPriceRange() ? _prixMaximum : 0.0,
+      'equipements': _facilities,
+      'images': imageUrls,
+      'imageCouverture': imageUrls[coverImageIndex],
+      'horaires': _currentHoursManager?.getFormattedSchedule(context) ?? '',
+    };
+  }
+  
+  void _handleSuccess(String lieuId) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Lieu créé avec succès!'),
+        backgroundColor: Colors.green,
+      )
     );
 
-    _handleSuccess(lieuRef.id);
-  } catch (e) {
-    _handleError(e);
-  } finally {
-    if (mounted) setState(() => _isUploading = false);
-  }
-}
-
-bool _validateForm() {
-  if (_currentPage < 3 && 
-      (_formPageKeys[_currentPage].currentState?.validate() != true)) {
-    return false;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => LocationManagementScreen()),
+      (route) => false,
+    );
   }
 
-  final photoState = _photoUploadKey.currentState;
-  if (photoState == null || photoState.selectedImages.isEmpty) {
+  void _handleError(dynamic error) {
+    debugPrint('Erreur lors de la soumission: $error');
+    
+    String errorMessage = 'Une erreur est survenue';
+    if (error is FirebaseException) {
+      errorMessage = 'Erreur Firebase: ${error.message}';
+    } else if (error is Exception) {
+      errorMessage = error.toString();
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Veuillez ajouter au moins une image')));
-    return false;
+      SnackBar(
+        content: Text(errorMessage),
+        backgroundColor: Colors.red,
+      )
+    );
   }
-
-  if (selectedCategory == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Veuillez sélectionner une catégorie')));
-    return false;
-  }
-
-  if (locationData.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Veuillez sélectionner une localisation')));
-    return false;
-  }
-
-  final formattedHours = _currentHoursManager?.getFormattedSchedule(context);
-  if (formattedHours == 'Aucun horaire défini') {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Veuillez définir au moins un horaire d\'ouverture')));
-    return false;
-  }
-
-  return true;
-}
-
-Future<Map<String, dynamic>> _prepareFormData() async {
-  final photoState = _photoUploadKey.currentState!;
-  final imageUrls = await _cloudinaryService.uploadImages(photoState.selectedImages);
-  final coverImageIndex = (photoState.coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
-
-  if (_nomController.text.isEmpty || 
-      _descriptionController.text.isEmpty ||
-      _adresseController.text.isEmpty ||
-      _villeController.text.isEmpty) {
-    throw Exception("Tous les champs textuels doivent être remplis");
-  }
-
-  return {
-    'nom': _nomController.text,
-    'description': _descriptionController.text,
-    'categorieId': selectedCategory?.idCategorie ?? '',
-    'categorieNom': selectedCategory?.nom ?? '',
-    'adresse': _adresseController.text,
-    'ville': _villeController.text,
-    'latitude': locationData['latitude'] ?? 0.0,
-    'longitude': locationData['longitude'] ?? 0.0,
-    'prixEntree': _shouldShowPriceRange() ? 0.0 : _prixEntree,
-    'prixMinimum': _shouldShowPriceRange() ? _prixMinimum : 0.0,
-    'prixMaximum': _shouldShowPriceRange() ? _prixMaximum : 0.0,
-    'equipements': _facilities,
-    'images': imageUrls,
-    'imageCouverture': imageUrls[coverImageIndex],
-    'horaires': _currentHoursManager?.getFormattedSchedule(context) ?? '',
-  };
-}
-void _handleSuccess(String lieuId) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text('Lieu créé avec succès!'),
-      backgroundColor: Colors.green,
-    )
-  );
-
-  Navigator.pushAndRemoveUntil(
-    context,
-    MaterialPageRoute(builder: (_) => LocationManagementScreen()),
-    (route) => false,
-  );
-}
-
-void _handleError(dynamic error) {
-  debugPrint('Erreur lors de la soumission: $error');
-  
-  String errorMessage = 'Une erreur est survenue';
-  if (error is FirebaseException) {
-    errorMessage = 'Erreur Firebase: ${error.message}';
-  } else if (error is Exception) {
-    errorMessage = error.toString();
-  }
-
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(errorMessage),
-      backgroundColor: Colors.red,
-    )
-  );
-}
 
   @override
   Widget build(BuildContext context) {
@@ -414,8 +434,8 @@ void _handleError(dynamic error) {
                   child: ElevatedButton(
                     onPressed: _nextPage,
                     style: ElevatedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                            backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
                       padding:
                           EdgeInsets.symmetric(vertical: 12, horizontal: 32),
                       shape: RoundedRectangleBorder(
@@ -587,32 +607,32 @@ void _handleError(dynamic error) {
 
             // Catégorie
             DropdownButtonFormField<Categorie>(
-  decoration: InputDecoration(
-    labelText: 'Catégorie',
-    hintText: 'Sélectionnez une catégorie', // Ajout d'un hint
-    prefixIcon: Icon(Icons.category),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-    ),
-  ),
-  value: selectedCategory,
-  validator: (value) => value == null ? 'Ce champ est obligatoire' : null, // Validation
-  items: [
-    DropdownMenuItem<Categorie>(
-      value: null, // Ajout d'un item null
-      child: Text('Sélectionnez une catégorie', style: TextStyle(color: Colors.grey)),
-    ),
-    ...categories.map((categorie) {
-      return DropdownMenuItem<Categorie>(
-        value: categorie,
-        child: Text(categorie.nom),
-      );
-    }),
-  ],
-  onChanged: (Categorie? newValue) {
-    setState(() => selectedCategory = newValue);
-  },
-),
+              decoration: InputDecoration(
+                labelText: 'Catégorie',
+                hintText: 'Sélectionnez une catégorie', // Ajout d'un hint
+                prefixIcon: Icon(Icons.category),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              value: selectedCategory,
+              validator: (value) => value == null ? 'Ce champ est obligatoire' : null, // Validation
+              items: [
+                DropdownMenuItem<Categorie>(
+                  value: null, // Ajout d'un item null
+                  child: Text('Sélectionnez une catégorie', style: TextStyle(color: Colors.grey)),
+                ),
+                ...categories.map((categorie) {
+                  return DropdownMenuItem<Categorie>(
+                    value: categorie,
+                    child: Text(categorie.nom),
+                  );
+                }),
+              ],
+              onChanged: (Categorie? newValue) {
+                setState(() => selectedCategory = newValue);
+              },
+            ),
             SizedBox(height: 20),
           ],
         ),
@@ -620,21 +640,21 @@ void _handleError(dynamic error) {
     );
   }
 
-Widget _buildLocalisationForm() {
-  return AnimatedCard(
-    child: Form(
-      key: _formPageKeys[1], 
-      child: ListView(
-        padding: EdgeInsets.all(16),
-        children: [
-          Text(
-            'Localisation',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
+  Widget _buildLocalisationForm() {
+    return AnimatedCard(
+      child: Form(
+        key: _formPageKeys[1], 
+        child: ListView(
+          padding: EdgeInsets.all(16),
+          children: [
+            Text(
+              'Localisation',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
             ),
-          ),
             SizedBox(height: 8),
             Text(
               'Où se trouve ce lieu de loisir ?',
@@ -698,30 +718,29 @@ Widget _buildLocalisationForm() {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     IconButton(
-                        onPressed: () {
-                          showModalBottomSheet(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
-                              builder: (context) {
-                                return Pickmaps(
-                                  initialData: locationData.isNotEmpty
-                                      ? locationData
-                                      : null,
-                                  onDataChanged: (data) {
-                                    setState(() {
-                                      locationData = data;
-                                      _adresseController.text =
-                                          data['adresse'] ?? '';
-                                      _villeController.text =
-                                          data['ville'] ?? '';
-                                    });
-                                  },
-                                );
-                              });
-                        },
-                        icon:
-                            Icon(Icons.map, size: 48, color: Color(0xFFE94D97))),
+                      onPressed: () {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (context) {
+                            return Pickmaps(
+                              initialData: locationData.isNotEmpty
+                                  ? locationData
+                                  : null,
+                              onDataChanged: (data) {
+                                setState(() {
+                                  locationData = data;
+                                  _adresseController.text =
+                                      data['adresse'] ?? '';
+                                  _villeController.text =
+                                      data['ville'] ?? '';
+                                });
+                              },
+                            );
+                          });
+                      },
+                      icon: Icon(Icons.map, size: 48, color: Color(0xFFE94D97))),
                     SizedBox(height: 8),
                     Text(
                       'Carte interactive',
@@ -747,195 +766,206 @@ Widget _buildLocalisationForm() {
           ],
         ),
       ));
-    
   }
 
-Widget _buildDetailsForm() {
-  final bool showPriceRange = _shouldShowPriceRange();
+  Widget _buildDetailsForm() {
+    final bool showPriceRange = _shouldShowPriceRange();
+    
+    return AnimatedCard(
+      child: Form(
+        key: _formPageKeys[2],
+        child: ListView(
+          padding: EdgeInsets.all(16),
+          children: [
+            Text(
+              'Détails du lieu',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Partagez plus d\'informations sur ce lieu',
+              style: TextStyle(color: Colors.grey[600], fontSize: 14),
+            ),
+            SizedBox(height: 24),
+
+            showPriceRange 
+                ? _buildPriceRangeSection() 
+                : _buildSinglePriceSection(),
+
+            Text('Équipements disponibles', style: TextStyle(fontWeight: FontWeight.bold)),
+            SizedBox(height: 12),
+            _buildFacilitiesChips(),
+            SizedBox(height: 20),
+            
+            Pickavailablehours(
+              initialHours: _currentHoursManager,
+              onHoursChanged: (manager) {
+                if (mounted) setState(() => _currentHoursManager = manager);
+              },
+            )
+          ],
+        ),
+      ),
+    );
+  }
   
-  return AnimatedCard(
-    child: Form(
-      key: _formPageKeys[2],
-      child: ListView(
-        padding: EdgeInsets.all(16),
-        children: [
-          Text(
-            'Détails du lieu',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Partagez plus d\'informations sur ce lieu',
-            style: TextStyle(color: Colors.grey[600], fontSize: 14),
-          ),
-          SizedBox(height: 24),
-
-          showPriceRange 
-              ? _buildPriceRangeSection() 
-              : _buildSinglePriceSection(),
-
-          Text('Équipements disponibles', style: TextStyle(fontWeight: FontWeight.bold)),
-          SizedBox(height: 12),
-          _buildFacilitiesChips(),
-          SizedBox(height: 20),
-          
-          Pickavailablehours(
-            initialHours: _currentHoursManager,
-            onHoursChanged: (manager) {
-              if (mounted) setState(() => _currentHoursManager = manager);
-            },
-          )
-        ],
-      ),
-    ),
-  );
-}
-Widget _buildPriceRangeSection() {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        'Fourchette de prix pour les services de ce lieu',
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-        ),
-      ),
-      SizedBox(height: 12),
-      _buildPriceSlider(
-        value: _prixMinimum,
-        label: 'Prix minimum: ${_prixMinimum.toStringAsFixed(0)} FCFA',
-        onChanged: (value) => setState(() => _prixMinimum = value),
-      ),
-      SizedBox(height: 16),
-      _buildPriceSlider(
-        value: _prixMaximum,
-        label: 'Prix maximum: ${_prixMaximum.toStringAsFixed(0)} FCFA',
-        onChanged: (value) => setState(() => _prixMaximum = value),
-      ),
-      SizedBox(height: 8),
-      if (_prixMinimum > _prixMaximum)
-        Padding(
-          padding: const EdgeInsets.only(top: 4.0),
-          child: Text(
-            'Le prix minimum doit être inférieur au maximum',
-            style: TextStyle(
-              color: Colors.red,
-              fontSize: 12,
-            ),
-          ),
-        ),
-    ],
-  );
-}
-
-Widget _buildSinglePriceSection() {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        'Prix d\'entrée standard',
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-        ),
-      ),
-      SizedBox(height: 12),
-      _buildPriceSlider(
-        value: _prixEntree,
-        label: 'Montant: ${_prixEntree.toStringAsFixed(0)} FCFA',
-        onChanged: (value) => setState(() => _prixEntree = value),
-        showCurrency: true,
-      ),
-      if (_prixEntree == 0)
-        Padding(
-          padding: const EdgeInsets.only(top: 4.0),
-          child: Text(
-            'Mettre 0 pour indiquer que l\'entrée est gratuite',
-            style: TextStyle(
-              color: Color(0xFFE94D97),
-              fontSize: 12,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ),
-    ],
-  );
-}
-Widget _buildPriceSlider({
-  required double value,
-  String? label,
-  required ValueChanged<double> onChanged,
-  bool showCurrency = false,
-}) {
-  final displayValue = showCurrency 
-      ? '${value.toStringAsFixed(0)} FCFA' 
-      : value.toStringAsFixed(0);
-
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      if (label != null)
+  Widget _buildPriceRangeSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
-          label,
+          'Fourchette de prix pour les services de ce lieu',
           style: TextStyle(
-            fontSize: 14,
-            color: Colors.grey[700],
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
           ),
         ),
-      SliderTheme(
-        data: SliderTheme.of(context).copyWith(
-          activeTrackColor: Theme.of(context).primaryColor,
-          inactiveTrackColor: Colors.grey[300],
-          thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
-          overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
-          valueIndicatorShape: PaddleSliderValueIndicatorShape(),
-          valueIndicatorTextStyle: TextStyle(
-            color: Colors.white,
-            fontSize: 12,
+        SizedBox(height: 12),
+        _buildPriceSlider(
+          value: _prixMinimum,
+          label: 'Prix minimum: ${_prixMinimum.toStringAsFixed(0)} FCFA',
+          onChanged: (value) => setState(() => _prixMinimum = value),
+        ),
+        SizedBox(height: 16),
+        _buildPriceSlider(
+          value: _prixMaximum,
+          label: 'Prix maximum: ${_prixMaximum.toStringAsFixed(0)} FCFA',
+          onChanged: (value) => setState(() => _prixMaximum = value),
+        ),
+        SizedBox(height: 8),
+        if (_prixMinimum > _prixMaximum)
+          Padding(
+            padding: const EdgeInsets.only(top: 4.0),
+            child: Text(
+              'Le prix minimum doit être inférieur au maximum',
+              style: TextStyle(
+                color: Colors.red,
+                fontSize: 12,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSinglePriceSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Prix d\'entrée standard',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
           ),
         ),
-        child: Slider(
-          min: 0,
-          max: 150000,
-          divisions: 100,
-          value: value,
-          label: displayValue,
-          onChanged: onChanged,
+        SizedBox(height: 12),
+        _buildPriceSlider(
+          value: _prixEntree,
+          label: 'Montant: ${_prixEntree.toStringAsFixed(0)} FCFA',
+          onChanged: (value) => setState(() => _prixEntree = value),
+          showCurrency: true,
         ),
+        if (_prixEntree == 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 4.0),
+            child: Text(
+              'Mettre 0 pour indiquer que l\'entrée est gratuite',
+              style: TextStyle(
+                color: Color(0xFFE94D97),
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+  
+  Widget _buildPriceSlider({
+    required double value,
+    String? label,
+    required ValueChanged<double> onChanged,
+    bool showCurrency = false,
+  }) {
+    final displayValue = showCurrency 
+        ? '${value.toStringAsFixed(0)} FCFA' 
+        : value.toStringAsFixed(0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label != null)
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.grey[700],
+            ),
+          ),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: Theme.of(context).primaryColor,
+            inactiveTrackColor: Colors.grey[300],
+            thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
+            overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
+            valueIndicatorShape: PaddleSliderValueIndicatorShape(),
+            valueIndicatorTextStyle: TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+            ),
+          ),
+          child: Slider(
+            min: 0,
+            max: 150000,
+            divisions: 100,
+            value: value,
+            label: displayValue,
+            onChanged: onChanged,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFacilitiesChips() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: facilitiesOptions.map((facility) {
+        final isSelected = _facilities.contains(facility);
+        return FilterChip(
+          label: Text(facility),
+          selected: isSelected,
+          onSelected: (selected) => setState(() {
+            selected ? _facilities.add(facility) : _facilities.remove(facility);
+          }),
+          selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+          checkmarkColor: Theme.of(context).colorScheme.primary,
+          avatar: isSelected ? Icon(Icons.check, size: 16) : null,
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildPhotosForm() {
+    return AnimatedCard(
+      child: Form(
+        key: _formPageKeys[3],
+        child: PhotoUpload(
+          key: _photoUploadKey,
+          // Ajout du callback pour récupérer les images sélectionnées
+          onImagesChanged: (images, coverIndex) {
+            setState(() {
+              _selectedImages = images;
+              _coverImageIndex = coverIndex;
+            });
+          },
+        )
       ),
-    ],
-  );
+    );
+  }
 }
-
-Widget _buildFacilitiesChips() {
-  return Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: facilitiesOptions.map((facility) {
-      final isSelected = _facilities.contains(facility);
-      return FilterChip(
-        label: Text(facility),
-        selected: isSelected,
-        onSelected: (selected) => setState(() {
-          selected ? _facilities.add(facility) : _facilities.remove(facility);
-        }),
-        selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-        checkmarkColor: Theme.of(context).colorScheme.primary,
-        avatar: isSelected ? Icon(Icons.check, size: 16) : null,
-      );
-    }).toList(),
-  );
-}
-
-Widget _buildPhotosForm() {
-  return AnimatedCard(
-    child: Form(
-      key: _formPageKeys[3],
-      child: PhotoUpload(key: _photoUploadKey)
-    ),
-  );
-}}
 
 class AnimatedCard extends StatelessWidget {
   final Widget child;
@@ -967,7 +997,4 @@ class AnimatedCard extends StatelessWidget {
       ),
     );
   }
-  
 }
-
-
