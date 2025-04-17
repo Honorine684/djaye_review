@@ -6,11 +6,13 @@ import 'package:image_picker/image_picker.dart';
 class PhotoUpload extends StatefulWidget {
   final List<String>? initialImageUrls;
   final int? initialCoverIndex;
+  final Function(List<File>, int?)? onImagesChanged; // Nouveau callback
 
   const PhotoUpload({
     super.key,
     this.initialImageUrls,
     this.initialCoverIndex,
+    this.onImagesChanged,
   });
 
   @override
@@ -42,6 +44,7 @@ class PhotoUploadState extends State<PhotoUpload> {
           _coverImageIndex = 0;
         }
       });
+          widget.onImagesChanged?.call(_selectedImages, _coverImageIndex);
     }
   }
 
@@ -57,7 +60,8 @@ class PhotoUploadState extends State<PhotoUpload> {
         _coverImageIndex = null;
       } else if (_coverImageIndex != null) {
         if (isExistingImage) {
-          if (_coverImageIndex! < _existingImageUrls.length + _selectedImages.length) {
+          if (_coverImageIndex! <
+              _existingImageUrls.length + _selectedImages.length) {
             if (index < _coverImageIndex!) {
               _coverImageIndex = _coverImageIndex! - 1;
             }
@@ -334,8 +338,7 @@ class PhotoUploadState extends State<PhotoUpload> {
                                   _existingImageUrls[_coverImageIndex!],
                                   fit: BoxFit.cover,
                                   width: double.infinity,
-                                  errorBuilder:
-                                      (context, error, stackTrace) {
+                                  errorBuilder: (context, error, stackTrace) {
                                     return Center(
                                       child: Column(
                                         mainAxisAlignment:
@@ -355,8 +358,7 @@ class PhotoUploadState extends State<PhotoUpload> {
                                       _existingImageUrls.length],
                                   fit: BoxFit.cover,
                                   width: double.infinity,
-                                  errorBuilder:
-                                      (context, error, stackTrace) {
+                                  errorBuilder: (context, error, stackTrace) {
                                     return Center(
                                       child: Column(
                                         mainAxisAlignment:
