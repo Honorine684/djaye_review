@@ -15,7 +15,7 @@ class GlassmorphicContainer extends StatelessWidget {
   final List<Color> colors;
 
   const GlassmorphicContainer({
-    Key? key,
+    super.key,
     required this.width,
     required this.height,
     required this.child,
@@ -27,7 +27,7 @@ class GlassmorphicContainer extends StatelessWidget {
     this.begin = Alignment.topLeft,
     this.end = Alignment.bottomRight,
     this.colors = const [Colors.white24, Colors.white10],
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +74,7 @@ class GlassmorphicContainer extends StatelessWidget {
 
 // Exemple d'utilisation avec un design futuriste
 class FuturisticDesignPage extends StatelessWidget {
-  const FuturisticDesignPage({Key? key}) : super(key: key);
+  const FuturisticDesignPage({super.key});
 
   @override
   Widget build(BuildContext context) {

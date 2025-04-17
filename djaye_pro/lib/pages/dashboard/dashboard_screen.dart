@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/components/notification_badge.dart';
 import 'package:djaye_pro/pages/add_event/event_management_screen.dart';
 import 'package:djaye_pro/pages/dashboard/partnership_management_screen.dart';
+import 'package:djaye_pro/pages/notification/notification_page.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_pro/constants.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -35,11 +36,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           style: TextStyle(color: isDark ? Colors.white : Colors.black87),
         ),
         actions: [
-          IconButton(
-            icon: Icon(Icons.search, color: isDark ? Colors.white : Colors.black87),
-            onPressed: () {},
-          ),
-          
           NotificationCountBadge(
             child: Container(
               height: 40,
@@ -60,17 +56,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 color: isDark ? Colors.white : Colors.black87,
                 icon: const Icon(Iconsax.notification_bing_outline),
                 onPressed: () {
-                  // Navigator.push(
-                  //   context,
-                  //   MaterialPageRoute(
-                  //     builder: (context) => UserNotificationsScreen(),
-                  //   ),
-                  // );
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                       builder: (context) => NotificationsPage(),
+                    ),
+                   );
                 },
               ),
             ),
-          ),
-        ],
+      )
+      ],
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(defaultPadding),
@@ -78,9 +74,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(height: 16),
-            _buildHeader(context),
+          _buildHeader(context),
             SizedBox(height: 20),
-            _buildFunctionGrid(context),
+           _buildFunctionGrid(context),
             SizedBox(height: 10),
             _buildRecentActivities(context),
             SizedBox(height: 20),

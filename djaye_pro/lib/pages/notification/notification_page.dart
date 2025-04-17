@@ -1,7 +1,7 @@
+import 'package:djaye_pro/pages/notification/notification_model.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});

@@ -92,7 +92,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
           
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          color: Theme.of(context).colorScheme.surfaceVariant,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
 
             child: Column(
               children: [
@@ -267,7 +267,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
   }
 
   Widget _buildEventCard(String id, Map<String, dynamic> data, bool isUpcoming, bool isPast  ) {
-    final theme = Theme.of(context);
+    //final theme = Theme.of(context);
 
     final nom = data['nom'] ?? 'Sans nom';
     final lieu = data['lieuNom'] ?? 'Lieu inconnu';
@@ -320,7 +320,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) => Container(
                           height: 150,
-                         color: Theme.of(context).colorScheme.surfaceVariant,
+                         color: Theme.of(context).colorScheme.surfaceContainerHighest,
 
                           child: Center(
                             child: Icon(Icons.image_not_supported, size: 50, color: Colors.grey[400]),
@@ -329,7 +329,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                       )
                     : Container(
                         height: 150,
-                        color: Theme.of(context).colorScheme.surfaceVariant,
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
 
                         child: Center(
                           child: Icon(Icons.event, size: 50, color: Colors.grey[400]),
@@ -347,7 +347,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                     child: Text(
                       statusText,
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onBackground
+                        color: Theme.of(context).colorScheme.onSurface
 
 
                         ,
@@ -369,7 +369,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                     child: Text(
                       categorie,
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onBackground,
+                        color: Theme.of(context).colorScheme.onSurface,
 
                         fontWeight: FontWeight.bold,
                         fontSize: 12,

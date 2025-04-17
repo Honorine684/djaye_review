@@ -5,8 +5,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/pages/add_event/add_event.dart';
 import 'package:intl/intl.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:djaye_plus/theme.dart';
-import 'package:djaye_plus/theme_provider.dart';
 
 
 
@@ -93,7 +91,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
           
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          color: Theme.of(context).colorScheme.surfaceVariant,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
 
             child: Column(
               children: [
@@ -321,7 +319,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) => Container(
                           height: 150,
-                         color: Theme.of(context).colorScheme.surfaceVariant,
+                         color: Theme.of(context).colorScheme.surfaceContainerHighest,
 
                           child: Center(
                             child: Icon(Icons.image_not_supported, size: 50, color: Colors.grey[400]),
@@ -330,7 +328,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                       )
                     : Container(
                         height: 150,
-                        color: Theme.of(context).colorScheme.surfaceVariant,
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
 
                         child: Center(
                           child: Icon(Icons.event, size: 50, color: Colors.grey[400]),
@@ -348,7 +346,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                     child: Text(
                       statusText,
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onBackground
+                        color: Theme.of(context).colorScheme.onSurface
 
 
                         ,
@@ -370,7 +368,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                     child: Text(
                       categorie,
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onBackground,
+                        color: Theme.of(context).colorScheme.onSurface,
 
                         fontWeight: FontWeight.bold,
                         fontSize: 12,

@@ -38,7 +38,7 @@ class MyApp extends StatelessWidget {
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, _) {
         return MaterialApp(
-          title: 'Djaye Pro',
+          title: 'Djaye_plus',
           home: const Redirectionpage(),
           
           debugShowCheckedModeBanner: false,

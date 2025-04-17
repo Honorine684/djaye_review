@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye_shared_services/src/services/notifications_push.dart';
+import 'package:djaye_pro/pages/notification/notifications_push.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 enum NotificationType { message, event, system, alert }

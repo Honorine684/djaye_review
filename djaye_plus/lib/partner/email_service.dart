@@ -1,7 +1,5 @@
 
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'partner_model.dart';
 import 'package:djaye_plus/partner/email_template.dart';
 
 class EmailService {

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/auth/connexion.dart';
+import 'package:djaye_pro/pages/notification/notification_page.dart';
 import 'package:djaye_pro/pages/profil/edit_profil.dart';
 import 'package:djaye_pro/widgets/theme_toggle_widget.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -378,10 +379,14 @@ class ProfilePageState extends State<ProfilePage> {
             context,
             icon: Icons.bar_chart_outlined,
             iconColor: Colors.purple.shade300,
-            title: 'Usage Analytics',
+            title: 'Notifications',
             onTap: () {
-              // Action pour Usage Analytics
-              print('Usage Analytics tapped');
+              Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                       builder: (context) => NotificationsPage(),
+                    ),
+                   );
             },
           ),
           const SizedBox(height: 5),
