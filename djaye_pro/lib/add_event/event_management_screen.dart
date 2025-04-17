@@ -478,7 +478,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                     IconButton(
                       icon: Icon(Icons.delete, size: 16),
                       onPressed: () {
-                        _showDeleteConfirmationDialog(id);
+                      // Navigator.push(context, MaterialPageRoute(builder: (context)=>  CreateTicketScreen(eventId: id,)));
+                      _showDeleteConfirmationDialog(id);
                       },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.red,

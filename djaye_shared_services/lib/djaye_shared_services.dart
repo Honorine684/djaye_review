@@ -6,6 +6,8 @@ library;
 export 'src/models/user_model.dart';
 export 'src/models/category_model.dart';
 export 'src/models/event_model.dart';
+export 'src/models/ticket_model.dart';
+
 export 'src/models/notification_model.dart';
 
 
