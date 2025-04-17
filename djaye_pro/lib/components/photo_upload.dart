@@ -1,16 +1,18 @@
 import 'dart:io';
-import 'package:djaye_pro/add_event/edit_event.dart';
+import 'package:djaye_pro/add_lieu/add_lieu.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 class PhotoUpload extends StatefulWidget {
   final List<String>? initialImageUrls;
   final int? initialCoverIndex;
+  final Function(List<File>, int?)? onImagesChanged; 
 
   const PhotoUpload({
     super.key,
     this.initialImageUrls,
     this.initialCoverIndex,
+    this.onImagesChanged,
   });
 
   @override
@@ -18,50 +20,33 @@ class PhotoUpload extends StatefulWidget {
 }
 
 class PhotoUploadState extends State<PhotoUpload> {
-  bool _isPickerActive = false;
   final List<File> _selectedImages = [];
   List<String> _existingImageUrls = [];
   int? _coverImageIndex;
 
   List<File> get selectedImages => _selectedImages;
-List<String> get allImageUrls => [..._existingImageUrls];
-int? get coverImageIndex => _coverImageIndex ?? 
-  (_selectedImages.isNotEmpty || _existingImageUrls.isNotEmpty ? 0 : null);
+  List<String> get allImageUrls => [..._existingImageUrls];
+  int? get coverImageIndex => _coverImageIndex;
 
   Future<void> _pickImages() async {
-    // Protection contre les appels multiples
-    if (_isPickerActive) return;
-    
-    setState(() => _isPickerActive = true);
-    
-    try {
-      final ImagePicker picker = ImagePicker();
-      final List<XFile> images = await picker.pickMultiImage(
-        imageQuality: 85,
-        maxWidth: 1920,
-        maxHeight: 1080,
-      );
+    final ImagePicker picker = ImagePicker();
+    final List<XFile> images = await picker.pickMultiImage(
+      imageQuality: 85,
+      maxWidth: 1920,
+      maxHeight: 1080,
+    );
 
-      if (images.isNotEmpty && mounted) {
-        setState(() {
-          _selectedImages.addAll(images.map((xfile) => File(xfile.path)));
-          if (_coverImageIndex == null &&
-              (_existingImageUrls.isNotEmpty || _selectedImages.isNotEmpty)) {
-            _coverImageIndex = 0;
-          }
-        });
-      }
-    } catch (e) {
-      debugPrint('Erreur lors de la sélection d\'images: $e');
-      // Optionnel: afficher un message d'erreur à l'utilisateur
-    } finally {
-      // Assurez-vous de toujours réinitialiser le flag, même en cas d'erreur
-      if (mounted) {
-        setState(() => _isPickerActive = false);
-      }
+    if (images.isNotEmpty) {
+      setState(() {
+        _selectedImages.addAll(images.map((xfile) => File(xfile.path)));
+        if (_coverImageIndex == null &&
+            (_existingImageUrls.isNotEmpty || _selectedImages.isNotEmpty)) {
+          _coverImageIndex = 0;
+        }
+      });
+          widget.onImagesChanged?.call(_selectedImages, _coverImageIndex);
     }
   }
-
 
   void _removeImage(int index, bool isExistingImage) {
     setState(() {
@@ -75,7 +60,8 @@ int? get coverImageIndex => _coverImageIndex ??
         _coverImageIndex = null;
       } else if (_coverImageIndex != null) {
         if (isExistingImage) {
-          if (_coverImageIndex! < _existingImageUrls.length + _selectedImages.length) {
+          if (_coverImageIndex! <
+              _existingImageUrls.length + _selectedImages.length) {
             if (index < _coverImageIndex!) {
               _coverImageIndex = _coverImageIndex! - 1;
             }
@@ -103,12 +89,11 @@ int? get coverImageIndex => _coverImageIndex ??
   }
 
   @override
-void initState() {
-  super.initState();
-  _existingImageUrls = widget.initialImageUrls ?? [];
-  _coverImageIndex = widget.initialCoverIndex;
-
-}
+  void initState() {
+    super.initState();
+    _existingImageUrls = widget.initialImageUrls ?? [];
+    _coverImageIndex = widget.initialCoverIndex;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -353,8 +338,7 @@ void initState() {
                                   _existingImageUrls[_coverImageIndex!],
                                   fit: BoxFit.cover,
                                   width: double.infinity,
-                                  errorBuilder:
-                                      (context, error, stackTrace) {
+                                  errorBuilder: (context, error, stackTrace) {
                                     return Center(
                                       child: Column(
                                         mainAxisAlignment:
@@ -374,8 +358,7 @@ void initState() {
                                       _existingImageUrls.length],
                                   fit: BoxFit.cover,
                                   width: double.infinity,
-                                  errorBuilder:
-                                      (context, error, stackTrace) {
+                                  errorBuilder: (context, error, stackTrace) {
                                     return Center(
                                       child: Column(
                                         mainAxisAlignment:

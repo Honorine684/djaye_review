@@ -12,6 +12,45 @@ class MainScreen extends StatefulWidget {
 }
 
 class MainScreenState extends State<MainScreen> {
+  void _handleQrScanPress(BuildContext context) {
+  setState(() => heart = !heart); // Animation de l'icône
+  
+  showModalBottomSheet(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: Icon(Icons.event),
+            title: Text("Scanner un ticket d'événement"),
+            onTap: () {
+              Navigator.pop(ctx);
+             // _navigateToEventScanner(context);
+            },
+          ),
+          ListTile(
+            leading: Icon(Icons.table_restaurant),
+            title: Text("Scanner une réservation"),
+            onTap: () {
+              Navigator.pop(ctx);
+              // Ajoute ta logique pour les réservations
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/*void _navigateToEventScanner(BuildContext context) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => EventScannerScreen(mode: 'event'),
+    ),
+  );
+}*/
   int selected = 0;
   bool heart = false;
   final controller = PageController();
@@ -52,7 +91,6 @@ class MainScreenState extends State<MainScreen> {
             selectedColor: Colors.red,
             unSelectedColor: Colors.grey,
             title: const Text('Home'),
-            badge: const Text('9+'),
             showBadge: true,
             badgeColor: Colors.purple,
             badgePadding: const EdgeInsets.only(left: 4, right: 4),
@@ -61,8 +99,6 @@ class MainScreenState extends State<MainScreen> {
             icon: const Icon(Icons.star_border_rounded),
             selectedIcon: const Icon(Icons.star_rounded),
             selectedColor: Colors.red,
-            // unSelectedColor: Colors.purple,
-            // backgroundColor: Colors.orange,
             title: const Text('Star'),
           ),
            BottomBarItem(
@@ -99,6 +135,7 @@ class MainScreenState extends State<MainScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           setState(() {
+            _handleQrScanPress(context);
             heart = !heart;
           });
         },
@@ -128,86 +165,3 @@ class MainScreenState extends State<MainScreen> {
   }
 }
 
-/*class BubbelBarExample extends StatefulWidget {
-  const BubbelBarExample({super.key});
-
-  @override
-  State<BubbelBarExample> createState() => _BubbelBarExampleState();
-}
-
-class _BubbelBarExampleState extends State<BubbelBarExample> {
-  PageController controller = PageController(initialPage: 0);
-  var selected = 0;
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: PageView(
-        controller: controller,
-        children: const [
-          DashboardPage(),
-          SizedBox(),
-          SizedBox(),
-          ProfilePage(),
-        ],
-      ),
-      bottomNavigationBar: StylishBottomBar(
-        option: BubbleBarOptions(
-          // barStyle: BubbleBarStyle.vertical,
-          barStyle: BubbleBarStyle.horizontal,
-          bubbleFillStyle: BubbleFillStyle.fill,
-          // bubbleFillStyle: BubbleFillStyle.outlined,
-          opacity: 0.3,
-        ),
-        iconSpace: 12.0,
-        items: [
-          BottomBarItem(
-            icon: const Icon(Icons.abc),
-            title: const Text('Abc'),
-            backgroundColor: Colors.red,
-
-            // selectedColor: Colors.pink,
-            selectedIcon: const Icon(Icons.read_more),
-            badge: const Text('1+'),
-            badgeColor: Colors.red,
-            showBadge: true,
-          ),
-          BottomBarItem(
-            icon: const Icon(Icons.safety_divider),
-            title: const Text('Safety Divider'),
-            selectedColor: Colors.orange,
-            backgroundColor: Colors.orange,
-          ),
-          BottomBarItem(
-            icon: const Icon(Icons.cabin),
-            title: const Text('Cabin'),
-            backgroundColor: Colors.purple,
-          ),
-          // BottomBarItem(
-          //   icon: const Icon(Icons.cabin),
-          //   title: const Text('Cabin'),
-          //   backgroundColor: Colors.purple,
-          // ),
-        ],
-        hasNotch: true,
-        currentIndex: selected,
-        onTap: (index) {
-          setState(() {
-            selected = index;
-            controller.jumpToPage(index);
-          });
-        },
-
-        // fabLocation: StylishBarFabLocation.end,
-      ),
-      // floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      // floatingActionButton: FloatingActionButton(onPressed: () {}),
-    );
-  }
-}*/

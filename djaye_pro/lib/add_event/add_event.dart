@@ -1,14 +1,13 @@
-import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/components/date_time_picker.dart';
 import 'package:djaye_pro/components/location_picker.dart';
+
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/pages/dashboard_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-
+import 'dart:io';
 
 class AddEvent extends StatefulWidget {
   const AddEvent({super.key});
@@ -18,7 +17,7 @@ class AddEvent extends StatefulWidget {
 }
 
 class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin {
-final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>();
+  final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey();
   final PageController _pageController = PageController();
   
   final CloudinaryService _cloudinaryService = CloudinaryService();
@@ -29,6 +28,10 @@ final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>(
   final int _totalPages = 4;
   AnimationController? _animationController;
   Animation<double>? _nextButtonAnimation;
+  
+  // Nouvelles propriétés pour stocker directement les images sélectionnées
+  List<File> _selectedImages = [];
+  int? _coverImageIndex;
   
   final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
   final _nomController = TextEditingController();
@@ -56,7 +59,7 @@ final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>(
   @override
   void initState() {
     super.initState();
-   loadCategories();
+    loadCategories();
     
     _animationController = AnimationController(
       duration: Duration(milliseconds: 400),
@@ -72,12 +75,8 @@ final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>(
         _animationController!.reverse();
       }
     });
-
     
     _animationController!.repeat(reverse: true);
-  debugPrint('PhotoUploadState monté !');
-
-
   }
 
   Future<void> loadCategories() async {
@@ -135,141 +134,134 @@ final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey<PhotoUploadState>(
     }
   }
 
- void _submitForm() async {
-  if (_isUploading) return;
-
-  // Vérifie d'abord si le formulaire est valide
-  if (!_validateForm()) return;
-
-  setState(() => _isUploading = true);
-  debugPrint('Accès à PhotoUploadState');
-final photoState = _photoUploadKey.currentState;
-if (photoState == null) {
-  debugPrint('PhotoUploadState est NULL');
-} else {
-  debugPrint('PhotoUploadState trouvé ✅');
-}
-
-
-  try {
-    // Attendre un moment pour s'assurer que tous les widgets sont montés
-    await Future.delayed(Duration(milliseconds: 200));
-
-    User? currentUser = FirebaseAuth.instance.currentUser;
-    if (currentUser == null) throw Exception("Aucun utilisateur connecté");
-
-    final formData = await _prepareFormData();
-    final eventRef = await _eventService.addEvent(
-      currentUser.uid,
-      "mira", // adminNom
-      formData['nom'],
-      formData['description'],
-      formData['lieuId'],
-      formData['lieuNom'],
-      formData['latitude'],
-      formData['longitude'],
-      formData['adresse'],
-      formData['ville'],
-      formData['categorieId'],
-      formData['categorieNom'],
-      formData['dateDebut'],
-      formData['dateFin'],
-      formData['prixEntree'],
-      formData['equipements'],
-      formData['images'],
-      formData['imageCouverture'],
-    );
+  void _submitForm() async {
+    if (_isUploading) return;
+    if (!_validateForm()) return;
     
-    _handleSuccess(eventRef.id);
-  } catch (e) {
-    _handleError(e);
-  } finally {
-    if (mounted) setState(() => _isUploading = false);
-  }
-}
+    setState(() => _isUploading = true);
 
-bool _validateForm() {
-  // Vérifier si le formulaire actuel est valide
-  if (_formPageKeys[_currentPage].currentState?.validate() != true) {
-    return false;
-  }
-
-  // Si nous sommes sur la page des photos, vérifions le widget PhotoUpload
-  if (_currentPage == 3) { // Index de la page des photos
-    final photoState = _photoUploadKey.currentState;
+    try {
+      User? currentUser = FirebaseAuth.instance.currentUser;
     
-    // Vérifie si le widget est disponible
-    if (photoState == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez attendre que le widget photo se charge'))
+      if (currentUser == null) {
+        print("Aucun utilisateur connecté");
+        return;
+      }
+      
+      DocumentSnapshot userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUser.uid)
+          .get();
+          
+      // ignore: prefer_interpolation_to_compose_strings
+      String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
+      
+      final formData = await _prepareFormData();
+      
+      final eventRef = await _eventService.addEvent(
+        currentUser.uid,
+        adminNom,
+        formData['nom'],
+        formData['description'],
+        formData['lieuId'],
+        formData['lieuNom'],
+        formData['latitude'],
+        formData['longitude'],
+        formData['adresse'],
+        formData['ville'],
+        formData['categorieId'],
+        formData['categorieNom'],
+        formData['dateDebut'],
+        formData['dateFin'],
+        formData['prixEntree'],
+        formData['equipements'],
+        formData['images'],
+        formData['imageCouverture'],
       );
-      return false;
-    }
-    
-    // Vérifie s'il y a des images sélectionnées
-    if (photoState.selectedImages.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez sélectionner au moins une image'))
-      );
-      return false;
+      
+      _handleSuccess(eventRef.id);
+    } catch (e) {
+      _handleError(e);
+    } finally {
+      if (mounted) setState(() => _isUploading = false);
     }
   }
 
-  if (_dateDebut.isAfter(_dateFin)) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('La date de fin doit être après la date de début'))
-    );
-    return false;
+  bool _validateForm() {
+    if (_formPageKeys[_currentPage].currentState?.validate() != true) {
+      return false;
+    }
+
+    // Utiliser directement _selectedImages au lieu d'accéder à l'état de PhotoUpload
+    if (_selectedImages.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Veuillez ajouter au moins une image'))
+      );
+      return false;
+    }
+
+    if (selectedCategory == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Veuillez sélectionner une catégorie'))
+      );
+      return false;
+    }
+
+    if (_locationData.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Veuillez sélectionner un lieu pour l\'événement'))
+      );
+      return false;
+    }
+
+    if (_dateDebut.isAfter(_dateFin)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('La date de fin doit être après la date de début'))
+      );
+      return false;
+    }
+
+    return true;
   }
 
-  return true;
-}
+  Future<Map<String, dynamic>> _prepareFormData() async {
+    // Utiliser directement _selectedImages au lieu d'accéder à l'état de PhotoUpload
+    if (_selectedImages.isEmpty) {
+      throw Exception("Veuillez ajouter au moins une image");
+    }
 
+    final imageUrls = await _cloudinaryService.uploadImages(_selectedImages);
 
+    if (imageUrls.isEmpty) {
+      throw Exception("Aucune image n'a pu être uploadée");
+    }
 
+    // Utiliser _coverImageIndex ou 0 si non défini
+    final coverImageIndex = (_coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
 
-Future<Map<String, dynamic>> _prepareFormData() async {
-  // Capture l'état du widget photo une seule fois pour éviter les problèmes de synchronisation
-  final photoState = _photoUploadKey.currentState;
-  if (photoState == null) {
-    throw Exception("Le widget PhotoUpload n'est pas accessible");
+    if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
+      throw Exception("Le nom et la description sont obligatoires");
+    }
+
+    return {
+      'nom': _nomController.text,
+      'description': _descriptionController.text,
+      'categorieId': selectedCategory?.idCategorie ?? '',
+      'categorieNom': selectedCategory?.nom ?? '',
+      'lieuId': _locationData['lieuId'] ?? '',
+      'lieuNom': _locationData['lieuNom'] ?? '',
+      'latitude': _locationData['latitude'] ?? 0.0,
+      'longitude': _locationData['longitude'] ?? 0.0,
+      'adresse': _locationData['adresse'] ?? '',
+      'ville': _locationData['ville'] ?? '',
+      'dateDebut': _dateDebut,
+      'dateFin': _dateFin,
+      'prixEntree': _prixEntree,
+      'equipements': _facilities,
+      'images': imageUrls,
+      'imageCouverture': imageUrls[coverImageIndex],
+    };
   }
-
-  // Capture les images sélectionnées
-  final selectedImages = List<File>.from(photoState.selectedImages);
-  if (selectedImages.isEmpty) {
-    throw Exception("Veuillez sélectionner au moins une image");
-  }
-
-  // Upload des images
-  final List<String> imageUrls = await _cloudinaryService.uploadImages(selectedImages);
-  if (imageUrls.isEmpty) {
-    throw Exception("Échec de l'upload des images");
-  }
-
-  // Déterminer l'image de couverture
-  String imageCouverture = imageUrls.first; // Par défaut
-  
-  // Le reste du code...
-  return {
-    'nom': _nomController.text,
-    'description': _descriptionController.text,
-    'categorieId': selectedCategory?.idCategorie ?? '',
-    'categorieNom': selectedCategory?.nom ?? '',
-    'lieuId': _locationData['lieuId'] ?? '',
-    'lieuNom': _locationData['lieuNom'] ?? '',
-    'latitude': _locationData['latitude'] ?? 0.0,
-    'longitude': _locationData['longitude'] ?? 0.0,
-    'adresse': _locationData['adresse'] ?? '',
-    'ville': _locationData['ville'] ?? '',
-    'dateDebut': _dateDebut,
-    'dateFin': _dateFin,
-    'prixEntree': _prixEntree,
-    'equipements': _facilities,
-    'images': imageUrls,
-    'imageCouverture': imageCouverture,
-  };
-}
 
   void _handleSuccess(String eventId) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -281,7 +273,7 @@ Future<Map<String, dynamic>> _prepareFormData() async {
 
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => DashboardPage()),
+      MaterialPageRoute(builder: (_) =>DashboardPage()),
       (route) => false,
     );
   }
@@ -718,7 +710,7 @@ Future<Map<String, dynamic>> _prepareFormData() async {
       ),
     );
   }
-
+  
   Widget _buildDetailsForm() {
     return AnimatedCard(
       child: Form(
@@ -823,17 +815,24 @@ Future<Map<String, dynamic>> _prepareFormData() async {
       ),
     );
   }
-
-Widget _buildPhotosForm() {
-  return AnimatedCard(
-    child: Form(
-      key: _formPageKeys[3],
-      child: PhotoUpload(
-        key: _photoUploadKey,
+  
+  Widget _buildPhotosForm() {
+    return AnimatedCard(
+      child: Form(
+        key: _formPageKeys[3],
+        child: PhotoUpload(
+          key: _photoUploadKey,
+          onImagesChanged: (images, coverIndex) {
+            setState(() {
+              _selectedImages = images;
+              _coverImageIndex = coverIndex;
+            });
+          },
+        )
       ),
-    ),
-  );
-}}
+    );
+  }
+}
 
 class AnimatedCard extends StatelessWidget {
   final Widget child;
@@ -865,4 +864,4 @@ class AnimatedCard extends StatelessWidget {
       ),
     );
   }
-}
+  }
