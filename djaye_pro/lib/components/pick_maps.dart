@@ -42,48 +42,54 @@ class _PickmapsState extends State<Pickmaps> with SingleTickerProviderStateMixin
     });
   }
 
-  Future<List<Map<String, dynamic>>> getAddress(String query) async {
-    if (query.isEmpty) return [];
+Future<List<Map<String, dynamic>>> getAddress(String query) async {
+  if (query.isEmpty) return [];
+  setState(() {
+    isLoading = true;
+  });
+
+  try {
+    final response = await http.get(
+      Uri.parse(
+        'https://nominatim.openstreetmap.org/search?format=json&q=${Uri.encodeQueryComponent(query)}&countrycodes=BJ&limit=10&addressdetails=1&accept-language=fr',
+      ),
+      headers: {'User-Agent': 'djaye_pro'},
+    );
+
     setState(() {
-      isLoading = true;
+      isLoading = false;
     });
 
-    try {
-      final response = await http.get(
-        Uri.parse(
-          'https://nominatim.openstreetmap.org/search?format=json&q=${Uri.encodeQueryComponent(query)}&countrycodes=BJ&limit=10&addressdetails=1&accept-language=fr',
-        ),
-        headers: {'User-Agent': 'djaye_pro'},
-      );
+    if (response.statusCode == 200) {
+      final results = json.decode(response.body) as List;
+      if (results.isEmpty) return [];
 
-      setState(() {
-        isLoading = false;
-      });
-
-      if (response.statusCode == 200) {
-        final results = json.decode(response.body) as List;
-        if (results.isEmpty) return [];
-
-        return results.map((item) => {
-              'adresse': item['display_name'],
-              'latitude': double.parse(item['lat']),
-              'longitude': double.parse(item['lon']),
-              'type': item['type'] ?? 'place',
-              'city': item['address']?['city'] ??
-                  item['address']?['town'] ??
-                  item['address']?['village'] ??
-                  '',
-            }).toList();
-      }
-      return [];
-    } catch (e) {
-      print("Erreur de recherche: $e");
-      setState(() {
-        isLoading = false;
-      });
-      return [];
+      return results.map((item) {
+        // Vérifiez que 'lat' et 'lon' existent et sont des String avant de les parser
+        final latStr = item['lat']?.toString();
+        final lonStr = item['lon']?.toString();
+        
+        return {
+          'adresse': item['display_name']?.toString() ?? 'Adresse inconnue',
+          'latitude': latStr != null ? double.tryParse(latStr) ?? 0.0 : 0.0,
+          'longitude': lonStr != null ? double.tryParse(lonStr) ?? 0.0 : 0.0,
+          'type': (item['type'] ?? 'place')?.toString(),
+          'city': item['address']?['city']?.toString() ??
+              item['address']?['town']?.toString() ??
+              item['address']?['village']?.toString() ??
+              '',
+        };
+      }).toList();
     }
+    return [];
+  } catch (e) {
+    print("Erreur de recherche: $e");
+    setState(() {
+      isLoading = false;
+    });
+    return [];
   }
+}
 
   Future<void> _fetchNearbyLeisurePlaces() async {
     setState(() {

@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/add_lieu/add_lieu.dart';
 import 'package:djaye_pro/add_lieu/edit_location.dart';
 import 'package:djaye_pro/add_lieu/location_details.dart';
+import 'package:djaye_pro/components/menu_form.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
@@ -112,6 +114,8 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
                       ville: lieu['ville'] ?? '',
                       etatPartenaire: lieu['etat'] ?? 'etat inconnu',
                       imageUrl: lieu['photoCouverture'] ?? '',
+                      disponibiliteMenu: lieu['disponibiliteMenu'] ?? '',
+                      id: lieux[index].id,
                       onEdit: () => _editLocation(lieux[index].id),
                       onDelete: () => _deleteLocation(lieux[index].id),
                       onView: () => _viewLocationDetails(lieux[index].id),
@@ -127,15 +131,25 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
   }
 
   Stream<QuerySnapshot> _getLocationsStream() {
-    if (_searchQuery.isEmpty) {
-      return _firestore.collection('lieux').snapshots();
-    } else {
-      return _firestore
-          .collection('lieux')
-          .where('searchKeywords', arrayContains: _searchQuery)
-          .snapshots();
-    }
+  final userId = FirebaseAuth.instance.currentUser?.uid;
+
+  if (userId == null) {
+    return const Stream.empty(); 
   }
+
+  final baseQuery = _firestore
+      .collection('lieux')
+      .where('partenaireId', isEqualTo: userId); 
+
+  if (_searchQuery.isEmpty) {
+    return baseQuery.snapshots();
+  } else {
+    return baseQuery
+        .where('searchKeywords', arrayContains: _searchQuery)
+        .snapshots();
+  }
+}
+
 
 Widget _buildLocationCard({
   required String name,
@@ -146,9 +160,10 @@ Widget _buildLocationCard({
   required String imageUrl,
   required VoidCallback onEdit,
   required VoidCallback onDelete,
-  required VoidCallback onView,
+  required VoidCallback onView, 
+  required disponibiliteMenu, 
+  required String id,
 }) {
-  final isPartner = etatPartenaire == 'partenaire'; 
   
   return Card(
     color: Colors.grey[900],
@@ -182,44 +197,7 @@ Widget _buildLocationCard({
                   ),
                 ),
               ),
-              if (isPartner)
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.star, color: Colors.amber, size: 16),
-                      SizedBox(width: 4),
-                      Text(
-                        'Partenaire',
-                        style: TextStyle(color: Colors.amber, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-            
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.person_off, color: Colors.grey, size: 16),
-                      SizedBox(width: 4),
-                      Text(
-                        'Sans partenaire',
-                        style: TextStyle(color: Colors.grey, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
+             
             ],
           ),
             
@@ -283,6 +261,35 @@ Widget _buildLocationCard({
                         padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
                     ),
+        IconButton(
+  icon: Icon(
+    disponibiliteMenu == 'disponible'
+        ? Icons.restaurant_menu  
+        : Icons.add_circle_outline, 
+    color: disponibiliteMenu == 'disponible' ? Colors.green : Colors.orange,
+  ),
+  tooltip: disponibiliteMenu == 'disponible'
+      ? 'Voir le menu'
+      : 'Créer un menu',
+  onPressed: () {
+    if (disponibiliteMenu == 'disponible') {
+     /* Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ViewMenuPage(lieuId: name), 
+        ),
+      );*/
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MenuEditorScreen(id), 
+        ),
+      );
+    }
+  },
+),
+
         ]),
               ],
             ),

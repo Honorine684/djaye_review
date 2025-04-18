@@ -7,7 +7,16 @@ import 'package:djaye_shared_services/djaye_shared_services.dart';
 class CreateTicketScreen extends StatefulWidget {
   final String eventId;
 
-  const CreateTicketScreen({super.key, required this.eventId});
+    final String? ticketId;
+  final Map<String, dynamic>? initialData;
+
+  const CreateTicketScreen({
+    super.key,
+    required this.eventId,
+    this.ticketId,
+    this.initialData,
+  });
+  
 
   @override
   _CreateTicketScreenState createState() => _CreateTicketScreenState();
@@ -25,9 +34,28 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
   int _quantity = 100;
   DateTime _salesStart = DateTime.now();
   DateTime _salesEnd = DateTime.now().add(Duration(days: 30));
-  final List<String> _perks = [];
-  int? _minOrder;
-  int? _maxOrder;
+  List<String> _perks = [];
+    @override
+  void initState() {
+    super.initState();
+    if (widget.initialData != null) {
+      _loadInitialData();
+    }
+  }
+
+  void _loadInitialData() {
+    final data = widget.initialData!;
+    setState(() {
+      _name = data['nom'] ?? '';
+      _type = data['type'] ?? 'standard';
+      _price = data['price']?.toDouble() ?? 0;
+      _description = data['description'] ?? '';
+      _quantity = data['quantity'] ?? 100;
+      _salesStart = (data['dateDebutVente'] as Timestamp).toDate();
+      _salesEnd = (data['dateFinVente'] as Timestamp).toDate();
+      _perks = List<String>.from(data['avantages'] ?? []);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +136,7 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
             TextFormField(
               decoration: InputDecoration(
                 labelText: 'Prix',
-                prefixText: '€',
+                prefixText: 'fcfa',
                 border: OutlineInputBorder(),
               ),
               keyboardType: TextInputType.numberWithOptions(decimal: true),
@@ -129,9 +157,11 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
               validator: (value) => value?.isEmpty ?? true ? 'Champ requis' : null,
               onSaved: (value) => _description = value ?? '',
             ),
+            
           ],
         ),
       ),
+      
     );
   }
 
@@ -277,43 +307,61 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
   }
 
 
-  Future<void> _saveTicket() async {
-    if (_formKey.currentState?.validate() ?? false) {
-      _formKey.currentState?.save();
+Future<void> _saveTicket() async {
+  if (_formKey.currentState?.validate() ?? false) {
+    _formKey.currentState?.save();
 
-      final ticket = Ticket(
-        eventId: widget.eventId,
-        name: _name,
-        type: _type,
-        price: _price,
-        description: _description,
-        quantity: _quantity,
-        salesStart: _salesStart,
-        salesEnd: _salesEnd,
-        perks: _perks,
-        minOrder: _minOrder,
-        maxOrder: _maxOrder,
+    final ticket = Ticket(
+      eventId: widget.eventId,
+      nom: _name,
+      type: _type,
+      prix: _price,
+      description: _description,
+      quantite: _quantity,
+      dateDebutVente: _salesStart,
+      dateFinVente: _salesEnd,
+      avantages: _perks,
+    );
+
+    try {
+      final batch = _firestore.batch();
+
+      final ticketRef = widget.ticketId != null
+          ? _firestore.collection('tickets').doc(widget.ticketId)
+          : _firestore.collection('tickets').doc();
+
+      widget.ticketId != null
+          ? batch.update(ticketRef, ticket.toMap())
+          : batch.set(ticketRef, ticket.toMap());
+
+      final eventRef = _firestore.collection('evenements').doc(widget.eventId);
+      batch.update(eventRef, {
+        'disponibiliteTicket': 'disponible',
+        'lastUpdate': FieldValue.serverTimestamp(),
+      });
+
+      await batch.commit();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(widget.ticketId != null 
+              ? '🎫 Ticket mis à jour avec succès' 
+              : '🎫 Ticket créé avec succès'),
+          backgroundColor: Colors.green,
+        ),
       );
 
-      try {
-        await _firestore
-            .collection('evenemants')
-            .doc(widget.eventId)
-            .collection('tickets')
-            .add(ticket.toMap());
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ticket créé avec succès')),
-        );
-
-        Navigator.pop(context);
-      } catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur: ${e.toString()}')),
-        );
-      }
+      Navigator.pop(context);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('❌ Erreur: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
+}
 
 void _showPreview() {
   if (_formKey.currentState?.validate() ?? false) {

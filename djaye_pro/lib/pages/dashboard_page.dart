@@ -4,8 +4,10 @@ import 'package:djaye_pro/add_lieu/add_lieu.dart';
 import 'package:djaye_pro/components/notification_badge.dart';
 import 'package:djaye_pro/pages/commandes_historique_page.dart';
 import 'package:djaye_pro/pages/ma_fiche_page.dart';
-import 'package:djaye_pro/pages/notification_page.dart';
+import 'package:djaye_pro/notifications/notification_page.dart';
 import 'package:djaye_pro/pages/statistiques_page.dart';
+import 'package:djaye_pro/promotions/build_promotion.dart';
+import 'package:djaye_pro/promotions/see_promotion.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -104,6 +106,35 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
       print("Erreur lors de la récupération de l'user: $e");
     }
   }
+  Future<Map<String, List<Map<String, dynamic>>>> _chargerLieuxEtEvenements() async {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) return {'lieux': [], 'events': []};
+
+  final lieuxSnapshots = await FirebaseFirestore.instance
+      .collection('lieux')
+      .where('partenaireId', isEqualTo: user.uid)
+      .get();
+
+  final eventsSnapshots = await FirebaseFirestore.instance
+      .collection('evenements')
+      .where('partenaireId', isEqualTo: user.uid)
+      .get();
+
+  final lieux = lieuxSnapshots.docs.map((doc) => {
+    'id': doc.id,
+    'nom': doc['nom'] ?? 'Lieu sans nom',
+  }).toList();
+
+  final events = eventsSnapshots.docs.map((doc) => {
+    'id': doc.id,
+    'nom': doc['nom'] ?? 'Événement sans nom',
+  }).toList();
+
+  return {
+    'lieux': lieux,
+    'events': events,
+  };
+}
   @override
   void initState() {
     super.initState();
@@ -119,110 +150,7 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
   }
 
 
-  void _showAddPromoDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Ajouter une promotion'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const TextField(
-                decoration: InputDecoration(
-                  labelText: 'Titre de la promotion',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const TextField(
-                decoration: InputDecoration(
-                  labelText: 'Description',
-                  border: OutlineInputBorder(),
-                  alignLabelWithHint: true,
-                ),
-                maxLines: 2,
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  const Expanded(
-                    child: TextField(
-                      decoration: InputDecoration(
-                        labelText: 'Réduction (%)',
-                        border: OutlineInputBorder(),
-                      ),
-                      keyboardType: TextInputType.number,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      decoration: const InputDecoration(
-                        labelText: 'Type',
-                        border: OutlineInputBorder(),
-                      ),
-                      value: 'Pourcentage',
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'Pourcentage',
-                          child: Text('Pourcentage'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Montant fixe',
-                          child: Text('Montant fixe'),
-                        ),
-                      ],
-                      onChanged: (value) {},
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      decoration: const InputDecoration(
-                        labelText: 'Date de début',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.calendar_today),
-                      ),
-                      readOnly: true,
-                      initialValue: DateFormat('dd/MM/yyyy').format(DateTime.now()),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: TextFormField(
-                      decoration: const InputDecoration(
-                        labelText: 'Date de fin',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.calendar_today),
-                      ),
-                      readOnly: true,
-                      initialValue: DateFormat('dd/MM/yyyy').format(
-                        DateTime.now().add(const Duration(days: 7)),
-                    ),
-                  ),
-               ) ],
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Créer'),
-          ),
-        ],
-      ),
-    );
-  }
+
 
 
   @override
@@ -360,14 +288,84 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
               },
             ),
             SpeedDialChild(
-              child: const Icon(Icons.local_offer),
-              backgroundColor: Colors.purple,
-              foregroundColor: Colors.white,
-              label: 'Nouvelle promotion',
-              labelStyle: const TextStyle(fontSize: 16.0),
-              onTap: _showAddPromoDialog,
-            ),
-          ],
+  child: const Icon(Icons.local_offer),
+  backgroundColor: Colors.purple,
+  foregroundColor: Colors.white,
+  label: 'Nouvelle promotion',
+  labelStyle: const TextStyle(fontSize: 16.0),
+  onTap: () async {
+    final selection = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Choisir une cible'),
+        content: FutureBuilder<Map<String, List<Map<String, dynamic>>>>(
+          future: _chargerLieuxEtEvenements(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            
+            if (!snapshot.hasData || 
+                (snapshot.data!['lieux']!.isEmpty && snapshot.data!['events']!.isEmpty)) {
+              return const Text('Aucun lieu ou événement disponible');
+            }
+
+            return SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (snapshot.data!['lieux']!.isNotEmpty) ...[
+                    const Text('Lieux', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    ...snapshot.data!['lieux']!.map((lieu) => 
+                      ListTile(
+                        title: Text(lieu['nom']),
+                        onTap: () => Navigator.of(context).pop({
+                          'id': lieu['id'],
+                          'type': 'lieu'
+                        }),
+                      )
+                    ),
+                  ],
+                  if (snapshot.data!['events']!.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    const Text('Événements', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    ...snapshot.data!['events']!.map((event) => 
+                      ListTile(
+                        title: Text(event['nom']),
+                        onTap: () => Navigator.of(context).pop({
+                          'id': event['id'],
+                          'type': 'event'
+                        }),
+                      )
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Annuler'),
+          ),
+        ],
+      ),
+    );
+        if (selection != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => PromotionManager(
+            idItem: selection['id'],
+            typeItem: selection['type'],
+          ),
+        ),
+      );
+    }
+  })],
         ),
       ),
     );
@@ -863,79 +861,39 @@ Widget _buildAvatar() {
     );
   }
 
-  Widget _buildPromotionSection(bool isSmallScreen) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Promotion active',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+ Widget _buildPromotionSection(bool isSmallScreen) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text(
+        'Promotions',
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
         ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.purple[50],
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.purple[100]!),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.local_offer, color: Colors.purple),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Réduction de 20%',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    'Jusqu\'au ${DateFormat('dd/MM').format(DateTime.now().add(const Duration(days: 3)))}',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Profitez de cette réduction exceptionnelle sur tous nos produits ce week-end!',
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {},
-                      child: const Text('Modifier'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.purple,
-                      ),
-                      child: const Text('Partager'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+      ),
+      const SizedBox(height: 12),
+      
+      PromotionDisplay(
+        isDashboard: true,
+        showTitle: false,  
+        height: 220,      
+        maxItems: 3,      
+        onCreatePromotion: () {
+         // Navigator.push(context, MaterialPageRoute(builder: (context) => PromotionManager()));
+        },
+        onEditPromotion: (promoId) {
+          // Navigation vers la page d'édition avec l'ID de la promotion
+          // Navigator.push(context, MaterialPageRoute(builder: (context) => EditPromotionPage(promoId: promoId)));
+        },
+        onSharePromotion: (promoId) {
+          // Logique pour partager la promotion (via un lien, code QR, etc.)
+          // showShareSheet(context, promoId);
+        },
+      ),
+    ],
+  );
+}
 
   Widget _buildEventsSection(bool isSmallScreen) {
     return Column(

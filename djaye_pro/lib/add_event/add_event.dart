@@ -3,6 +3,7 @@ import 'package:djaye_pro/components/date_time_picker.dart';
 import 'package:djaye_pro/components/location_picker.dart';
 
 import 'package:djaye_pro/components/photo_upload.dart';
+import 'package:djaye_pro/notifications/push_notification_methode.dart';
 import 'package:djaye_pro/pages/dashboard_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -178,7 +179,13 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
         formData['images'],
         formData['imageCouverture'],
       );
-    await PushNotificationMethode().envoyerNotificationCreationLieu(eventRef.id, formData['nom'], FirebaseAuth.instance.currentUser!.uid);
+    await PushNotificationMethode().envoyerNotificationCreationEvent(eventRef.id, formData['nom'], FirebaseAuth.instance.currentUser!.uid);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Notification envoyé a l\'équipe.Il donnera son approbation bientôt'),
+        backgroundColor: Colors.green,
+      )
+    );
 
       _handleSuccess(eventRef.id);
     } catch (e) {

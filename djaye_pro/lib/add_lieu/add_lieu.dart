@@ -3,6 +3,7 @@ import 'package:djaye_pro/add_lieu/location_management_screen.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/components/pick_availableHours.dart';
 import 'package:djaye_pro/components/pick_maps.dart';
+import 'package:djaye_pro/notifications/push_notification_methode.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -196,6 +197,12 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
         formData['horaires'],
       );
     await PushNotificationMethode().envoyerNotificationCreationLieu(lieuRef.id, formData['nom'], FirebaseAuth.instance.currentUser!.uid);
+        ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Notification envoyé a l\'équipe.Il vous donneront leur approbation bientôt'),
+        backgroundColor: Colors.green,
+      )
+    );
       _handleSuccess(lieuRef.id);
     } catch (e) {
       _handleError(e);

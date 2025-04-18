@@ -1,5 +1,5 @@
 import 'package:djaye_pro/add_event/event_management_screen.dart';
-import 'package:djaye_pro/components/menu_form.dart';
+import 'package:djaye_pro/add_lieu/location_management_screen.dart';
 import 'package:flutter/material.dart';
 
 class MaFichePage extends StatelessWidget {
@@ -72,7 +72,7 @@ class MaFichePage extends StatelessWidget {
                   title: 'Mes Lieux',
                   color: Colors.blue,
                   onTap: (){
-                    Navigator.push(context, MaterialPageRoute(builder: (context)=> const MenuEditorScreen() ));
+                    Navigator.push(context, MaterialPageRoute(builder: (context)=> const LocationManagementScreen() ));
                   }
                 ),
                 _buildQuickAccessCard(

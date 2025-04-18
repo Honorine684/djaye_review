@@ -1,9 +1,13 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
+
 
 class MenuEditorScreen extends StatefulWidget {
-  const MenuEditorScreen({super.key});
+  final String lieuId;
+  const MenuEditorScreen(this.lieuId, {super.key});
 
   @override
   _MenuEditorScreenState createState() => _MenuEditorScreenState();
@@ -18,6 +22,10 @@ class _MenuEditorScreenState extends State<MenuEditorScreen> {
   final TextEditingController _menuNameController = TextEditingController();
   final TextEditingController _menuDescriptionController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
+  final CloudinaryService _cloudinaryService = CloudinaryService();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  
+  bool _isSaving = false;
 
   @override
   Widget build(BuildContext context) {
@@ -27,10 +35,15 @@ class _MenuEditorScreenState extends State<MenuEditorScreen> {
         centerTitle: true,
         elevation: 0,
         actions: [
-          IconButton(
-            icon: Icon(Icons.save),
-            onPressed: _saveMenu,
-          ),
+          _isSaving
+            ? Padding(
+                padding: EdgeInsets.all(8.0),
+                child: Center(child: CircularProgressIndicator(color: Colors.white)),
+              )
+            : IconButton(
+                icon: Icon(Icons.save),
+                onPressed: _saveMenu,
+              ),
         ],
       ),
       body: Container(
@@ -277,11 +290,13 @@ class _MenuEditorScreenState extends State<MenuEditorScreen> {
       ));
     });
   }
- void _removeImage(int index) {
+  
+  void _removeImage(int index) {
     setState(() {
       menuItems[index].image = null;
     });
   }
+  
   void _addNewCategory() async {
     final newCategory = await showDialog<String>(
       context: context,
@@ -346,7 +361,6 @@ class _MenuEditorScreenState extends State<MenuEditorScreen> {
             ),
             TextButton(
               onPressed: () {
-                // Supprimer la catégorie
                 Navigator.pop(context, '');
                 _deleteCategory(oldCategory);
               },
@@ -379,17 +393,122 @@ class _MenuEditorScreenState extends State<MenuEditorScreen> {
       menuItems.removeAt(index);
     });
   }
+  
+  Future<bool> _updateLieuMenuStatus() async {
+    try {
+      await _firestore.collection('lieux').doc(widget.lieuId).update({
+        'disponibiliteMenu': 'disponible'
+      });
+      return true;
+    } catch (e) {
+      print('Exception lors de la mise à jour du statut du menu: $e');
+      return false;
+    }
+  }
+  
+  Future<bool> _saveMenuToFirestore(Map<String, dynamic> menuData) async {
+    try {
+      await _firestore.collection('menus').add({
+        ...menuData,
+        'lieuId': widget.lieuId,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return true;
+    } catch (e) {
+      print('Exception lors de l\'enregistrement du menu: $e');
+      return false;
+    }
+  }
 
-  void _saveMenu() {
-    final menuData = {
-      'name': _menuNameController.text,
-      'description': _menuDescriptionController.text,
-      'items': menuItems.map((item) => item.toMap()).toList(),
-    };
-    print(menuData); 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Menu enregistré avec succès')),
-    );
+  Future<void> _saveMenu() async {
+    if (_menuNameController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Veuillez définir un nom pour le menu')),
+      );
+      return;
+    }
+    
+    final validMenuItems = menuItems.where((item) => item.name.isNotEmpty).toList();
+    
+    if (validMenuItems.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Veuillez ajouter au moins un plat avec un nom au menu')),
+      );
+      return;
+    }
+    
+    setState(() {
+      _isSaving = true;
+    });
+    
+    try {
+      List<File> imagesToUpload = [];
+      Map<int, int> imageIndexMap = {}; 
+      
+      for (int i = 0; i < validMenuItems.length; i++) {
+        if (validMenuItems[i].image != null) {
+          imageIndexMap[imagesToUpload.length] = i;
+          imagesToUpload.add(validMenuItems[i].image!);
+        }
+      }
+      
+      List<String> uploadedImageUrls = [];
+      if (imagesToUpload.isNotEmpty) {
+        try {
+          uploadedImageUrls = await _cloudinaryService.uploadImages(imagesToUpload);
+          
+          for (int i = 0; i < uploadedImageUrls.length; i++) {
+            int menuItemIndex = imageIndexMap[i]!;
+            validMenuItems[menuItemIndex].imageUrl = uploadedImageUrls[i];
+          }
+        } catch (e) {
+          print('Erreur lors de l\'upload des images: $e');
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Erreur lors de l\'upload des images. Vérifiez votre connexion internet.')),
+          );
+          setState(() {
+            _isSaving = false;
+          });
+          return;
+        }
+      }
+      
+      final menuData = {
+        'name': _menuNameController.text,
+        'description': _menuDescriptionController.text,
+        'items': validMenuItems.map((item) => item.toMap()).toList(),
+      };
+      
+      final menuSuccess = await _saveMenuToFirestore(menuData);
+      
+      if (menuSuccess) {
+        final statusSuccess = await _updateLieuMenuStatus();
+        
+        if (statusSuccess) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Menu enregistré avec succès')),
+          );
+          Navigator.pop(context, true); 
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Menu créé mais impossible de mettre à jour le statut du lieu')),
+          );
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur lors de la sauvegarde du menu')),
+        );
+      }
+    } catch (e) {
+      print('Exception lors de la sauvegarde du menu: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Une erreur est survenue: $e')),
+      );
+    } finally {
+      setState(() {
+        _isSaving = false;
+      });
+    }
   }
 }
 
@@ -399,6 +518,7 @@ class MenuItem {
   String category;
   String? description;
   File? image;
+  String? imageUrl; 
 
   MenuItem({
     required this.name,
@@ -406,6 +526,7 @@ class MenuItem {
     required this.category,
     this.description,
     this.image,
+    this.imageUrl,
   });
 
   Map<String, dynamic> toMap() {
@@ -414,7 +535,7 @@ class MenuItem {
       'price': price,
       'category': category,
       'description': description,
-      'image': image?.path,
+      'imageUrl': imageUrl, // Stocker l'URL Cloudinary, pas le chemin local
     };
   }
 }
