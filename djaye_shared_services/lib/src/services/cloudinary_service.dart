@@ -1,47 +1,61 @@
 import 'dart:io';
+
 import 'package:cloudinary_public/cloudinary_public.dart';
-import 'package:flutter/foundation.dart';
 
 class CloudinaryService {
-  final cloudinary = CloudinaryPublic('ds6emyygd', 'djaye_app');
+  final CloudinaryPublic cloudinary;
+  final _http = HttpClient();
 
-  Future<List<String>> uploadImages(List<File> images) async {
-    if (images.isEmpty) {
-      debugPrint('Aucune image à uploader');
-      return [];
-    }
-    
-    List<String> imageUrls = [];
-    
+  CloudinaryService() : cloudinary = CloudinaryPublic('ds6emyygd', 'djaye_app', 
+    /*options: CloudinaryOptions(
+      timeout: Duration(seconds: 15),
+      debug: true,
+    ),*/
+  );
+
+  Future<bool> _checkInternet() async {
     try {
-      for (var image in images) {
-        if (!await image.exists()) {
-          debugPrint('Le fichier n\'existe pas: ${image.path}');
-          continue;
-        }
-        
+      final request = await _http.getUrl(Uri.parse('https://cloudinary.com'));
+      final response = await request.close();
+      return response.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<List<String>> uploadImages(List<File> images, {int maxRetries = 2}) async {
+    if (!await _checkInternet()) {
+      throw Exception('Aucune connexion internet');
+    }
+
+    final successes = <String>[];
+    for (final image in images) {
+      try {
+        final url = await _uploadWithRetry(image, maxRetries: maxRetries);
+        successes.add(url);
+      } catch (e, stack) {
+        print('Échec final pour ${image.path}: $e\n$stack');
+      }
+    }
+    return successes;
+  }
+
+  Future<String> _uploadWithRetry(File file, {int maxRetries = 2}) async {
+    for (var i = 0; i < maxRetries; i++) {
+      try {
         final response = await cloudinary.uploadFile(
           CloudinaryFile.fromFile(
-            image.path, 
+            file.path,
+            folder: 'djaye',
             resourceType: CloudinaryResourceType.Image,
-            folder: 'djaye'
           ),
         );
-        
-        if (response.secureUrl.isNotEmpty) {
-          imageUrls.add(response.secureUrl);
-        }
+        return response.secureUrl;
+      } catch (e) {
+        if (i == maxRetries - 1) rethrow;
+        await Future.delayed(Duration(seconds: 1 + i));
       }
-      
-      debugPrint('${imageUrls.length}/${images.length} images uploadées avec succès');
-      return imageUrls;
-    } catch (e) {
-      debugPrint('Erreur lors de l\'upload vers Cloudinary: $e');
-      if (imageUrls.isNotEmpty) {
-        debugPrint('Retour des ${imageUrls.length} images uploadées avec succès');
-        return imageUrls;
-      }
-      throw Exception('Échec de l\'upload des images: $e');
     }
+    throw Exception('Impossible de uploader après $maxRetries tentatives');
   }
 }

@@ -8,7 +8,6 @@ export 'src/models/category_model.dart';
 export 'src/models/event_model.dart';
 export 'src/models/ticket_model.dart';
 
-export 'src/models/notification_model.dart';
 
 
 // export 'src/models/chat_room.dart';
@@ -20,8 +19,9 @@ export 'src/services/category_service.dart';
 export 'src/services/event_service.dart';
 export 'src/services/cloudinary_service.dart';
 export 'src/services/place_service.dart';
-export 'src/services/push_notifications.dart';
-export 'src/services/push_notification_methode.dart';
+export 'src/services/promotion_service.dart';
+
+
 
 
 

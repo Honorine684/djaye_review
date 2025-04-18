@@ -33,12 +33,13 @@ class PlaceService {
     {
     String etat = "partenaire", 
     bool visibilite = false,
+    disponibiliteMenu = false,
    
   }) async{ 
    try{
      DocumentReference lieuRef = await lieu.add({
       'partenaireId':partenaireId,
-      'partenaireNom':partenaireId,
+      'partenaireNom':partenaireNom,
       'nom': nom,
       'description': description,
       'categorieId':categorieId,
@@ -56,6 +57,7 @@ class PlaceService {
       'photoCouverture':photoCouverture,
       'heureOuverture':heureOuverture,
       'visibilite':visibilite,
+      'disponibiliteMenu':disponibiliteMenu,
       'createdAt': FieldValue.serverTimestamp(), 
       
     });

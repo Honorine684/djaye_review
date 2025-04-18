@@ -35,8 +35,9 @@ class EventService {
     List<String> images,
     String photoCouverture,
     {
-      String etat = "pertenaire",
+      String etat = "partenaire",
       bool visibilite = false,
+      String disponibiliteTicket = "non disponible"
     }
   ) async {
     try {
@@ -61,6 +62,7 @@ class EventService {
         'photoCouverture': photoCouverture,
         'etat': etat,
         'visibilite':visibilite,
+        'disponibiliteTicket':disponibiliteTicket,
         'createdAt': FieldValue.serverTimestamp(),
       });
       return eventRef;
