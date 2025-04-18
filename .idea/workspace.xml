@@ -5,14 +5,17 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="a8b826f6-a46b-48b7-8b27-c1df72c5ee0d" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/djaye_pro/lib/Pages/dashboard_screen.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/djaye_pro/linux/flutter/generated_plugin_registrant.cc" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/linux/flutter/generated_plugin_registrant.cc" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/djaye_pro/linux/flutter/generated_plugin_registrant.h" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/linux/flutter/generated_plugin_registrant.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/djaye_pro/linux/flutter/generated_plugins.cmake" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/linux/flutter/generated_plugins.cmake" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/djaye_pro/macos/Flutter/GeneratedPluginRegistrant.swift" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/macos/Flutter/GeneratedPluginRegistrant.swift" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/djaye_pro/windows/flutter/generated_plugin_registrant.cc" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/windows/flutter/generated_plugin_registrant.cc" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/djaye_pro/windows/flutter/generated_plugin_registrant.h" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/windows/flutter/generated_plugin_registrant.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/djaye_pro/windows/flutter/generated_plugins.cmake" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/windows/flutter/generated_plugins.cmake" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/djaye_pro/android/app/.cxx/Debug/1846124o/arm64-v8a/configure_fingerprint.bin" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/android/app/.cxx/Debug/1846124o/arm64-v8a/configure_fingerprint.bin" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/djaye_pro/android/app/.cxx/Debug/1846124o/armeabi-v7a/configure_fingerprint.bin" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/android/app/.cxx/Debug/1846124o/armeabi-v7a/configure_fingerprint.bin" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/djaye_pro/android/app/.cxx/Debug/1846124o/x86/configure_fingerprint.bin" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/android/app/.cxx/Debug/1846124o/x86/configure_fingerprint.bin" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/djaye_pro/android/app/.cxx/Debug/1846124o/x86_64/configure_fingerprint.bin" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/android/app/.cxx/Debug/1846124o/x86_64/configure_fingerprint.bin" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/djaye_pro/android/gradle/wrapper/gradle-wrapper.properties" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/android/gradle/wrapper/gradle-wrapper.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/djaye_pro/lib/components/onboarding.dart" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/lib/components/onboarding.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/djaye_pro/lib/pages/add_event/event_management_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/lib/pages/add_event/event_management_screen.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/djaye_pro/lib/pages/add_lieu/location_management_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/lib/pages/add_lieu/location_management_screen.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/djaye_pro/lib/pages/dashboard/dashboard_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/lib/pages/dashboard/dashboard_screen.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/djaye_pro/pubspec.lock" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/pubspec.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/djaye_pro/pubspec.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/djaye_pro/pubspec.yaml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -33,20 +36,21 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
-    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
-    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;admin__dashboard&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/Anselme DOVONON/StudioProjects/BossFinal&quot;,
-    &quot;show.migrate.to.gradle.popup&quot;: &quot;false&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.cidr.known.project.marker": "true",
+    "RunOnceActivity.readMode.enableVisualFormatting": "true",
+    "cf.first.check.clang-format": "false",
+    "cidr.known.project.marker": "true",
+    "dart.analysis.tool.window.visible": "false",
+    "git-widget-placeholder": "admin__dashboard",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "C:/Users/Anselme DOVONON/StudioProjects/BossFinal",
+    "settings.editor.selected.configurable": "AndroidSdkUpdater",
+    "show.migrate.to.gradle.popup": "false"
   }
-}</component>
+}]]></component>
   <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">

@@ -58,6 +58,7 @@ dependencies:
   smooth_page_indicator: ^1.2.1
   shared_preferences: ^2.5.3
   cloud_functions: ^5.4.0
+  fl_chart: ^0.71.0
 
 dev_dependencies:
   flutter_test:
