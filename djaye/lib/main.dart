@@ -1,5 +1,8 @@
 import 'package:djaye/firebase_options.dart';
+import 'package:djaye/pages/community/community_screen.dart';
+import 'package:djaye/pages/map/mabox_page.dart';
 import 'package:djaye/pages/mood/mood_selection_screen.dart';
+import 'package:djaye/pages/parcours/parcours_screen.dart';
 import 'package:djaye/providers/theme_provider.dart';
 import 'package:djaye/test/items/user_home_page.dart';
 import 'package:djaye/widgets/nav/nav.dart';
@@ -7,13 +10,18 @@ import 'package:djaye/utils/mood_emojis.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:icons_plus/icons_plus.dart';
+import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart'; // Ajouté pour charger le token Mapbox
 
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
+  
+  // Chargement du fichier .env pour Mapbox
+  // await dotenv.load(fileName: '.env');
+  await setup();
   
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
@@ -23,6 +31,12 @@ Future<void> main() async {
     ],
     child: MyApp(),
   ));
+}
+
+Future<void> setup() async{
+  //initialisation du env
+  await dotenv.load(fileName: ".env");
+  MapboxOptions.setAccessToken(dotenv.env["MAPBOX_ACCESS_TOKEN"]!,);
 }
 
 class MyApp extends StatelessWidget {
@@ -40,7 +54,6 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-
 
 class MoodCheckWrapper extends StatefulWidget {
   const MoodCheckWrapper({Key? key}) : super(key: key);
@@ -60,7 +73,6 @@ class _MoodCheckWrapperState extends State<MoodCheckWrapper> {
   }
 
   Future<void> _checkMoodStatus() async {
-    
     final shouldUpdate = await MoodService.shouldUpdateMood();
     
     setState(() {
@@ -72,7 +84,6 @@ class _MoodCheckWrapperState extends State<MoodCheckWrapper> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      
       return Scaffold(
         body: Center(
           child: CircularProgressIndicator(
@@ -81,10 +92,8 @@ class _MoodCheckWrapperState extends State<MoodCheckWrapper> {
         ),
       );
     } else if (_shouldShowMoodScreen) {
-      
       return MoodSelectionScreen();
     } else {
-      
       return MainApp();
     }
   }
@@ -100,15 +109,10 @@ class MainApp extends StatefulWidget {
 class _MainAppState extends State<MainApp> {
   int _selectedIndex = 0;
   String? _currentMood;
+  late Parcours _testParcours; // Variable pour stocker le parcours de test
 
-  final List<Widget> _screens = [
-    UserHomePage(),
-    UserHomePage(),
-    UserHomePage(),
-    UserHomePage(),
-  ];
+  late List<Widget> _screens;
 
-  
   final List<IconData> _activeNavIcons = [
     FontAwesome.compass_solid,
     Iconsax.search_normal_1_bold,
@@ -127,6 +131,14 @@ class _MainAppState extends State<MainApp> {
   void initState() {
     super.initState();
     _loadCurrentMood();
+    _testParcours = createTestParcours(); // Initialiser le parcours de test
+    
+    _screens = [
+      UserHomePage(),
+      ParcoursScreen(parcours: _testParcours), // Utiliser le parcours initialisé
+      CommunityScreen(),
+      MapBoxScreen(),
+    ];
   }
 
   Future<void> _loadCurrentMood() async {
@@ -181,8 +193,6 @@ class _MainAppState extends State<MainApp> {
     );
   }
 
-  
-
   Widget _buildFloatingActionButton(BuildContext context) {
     return Container(
       width: 65,
@@ -210,7 +220,6 @@ class _MainAppState extends State<MainApp> {
         elevation: 0,
         highlightElevation: 0,
         onPressed: () {
-          
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(_currentMood != null 
@@ -249,4 +258,75 @@ class _MainAppState extends State<MainApp> {
       },
     );
   }
+}
+
+// Fonction pour créer un parcours de test
+Parcours createTestParcours() {
+  return Parcours(
+    id: 'parcours-test',
+    titre: 'Journée détente à Cotonou',
+    description: 'Un parcours relaxant pour profiter des meilleurs lieux de Cotonou',
+    budgetTotal: 5000.0,
+    createdAt: DateTime.now().toString(),
+    moodTag: 'joyeux',
+    moodColor: Color(0xFFFFD700),
+    etapes: [
+      ParcoursEtape(
+        id: 'etape-1',
+        titre: 'Brunch au Café Délice',
+        description: 'Profitez d\'un brunch délicieux dans ce café branché du centre-ville avec une ambiance calme et des plats savoureux préparés avec des produits locaux.',
+        lieu: 'Café Délice',
+        adresse: '123 Rue du Commerce, Cotonou',
+        latitude: 6.3676953,
+        longitude: 2.4252507,
+        prix: 2500,
+        heure: '10h30',
+        imageUrl: 'https://example.com/image1.jpg',
+        tags: ['Café', 'Brunch'],
+        icon: Icons.coffee,
+      ),
+      ParcoursEtape(
+        id: 'etape-2',
+        titre: 'Balade à la plage de Fidjrossè',
+        description: 'Détendez-vous au bord de l\'océan avec une magnifique vue sur l\'Atlantique. La plage est propre et offre un cadre parfait pour se relaxer.',
+        lieu: 'Plage de Fidjrossè',
+        adresse: 'Boulevard de la Marina, Cotonou',
+        latitude: 6.3556953,
+        longitude: 2.4052507,
+        prix: 0,
+        heure: '13h00',
+        imageUrl: 'https://example.com/image2.jpg',
+        tags: ['Plage', 'Gratuit'],
+        icon: Icons.beach_access,
+      ),
+      ParcoursEtape(
+        id: 'etape-3',
+        titre: 'Visite de la Fondation Zinsou',
+        description: 'Découvrez l\'art contemporain africain dans ce lieu culturel incontournable de Cotonou. Expositions temporaires et permanentes d\'artistes locaux et internationaux.',
+        lieu: 'Fondation Zinsou',
+        adresse: '1253 Avenue Général de Gaulle, Cotonou',
+        latitude: 6.3696953,
+        longitude: 2.4352507,
+        prix: 1000,
+        heure: '15h30',
+        imageUrl: 'https://example.com/image3.jpg',
+        tags: ['Art', 'Culture'],
+        icon: Icons.museum,
+      ),
+      ParcoursEtape(
+        id: 'etape-4',
+        titre: 'Dîner au restaurant Le Patio',
+        description: 'Terminez la journée par un dîner dans ce restaurant avec une cuisine fusion afro-européenne. Cadre élégant et service attentionné.',
+        lieu: 'Restaurant Le Patio',
+        adresse: '75 Rue des Cheminots, Cotonou',
+        latitude: 6.3626953,
+        longitude: 2.4292507,
+        prix: 1500,
+        heure: '19h00',
+        imageUrl: 'https://example.com/image4.jpg',
+        tags: ['Restaurant', 'Dîner'],
+        icon: Icons.restaurant,
+      ),
+    ],
+  );
 }
