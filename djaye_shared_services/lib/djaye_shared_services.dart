@@ -12,6 +12,7 @@ export 'src/models/event_model.dart';
 // Export des services
 export 'src/services/auth_service.dart';
 export 'src/services/category_service.dart';
+export 'src/services/mood_service.dart';
 export 'src/services/event_service.dart';
 
 // Export des utilitaires
