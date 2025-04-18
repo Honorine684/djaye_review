@@ -8,10 +8,10 @@ class PromotionManager extends StatefulWidget {
   final String typeItem;
 
   const PromotionManager({
-    Key? key,
+    super.key,
     required this.idItem,
     required this.typeItem,
-  }) : super(key: key);
+  });
 
   @override
   _PromotionManagerState createState() => _PromotionManagerState();
@@ -24,7 +24,7 @@ class _PromotionManagerState extends State<PromotionManager> {
   final TextEditingController _controllerValeurRemise = TextEditingController();
   final TextEditingController _controllerCodePromo = TextEditingController();
 
-  String _typeRemise = 'percentage';
+  final String _typeRemise = 'percentage';
   DateTime _valideDu = DateTime.now();
   DateTime _valideJusquau = DateTime.now().add(const Duration(days: 7));
   String _typeCible = 'lieu';

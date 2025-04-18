@@ -16,7 +16,7 @@ class PromotionDisplay extends StatefulWidget {
   final Function(String promoId)? onSharePromotion;
 
   const PromotionDisplay({
-    Key? key,
+    super.key,
     this.itemId,
     this.itemType,
     this.isDashboard = false,
@@ -26,7 +26,7 @@ class PromotionDisplay extends StatefulWidget {
     this.onCreatePromotion,
     this.onEditPromotion,
     this.onSharePromotion,
-  }) : super(key: key);
+  });
 
   @override
   State<PromotionDisplay> createState() => _PromotionDisplayState();

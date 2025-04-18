@@ -7,9 +7,9 @@ class EditPromotionPage extends StatefulWidget {
   final String promoId;
   
   const EditPromotionPage({
-    Key? key,
+    super.key,
     required this.promoId,
-  }) : super(key: key);
+  });
 
   @override
   _EditPromotionPageState createState() => _EditPromotionPageState();
@@ -119,8 +119,8 @@ class _EditPromotionPageState extends State<EditPromotionPage> {
         'promo_code': _promoCodeController.text.trim().isEmpty 
             ? null 
             : _promoCodeController.text.trim(),
-        'discount_type': _discountType,
-        'discount_value': _discountValueController.text.trim(),
+        'remiseType': _discountType,
+        'valeurRemise': _discountValueController.text.trim(),
         'validJusquAu': Timestamp.fromDate(_validJusquAu),
         'updated_at': Timestamp.now(),
       };

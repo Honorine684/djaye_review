@@ -184,7 +184,9 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
               height: 40,
               width: 40,
               decoration: BoxDecoration(
-                color: isDark ? Colors.grey[900] : Colors.white,
+                  color: Theme.of(context).colorScheme.surface,
+
+
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
@@ -514,7 +516,8 @@ Widget _buildAvatar() {
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       border: Border.all(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
+
         width: 2,
       ),
       boxShadow: [
@@ -721,7 +724,8 @@ Widget _buildAvatar() {
             offset: const Offset(0, 2),
           ),
         ],
-        color: Colors.white,
+         color: Theme.of(context).colorScheme.surface,
+
       ),
       child: ListView.separated(
         physics: const NeverScrollableScrollPhysics(),
@@ -957,7 +961,8 @@ Widget _buildAvatar() {
       width: 200,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
+
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -976,7 +981,8 @@ Widget _buildAvatar() {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: Colors.red[50],
+       color: Theme.of(context).colorScheme.surface,
+
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Icon(
@@ -1035,7 +1041,9 @@ Widget _buildAvatar() {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
+
+
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -1066,7 +1074,8 @@ Widget _buildAvatar() {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: trendPositive ? Colors.green[50] : Colors.red[50],
+                   color: Theme.of(context).colorScheme.surface,
+
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
