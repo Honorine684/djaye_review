@@ -1,14 +1,15 @@
+import 'package:djaye_pro/promotions/edit_promotion.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 
-class PromotionDisplay extends StatelessWidget {
+class PromotionDisplay extends StatefulWidget {
   final String? itemId;
   final String? itemType;
   final bool isDashboard;
   final bool showTitle;
-  final double height;
+  final double cardHeight;
   final int maxItems;
   final VoidCallback? onCreatePromotion;
   final Function(String promoId)? onEditPromotion;
@@ -20,7 +21,7 @@ class PromotionDisplay extends StatelessWidget {
     this.itemType,
     this.isDashboard = false,
     this.showTitle = true,
-    this.height = 180,
+    this.cardHeight = 180,
     this.maxItems = 5,
     this.onCreatePromotion,
     this.onEditPromotion,
@@ -28,74 +29,143 @@ class PromotionDisplay extends StatelessWidget {
   }) : super(key: key);
 
   @override
+  State<PromotionDisplay> createState() => _PromotionDisplayState();
+}
+
+class _PromotionDisplayState extends State<PromotionDisplay> with SingleTickerProviderStateMixin {
+  final PageController _pageController = PageController(viewportFraction: 0.85);
+  int _currentPage = 0;
+  
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
-      return const Center(child: Text("Utilisateur non connecté"));
+      return const SizedBox(
+        height: 100,
+        child: Center(child: Text("Utilisateur non connecté")),
+      );
     }
+
     Query query = FirebaseFirestore.instance
         .collection('promotions')
         .where('created_by', isEqualTo: user.uid)
         .where('validJusquAu', isGreaterThan: Timestamp.fromDate(DateTime.now()));
 
-    if (!isDashboard && itemId != null) {
-      query = query.where('cible_id', isEqualTo: itemId);
+    if (!widget.isDashboard && widget.itemId != null) {
+      query = query.where('cible_id', isEqualTo: widget.itemId);
     }
 
     query = query.orderBy('validJusquAu', descending: false);
-    
-    query = query.limit(maxItems);
+    query = query.limit(widget.maxItems);
 
     return StreamBuilder<QuerySnapshot>(
       stream: query.snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return SizedBox(
+            height: widget.cardHeight,
+            child: const Center(child: CircularProgressIndicator()),
+          );
         }
 
         if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-          return isDashboard
-              ? _buildEmptyDashboardState(context)
+          return widget.isDashboard
+              ? _buildEmptyDashboardState()
               : const SizedBox.shrink();
         }
 
+        final promotions = snapshot.data!.docs;
+        
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (showTitle)
+            if (widget.showTitle)
               Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: Text(
-                  isDashboard ? 'Vos promotions actives' : 'Offres et promotions',
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Row(
+                  children: [
+                    Text(
+                      widget.isDashboard ? 'Vos promotions actives' : 'Offres et promotions',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${_currentPage + 1}/${promotions.length}',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              
             SizedBox(
-              height: height,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: snapshot.data!.docs.length,
-                itemBuilder: (context, index) {
-                  final promo = snapshot.data!.docs[index];
-                  final data = promo.data() as Map<String, dynamic>;
-                  
-                  return _buildPromotionCard(context, promo.id, data);
-                },
+              height: widget.cardHeight + 30, 
+              child: Column(
+                children: [
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _pageController,
+                      itemCount: promotions.length,
+                      onPageChanged: (int page) {
+                        setState(() {
+                          _currentPage = page;
+                        });
+                      },
+                      itemBuilder: (context, index) {
+                        final promo = promotions[index];
+                        final data = promo.data() as Map<String, dynamic>;
+                        
+                        return _buildPromotionCard(context, promo.id, data);
+                      },
+                    ),
+                  ),
+                if (promotions.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(
+                          promotions.length,
+                          (index) => AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            height: 8,
+                            width: _currentPage == index ? 24 : 8,
+                            decoration: BoxDecoration(
+                              color: _currentPage == index 
+                                  ? Theme.of(context).colorScheme.primary 
+                                  : Colors.grey.shade300,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
-            if (isDashboard) 
+            
+            // Boutons d'action pour le dashboard
+           /* if (widget.isDashboard)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: onCreatePromotion,
+                        onPressed: widget.onCreatePromotion,
                         icon: const Icon(Icons.add),
                         label: const Text('Nouvelle promotion'),
                         style: OutlinedButton.styleFrom(
@@ -104,10 +174,10 @@ class PromotionDisplay extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Expanded(
+                    /*Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () {
-                          // Voir toutes les promotions
+                          // Navigation vers toutes les promotions
                         },
                         icon: const Icon(Icons.visibility),
                         label: const Text('Voir tout'),
@@ -117,10 +187,10 @@ class PromotionDisplay extends StatelessWidget {
                           foregroundColor: Colors.white,
                         ),
                       ),
-                    ),
+                    ),*/
                   ],
                 ),
-              ),
+              ),*/
           ],
         );
       },
@@ -128,22 +198,24 @@ class PromotionDisplay extends StatelessWidget {
   }
 
   Widget _buildPromotionCard(BuildContext context, String promoId, Map<String, dynamic> data) {
+    // Configuration des données de la promotion
     String discountText = '';
     switch (data['discount_type']) {
       case 'percentage':
-        discountText = '${data['discount_value']}% de réduction';
+        discountText = '${data['discount_value']}%';
         break;
       case 'fixed':
-        discountText = '${data['discount_value']}fcfa de réduction';
+        discountText = '${data['discount_value']}€';
         break;
       case 'buy_x_get_y':
         final parts = (data['discount_value'] as String).split(',');
         if (parts.length == 2) {
-          discountText = 'Achetez ${parts[0]}, obtenez ${parts[1]} offert';
+          discountText = '${parts[1]} OFFERT';
         }
         break;
     }
 
+    // Configuration des couleurs et des icônes selon le type de promotion
     Color cardColor;
     IconData promoIcon;
 
@@ -166,19 +238,32 @@ class PromotionDisplay extends StatelessWidget {
     }
 
     return Container(
-      width: 300,
-      margin: const EdgeInsets.only(right: 16, bottom: 8),
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Card(
-        elevation: 6,
+        elevation: 8,
         shadowColor: cardColor.withOpacity(0.4),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
         ),
-        color: cardColor,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           child: Stack(
             children: [
+              // Arrière-plan avec couleur dégradée
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      cardColor,
+                      Color.lerp(cardColor, Colors.black, 0.3)!,
+                    ],
+                  ),
+                ),
+              ),
+              
+              // Cercles décoratifs pour l'arrière-plan
               Positioned(
                 right: -30,
                 top: -30,
@@ -204,67 +289,78 @@ class PromotionDisplay extends StatelessWidget {
                 ),
               ),
               
+              // Badge de remise (en haut à droite)
               Positioned(
-                top: 16,
-                right: 16,
+                top: 8,
+                right: 8,
                 child: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    promoIcon,
                     color: Colors.white,
-                    size: 20,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        promoIcon,
+                        color: cardColor,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        discountText,
+                        style: TextStyle(
+                          color: cardColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
               
+              // Contenu principal
               Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(20.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const SizedBox(height: 8),
                     Text(
                       data['titre'] ?? 'Promotion',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 20,
+                        fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        discountText,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       data['description'] ?? '',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.9),
-                        fontSize: 14,
+                        fontSize: 16,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const Spacer(),
-                  Row(
+                    
+                    // Informations complémentaires
+                    Row(
                       children: [
+                        // Date d'expiration
                         Icon(
                           Icons.access_time,
                           color: Colors.white.withOpacity(0.8),
@@ -275,85 +371,88 @@ class PromotionDisplay extends StatelessWidget {
                           'Jusqu\'au ${DateFormat('dd/MM/yyyy').format((data['validJusquAu'] as Timestamp).toDate())}',
                           style: TextStyle(
                             color: Colors.white.withOpacity(0.8),
-                            fontSize: 12,
+                            fontSize: 13,
                           ),
                         ),
+                        const Spacer(),
+                        
+                        // Code promo s'il existe
+                        if (data['promo_code'] != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.white.withOpacity(0.3)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.confirmation_number_outlined, 
+                                  size: 12,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  data['promo_code'],
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                     
-                    const SizedBox(height: 8),
-                    
-                    if (data['promo_code'] != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.confirmation_number_outlined, 
-                              size: 14,
-                              color: Colors.black54,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              data['promo_code'],
-                              style: TextStyle(
-                                color: cardColor,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      
-                    if (isDashboard)
+                    if (widget.isDashboard)
                       Padding(
-                        padding: const EdgeInsets.only(top: 12),
+                        padding: const EdgeInsets.only(top: 16),
                         child: Row(
                           children: [
                             Expanded(
                               child: OutlinedButton(
-                                onPressed: () => onEditPromotion?.call(promoId),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                  side: const BorderSide(color: Colors.white),
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                ),
-                                child: const Text('Modifier'),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: ElevatedButton(
-                                onPressed: () => onSharePromotion?.call(promoId),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: cardColor,
-                                  elevation: 0,
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                ),
-                                child: const Text('Partager'),
-                              ),
-                            ),
-                          ],
+                                              onPressed: () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => EditPromotionPage(promoId: promoId),
+                  ),
+                );
+                
+           
+                if (result == true && widget.onEditPromotion != null) {
+                  widget.onEditPromotion!(promoId);
+                }
+              },
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: const BorderSide(color: Colors.white),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+              ),
+              child: const Text('Modifier'),
+            ),
+          ),
+                  ]),
+                          
+                )],
                         ),
                       ),
                   ],
                 ),
               ),
-            ],
+            
           ),
-        ),
-      ),
-    );
+        );
+
   }
 
-  Widget _buildEmptyDashboardState(BuildContext context) {
+  Widget _buildEmptyDashboardState() {
     return Container(
+      height: widget.cardHeight,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.grey.shade100,
@@ -361,7 +460,7 @@ class PromotionDisplay extends StatelessWidget {
         border: Border.all(color: Colors.grey.shade300),
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
             Icons.local_offer_outlined,
@@ -386,7 +485,7 @@ class PromotionDisplay extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
-            onPressed: onCreatePromotion,
+            onPressed: widget.onCreatePromotion,
             icon: const Icon(Icons.add),
             label: const Text('Créer une promotion'),
             style: ElevatedButton.styleFrom(

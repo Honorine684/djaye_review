@@ -865,31 +865,38 @@ Widget _buildAvatar() {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text(
+      
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Text(
         'Promotions',
         style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
         ),
       ),
+        GestureDetector(
+          onTap: (){
+            
+          },
+          child: Text('voir tout',style: TextStyle(fontSize: 15),),
+        )
+        ],
+      ),
       const SizedBox(height: 12),
       
       PromotionDisplay(
         isDashboard: true,
-        showTitle: false,  
-        height: 220,      
-        maxItems: 3,      
-        onCreatePromotion: () {
-         // Navigator.push(context, MaterialPageRoute(builder: (context) => PromotionManager()));
-        },
+        showTitle: false,
+        cardHeight: 200,
+        maxItems: 5,
+
         onEditPromotion: (promoId) {
           // Navigation vers la page d'édition avec l'ID de la promotion
           // Navigator.push(context, MaterialPageRoute(builder: (context) => EditPromotionPage(promoId: promoId)));
         },
-        onSharePromotion: (promoId) {
-          // Logique pour partager la promotion (via un lien, code QR, etc.)
-          // showShareSheet(context, promoId);
-        },
+
       ),
     ],
   );

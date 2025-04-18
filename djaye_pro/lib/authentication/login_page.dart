@@ -175,7 +175,7 @@ class _ConnexionpageState extends State<ConnexionPage> {
     onPressed: () async {
       
       try {
-        await Auth().signInWithGoogle();
+        await Auth().signInWithGoogle(role: 'partenaire');
 
 
         Navigator.pushReplacement(
