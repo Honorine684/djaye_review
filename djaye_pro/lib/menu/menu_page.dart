@@ -8,7 +8,7 @@ import 'package:djaye_shared_services/djaye_shared_services.dart';
 class MenuPreviewPage extends StatefulWidget {
   final String menuId;
   
-  const MenuPreviewPage({Key? key, required this.menuId}) : super(key: key);
+  const MenuPreviewPage({super.key, required this.menuId});
 
   @override
   _MenuPreviewPageState createState() => _MenuPreviewPageState();
@@ -235,7 +235,7 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
             ),
           ),
           SizedBox(height: 12),
-          ...entry.value.map((item) => _buildMenuItem(item)).toList(),
+          ...entry.value.map((item) => _buildMenuItem(item)),
           SizedBox(height: 24),
         ],
       );

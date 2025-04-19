@@ -3,6 +3,7 @@ import 'package:djaye_pro/add_lieu/location_management_screen.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/components/pick_availableHours.dart';
 import 'package:djaye_pro/components/pick_maps.dart';
+import 'package:djaye_pro/components/tag_selection.dart';
 import 'package:djaye_pro/notifications/push_notification_methode.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +29,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
   final int _totalPages = 4;
   AnimationController? _animationController;
   Animation<double>? _nextButtonAnimation;
+  List<String> _tags = [];
   
   // Nouvelles propriétés pour stocker directement les images sélectionnées
   List<File> _selectedImages = [];
@@ -155,19 +157,20 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
   }
 
   void _submitForm() async {
-    if (_isUploading) return;
-    
-    if (!_validateForm()) return;
-    
-    setState(() => _isUploading = true);
+  if (_isUploading) return;
+  
+  if (!_validateForm()) return;
+  
+  setState(() => _isUploading = true);
 
-    try {
-      User? currentUser = FirebaseAuth.instance.currentUser;
-      
+  try {
+    User? currentUser = FirebaseAuth.instance.currentUser;
+    
       if (currentUser == null) {
         print("Aucun utilisateur connecté");
         return;
       }
+      
       DocumentSnapshot userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(currentUser.uid)
@@ -175,41 +178,38 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
           
       // ignore: prefer_interpolation_to_compose_strings
       String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
-      final formData = await _prepareFormData();
+    final formData = await _prepareFormData();
+    
+    final lieuRef = await PlaceService().addlieu(
+      currentUser.uid,
+      adminNom,
+      formData['nom'],
+      formData['description'],
+      formData['categorieId'],
+      formData['categorieNom'],
+      formData['adresse'],
+      formData['ville'],
+      formData['latitude'],
+      formData['longitude'],
+      formData['prixEntree'],
+      formData['prixMinimum'],
+      formData['prixMaximum'],
+      formData['equipements'],
+      formData['images'],
+      formData['tags'],
+      formData['imageCouverture'],
+      formData['horaires'],
       
-      final lieuRef = await PlaceService().addlieu(
-        currentUser.uid,
-        adminNom,
-        formData['nom'],
-        formData['description'],
-        formData['categorieId'],
-        formData['categorieNom'],
-        formData['adresse'],
-        formData['ville'],
-        formData['latitude'],
-        formData['longitude'],
-        formData['prixEntree'],
-        formData['prixMinimum'],
-        formData['prixMaximum'],
-        formData['equipements'],
-        formData['images'],
-        formData['imageCouverture'],
-        formData['horaires'],
-      );
-    await PushNotificationMethode().envoyerNotificationCreationLieu(lieuRef.id, formData['nom'], FirebaseAuth.instance.currentUser!.uid);
-        ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Notification envoyé a l\'équipe.Il vous donneront leur approbation bientôt'),
-        backgroundColor: Colors.green,
-      )
     );
-      _handleSuccess(lieuRef.id);
-    } catch (e) {
-      _handleError(e);
-    } finally {
-      if (mounted) setState(() => _isUploading = false);
-    }
+      await PushNotificationMethode().envoyerNotificationCreationLieu(lieuRef.id, formData['nom'], FirebaseAuth.instance.currentUser!.uid);
+
+    _handleSuccess(lieuRef.id);
+  } catch (e) {
+    _handleError(e);
+  } finally {
+    if (mounted) setState(() => _isUploading = false);
   }
+}
 
   bool _validateForm() {
     if (_currentPage < 3 && 
@@ -217,7 +217,6 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
       return false;
     }
 
-    // Utiliser directement _selectedImages au lieu d'accéder à l'état de PhotoUpload
     if (_selectedImages.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Veuillez ajouter au moins une image')));
@@ -246,8 +245,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
     return true;
   }
 
-  Future<Map<String, dynamic>> _prepareFormData() async {
-    // Utiliser directement _selectedImages au lieu d'accéder à l'état de PhotoUpload
+Future<Map<String, dynamic>> _prepareFormData() async {
     if (_selectedImages.isEmpty) {
       throw Exception("Veuillez ajouter au moins une image");
     }
@@ -258,7 +256,6 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
       throw Exception("Aucune image n'a pu être uploadée");
     }
 
-    // Utiliser _coverImageIndex ou 0 si non défini
     final coverImageIndex = (_coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
 
     if (_nomController.text.isEmpty || 
@@ -284,6 +281,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
       'images': imageUrls,
       'imageCouverture': imageUrls[coverImageIndex],
       'horaires': _currentHoursManager?.getFormattedSchedule(context) ?? '',
+      'tags':_tags
     };
   }
   
@@ -875,48 +873,58 @@ Widget _buildConditionItem(String text) {
       ));
   }
 
-  Widget _buildDetailsForm() {
-    final bool showPriceRange = _shouldShowPriceRange();
-    
-    return AnimatedCard(
-      child: Form(
-        key: _formPageKeys[2],
-        child: ListView(
-          padding: EdgeInsets.all(16),
-          children: [
-            Text(
-              'Détails du lieu',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Partagez plus d\'informations sur ce lieu',
-              style: TextStyle(color: Colors.grey[600], fontSize: 14),
-            ),
-            SizedBox(height: 24),
-
-            showPriceRange 
-                ? _buildPriceRangeSection() 
-                : _buildSinglePriceSection(),
-
-            Text('Équipements disponibles', style: TextStyle(fontWeight: FontWeight.bold)),
-            SizedBox(height: 12),
-            _buildFacilitiesChips(),
-            SizedBox(height: 20),
-            
-            Pickavailablehours(
-              initialHours: _currentHoursManager,
-              onHoursChanged: (manager) {
-                if (mounted) setState(() => _currentHoursManager = manager);
-              },
-            )
-          ],
-        ),
-      ),
-    );
-  }
+ Widget _buildDetailsForm() {
+  final bool showPriceRange = _shouldShowPriceRange();
   
-  Widget _buildPriceRangeSection() {
+  return AnimatedCard(
+    child: Form(
+      key: _formPageKeys[2],
+      child: ListView(
+        padding: EdgeInsets.all(16),
+        children: [
+          Text(
+            'Détails du lieu',
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 8),
+          Text(
+            'Partagez plus d\'informations sur ce lieu',
+            style: TextStyle(color: Colors.grey[600], fontSize: 14),
+          ),
+          SizedBox(height: 24),
+
+          showPriceRange 
+              ? _buildPriceRangeSection() 
+              : _buildSinglePriceSection(),
+
+          Text('Équipements disponibles', style: TextStyle(fontWeight: FontWeight.bold)),
+          SizedBox(height: 12),
+          _buildFacilitiesChips(),
+          SizedBox(height: 20),
+          
+          Pickavailablehours(
+            initialHours: _currentHoursManager,
+            onHoursChanged: (manager) {
+              if (mounted) setState(() => _currentHoursManager = manager);
+            },
+          ),
+        SizedBox(height: 20),
+          Text('Tags du lieu', style: TextStyle(fontWeight: FontWeight.bold)),
+          SizedBox(height: 12),
+          TagSelectionWidget(
+            initialSelectedTags: _tags,
+            onTagsChanged: (selectedTags) {
+              setState(() {
+                _tags = selectedTags;
+              });
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+Widget _buildPriceRangeSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -954,7 +962,6 @@ Widget _buildConditionItem(String text) {
       ],
     );
   }
-
   Widget _buildSinglePriceSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1071,6 +1078,7 @@ Widget _buildConditionItem(String text) {
       ),
     );
   }
+
 }
 
 class AnimatedCard extends StatelessWidget {

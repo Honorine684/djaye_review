@@ -11,10 +11,10 @@ class MenuListByLocationPage extends StatefulWidget {
   final String? lieuName; 
 
   const MenuListByLocationPage({
-    Key? key, 
+    super.key, 
     required this.lieuId,
     this.lieuName,
-  }) : super(key: key);
+  });
 
   @override
   _MenuListByLocationPageState createState() => _MenuListByLocationPageState();

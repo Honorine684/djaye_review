@@ -3,6 +3,7 @@ import 'package:djaye_pro/components/date_time_picker.dart';
 import 'package:djaye_pro/components/location_picker.dart';
 
 import 'package:djaye_pro/components/photo_upload.dart';
+import 'package:djaye_pro/components/tag_selection.dart';
 import 'package:djaye_pro/notifications/push_notification_methode.dart';
 import 'package:djaye_pro/pages/dashboard_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -29,6 +30,8 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   final int _totalPages = 4;
   AnimationController? _animationController;
   Animation<double>? _nextButtonAnimation;
+  List<String> _tags = [];
+
   
   // Nouvelles propriétés pour stocker directement les images sélectionnées
   List<File> _selectedImages = [];
@@ -177,6 +180,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
         formData['prixEntree'],
         formData['equipements'],
         formData['images'],
+        formData['tags'],
         formData['imageCouverture'],
       );
     await PushNotificationMethode().envoyerNotificationCreationEvent(eventRef.id, formData['nom'], FirebaseAuth.instance.currentUser!.uid);
@@ -268,6 +272,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       'equipements': _facilities,
       'images': imageUrls,
       'imageCouverture': imageUrls[coverImageIndex],
+      'tags':_tags
     };
   }
 
@@ -902,6 +907,18 @@ Widget _buildConditionItem(String text) {
               }).toList(),
             ),
             SizedBox(height: 20),
+          Text('Tags du lieu', style: TextStyle(fontWeight: FontWeight.bold)),
+          SizedBox(height: 12),
+          TagSelectionWidget(
+            initialSelectedTags: _tags,
+            onTagsChanged: (selectedTags) {
+              setState(() {
+                _tags = selectedTags;
+              });
+            },
+          ),
+        SizedBox(height: 20),
+
           ],
         ),
       ),
