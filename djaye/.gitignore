@@ -44,6 +44,7 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /.env
+/lib/test
 # Fichiers d'environnement (sécurité)
 .env
 
