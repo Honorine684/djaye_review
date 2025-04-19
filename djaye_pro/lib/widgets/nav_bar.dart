@@ -1,3 +1,4 @@
+import 'package:djaye_pro/menu/menu_page.dart';
 import 'package:djaye_pro/pages/dashboard_page.dart';
 import 'package:djaye_pro/pages/vue_ensemble.dart';
 import 'package:djaye_pro/profil/page_profil.dart';
@@ -15,14 +16,6 @@ class MainScreen extends StatefulWidget {
 
 class MainScreenState extends State<MainScreen> {
 
-/*void _navigateToEventScanner(BuildContext context) {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => EventScannerScreen(mode: 'event'),
-    ),
-  );
-}*/
   int selected = 0;
   bool heart = false;
   final controller = PageController();
@@ -35,17 +28,13 @@ class MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Nous utilisons Consumer pour reconstruire le widget à chaque changement de thème
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, _) {
-        // Obtenir les couleurs du thème actuel
         final ThemeData theme = Theme.of(context);
         
         return Scaffold(
           extendBody: true,
-          // MODE NUIT: Ajouter backgroundColor: Theme.of(context).colorScheme.surface
           bottomNavigationBar: Container(
-            // Utiliser un Container pour forcer un style de fond sur la StylishBottomBar
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
               boxShadow: [
@@ -77,8 +66,7 @@ class MainScreenState extends State<MainScreen> {
               //   ),
               // ),
               items: [
-                // MODE NUIT: Remplacer Colors.red par Theme.of(context).colorScheme.primary
-                // MODE NUIT: Remplacer Colors.grey par Theme.of(context).colorScheme.onSurface.withOpacity(0.5)
+
                 BottomBarItem(
                   icon: Icon(Icons.house_outlined, color: theme.colorScheme.onSurface.withOpacity(0.7)),
                   selectedIcon: Icon(Icons.house_rounded, color: theme.colorScheme.primary),
@@ -87,7 +75,6 @@ class MainScreenState extends State<MainScreen> {
                   title: Text('Home', style: TextStyle(color: theme.colorScheme.onSurface)),
                   badge: const Text('9+'),
                   showBadge: true,
-                  // MODE NUIT: Remplacer Colors.purple par Theme.of(context).colorScheme.primaryContainer
                   badgeColor: theme.colorScheme.primaryContainer,
                   badgePadding: const EdgeInsets.only(left: 4, right: 4),
                 ),
@@ -96,8 +83,6 @@ class MainScreenState extends State<MainScreen> {
                   selectedIcon: Icon(Icons.star_rounded, color: theme.colorScheme.primary),
                   selectedColor: theme.colorScheme.primary,
                   unSelectedColor: theme.colorScheme.onSurface.withOpacity(0.5),
-                  // unSelectedColor: Colors.purple,
-                  // backgroundColor: Colors.orange,
                   title: Text('Star', style: TextStyle(color: theme.colorScheme.onSurface)),
                 ),
                 BottomBarItem(
@@ -109,7 +94,6 @@ class MainScreenState extends State<MainScreen> {
                     Icons.style,
                     color: theme.colorScheme.secondary,
                   ),
-                  // MODE NUIT: Remplacer Colors.deepOrangeAccent par Theme.of(context).colorScheme.secondary
                   selectedColor: theme.colorScheme.secondary,
                   unSelectedColor: theme.colorScheme.onSurface.withOpacity(0.5),
                   title: Text('Style', style: TextStyle(color: theme.colorScheme.onSurface))
@@ -123,7 +107,6 @@ class MainScreenState extends State<MainScreen> {
                     Icons.person,
                     color: theme.colorScheme.tertiary,
                   ),
-                  // MODE NUIT: Remplacer Colors.deepPurple par Theme.of(context).colorScheme.tertiary
                   selectedColor: theme.colorScheme.tertiary,
                   unSelectedColor: theme.colorScheme.onSurface.withOpacity(0.5),
                   title: Text('Profile', style: TextStyle(color: theme.colorScheme.onSurface))
@@ -142,8 +125,6 @@ class MainScreenState extends State<MainScreen> {
               },
             ),
           ),
-          // MODE NUIT: Remplacer Colors.white par Theme.of(context).colorScheme.surface
-          // MODE NUIT: Remplacer Colors.red par Theme.of(context).colorScheme.onPrimary
           floatingActionButton: FloatingActionButton(
             onPressed: () {
               setState(() {
@@ -158,21 +139,15 @@ class MainScreenState extends State<MainScreen> {
             ),
           ),
           floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-          // MODE NUIT: Ajouter backgroundColor: Theme.of(context).colorScheme.background
-          backgroundColor: theme.colorScheme.background,
+          backgroundColor: theme.colorScheme.surface,
           body: SafeArea(
             child: PageView(
               controller: controller,
               children: [
-                const DashboardPage(), // MODE NUIT: Doit gérer le thème en interne
-                const UserContentPage(), // MODE NUIT: Doit gérer le thème en interne
-                Center(
-                  child: Text(
-                    'Style', 
-                    style: TextStyle(color: theme.colorScheme.onBackground)
-                  )
-                ), // MODE NUIT: Ajouter style: TextStyle(color: Theme.of(context).colorScheme.onBackground)
-                const ProfilePage() // MODE NUIT: Doit gérer le thème en interne
+                const DashboardPage(), 
+                const UserContentPage(), 
+                MenuPreviewPage(menuId: '',),
+                const ProfilePage() 
               ],
             ),
           ),

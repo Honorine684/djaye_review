@@ -2,7 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/add_lieu/add_lieu.dart';
 import 'package:djaye_pro/add_lieu/edit_location.dart';
 import 'package:djaye_pro/add_lieu/location_details.dart';
-import 'package:djaye_pro/components/menu_form.dart';
+import 'package:djaye_pro/menu/menu_form.dart';
+import 'package:djaye_pro/menu/menu_list.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -273,12 +274,15 @@ Widget _buildLocationCard({
       : 'Créer un menu',
   onPressed: () {
     if (disponibiliteMenu == 'disponible') {
-     /* Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ViewMenuPage(lieuId: name), 
-        ),
-      );*/
+Navigator.push(
+  context,
+  MaterialPageRoute(
+    builder: (context) => MenuListByLocationPage(
+      lieuId: id,
+      lieuName: name,
+    ),
+  ),
+);
     } else {
       Navigator.push(
         context,

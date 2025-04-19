@@ -166,7 +166,7 @@ void _handleNotificationClick(RemoteMessage message) {
     }
 
     final response = await http.post(
-      Uri.parse('https://fcm.googleapis.com/v1/projects/dcliclogement/messages:send'),
+      Uri.parse('https://fcm.googleapis.com/v1/projects/djaye/messages:send'),
       headers: {
         "Content-Type": "application/json",
         "Authorization": "Bearer ${await _getAccessToken()}",
