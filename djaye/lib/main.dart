@@ -20,7 +20,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   // Chargement du fichier .env pour Mapbox
-  // await dotenv.load(fileName: '.env');
   await setup();
   
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -109,7 +108,7 @@ class MainApp extends StatefulWidget {
 class _MainAppState extends State<MainApp> {
   int _selectedIndex = 0;
   String? _currentMood;
-  late Parcours _testParcours; // Variable pour stocker le parcours de test
+  late Parcours _testParcours; //
 
   late List<Widget> _screens;
 
@@ -131,11 +130,11 @@ class _MainAppState extends State<MainApp> {
   void initState() {
     super.initState();
     _loadCurrentMood();
-    _testParcours = createTestParcours(); // Initialiser le parcours de test
+    _testParcours = createTestParcours(); 
     
     _screens = [
       UserHomePage(),
-      ParcoursScreen(parcours: _testParcours), // Utiliser le parcours initialisé
+      ParcoursScreen(parcours: _testParcours), 
       CommunityScreen(),
       MapBoxScreen(),
     ];
