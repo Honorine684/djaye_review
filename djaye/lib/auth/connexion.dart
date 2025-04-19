@@ -30,7 +30,7 @@ class _ConnexionState extends State<Connexion> {
       );
 
       final doc = await FirebaseFirestore.instance
-          .collection("client")
+          .collection("users")
           .doc(userCred.user!.uid)
           .get();
 
@@ -68,8 +68,8 @@ class _ConnexionState extends State<Connexion> {
       final userCred = await FirebaseAuth.instance.signInWithCredential(credential);
       final user = userCred.user;
 
-      final doc = await FirebaseFirestore.instance.collection('admins').doc(user!.uid).get();
-      if (doc.exists && doc['role'] == 'admin') {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(user!.uid).get();
+      if (doc.exists && doc['role'] == 'client') {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("Connecté avec Google ✅")),
         );
@@ -77,7 +77,7 @@ class _ConnexionState extends State<Connexion> {
       } else {
         await FirebaseAuth.instance.signOut();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Accès refusé à l'espace admin.")),
+          const SnackBar(content: Text("Accès refusé à l'espace client.")),
         );
       }
     } catch (e) {
@@ -186,6 +186,7 @@ Widget build(BuildContext context) {
                 const SizedBox(height: 15),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
+                
                   children: [
                     const Text("Pas encore de compte ? ",
                         style: TextStyle(color: Colors.white)),

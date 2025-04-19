@@ -1,7 +1,8 @@
 // main.dart
+import 'package:djaye/detail/location_details.dart';
+import 'package:djaye/onbordingpage.dart';
 import 'package:djaye/payement/paiementFormulaire.dart';
 import 'package:djaye/payement/recapParcour.dart';
-import 'package:djaye/preferences/selectprefence.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -45,7 +46,7 @@ class DjayeApp extends StatelessWidget {
           ),
         ),
       ),
-      home: PaymentSummaryScreen(), // Écran de démarrage
+      home: Onboardingpage(), // Écran de démarrage
     );
   }
 }
