@@ -2,7 +2,9 @@ import 'package:djaye/firebase_options.dart';
 import 'package:djaye/pages/community/community_screen.dart';
 import 'package:djaye/pages/map/mabox_page.dart';
 import 'package:djaye/pages/mood/mood_selection_screen.dart';
+import 'package:djaye/pages/parcours/parcours_creation_page.dart';
 import 'package:djaye/pages/parcours/parcours_screen.dart';
+import 'package:djaye/pages/voice/voice_search_widget.dart';
 import 'package:djaye/providers/theme_provider.dart';
 import 'package:djaye/test/items/user_home_page.dart';
 import 'package:djaye/widgets/nav/nav.dart';
@@ -13,7 +15,7 @@ import 'package:icons_plus/icons_plus.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart'; // Ajouté pour charger le token Mapbox
+import 'package:flutter_dotenv/flutter_dotenv.dart'; 
 
 
 Future<void> main() async {
@@ -108,7 +110,8 @@ class MainApp extends StatefulWidget {
 class _MainAppState extends State<MainApp> {
   int _selectedIndex = 0;
   String? _currentMood;
-  late Parcours _testParcours; //
+  late Parcours _testParcours;
+  bool _showVoiceSearch = false;
 
   late List<Widget> _screens;
 
@@ -148,12 +151,44 @@ class _MainAppState extends State<MainApp> {
       });
     }
   }
+  
+  void _hideVoiceSearchOverlay() {
+    setState(() {
+      _showVoiceSearch = false;
+    });
+  }
+  
+  void _handleVoiceSearchComplete(String query) {
+    _hideVoiceSearchOverlay();
+    
+    if (query.isNotEmpty) {
+      // Naviguer vers la page de création de parcours avec la requête vocale
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ParcoursCreationPage(initialQuery: query),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       extendBody: true, 
-      body: _screens[_selectedIndex],
+      body: Stack(
+        children: [
+          // Écran principal
+          _screens[_selectedIndex],
+          
+          // Overlay de recherche vocale
+          if (_showVoiceSearch)
+            VoiceSearchOverlay(
+              onClose: _hideVoiceSearchOverlay,
+              onSearchComplete: _handleVoiceSearchComplete,
+            ),
+        ],
+      ),
       
       floatingActionButton: Stack(
         children: [
@@ -219,22 +254,9 @@ class _MainAppState extends State<MainApp> {
         elevation: 0,
         highlightElevation: 0,
         onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(_currentMood != null 
-                  ? 'Votre humeur actuelle: $_currentMood. Tapez à nouveau pour changer.' 
-                  : 'Assistant vocal activé'),
-              action: SnackBarAction(
-                label: 'Changer',
-                onPressed: () {
-                  Navigator.push(
-                    context, 
-                    MaterialPageRoute(builder: (_) => MoodSelectionScreen())
-                  ).then((_) => _loadCurrentMood());
-                },
-              ),
-            ),
-          );
+          setState(() {
+            _showVoiceSearch = true;
+          });
         },
         child: Icon(
           Iconsax.microphone_2_bold,

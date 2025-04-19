@@ -8,7 +8,12 @@ import 'dart:ui';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 class ParcoursCreationPage extends StatefulWidget {
-  const ParcoursCreationPage({Key? key}) : super(key: key);
+  final String? initialQuery;
+
+  const ParcoursCreationPage({
+    Key? key, 
+    this.initialQuery,
+  }) : super(key: key);
 
   @override
   _ParcoursCreationPageState createState() => _ParcoursCreationPageState();
@@ -65,6 +70,50 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
     _initSpeech();
     _loadCurrentMood();
     _initCategories();
+    
+    // Si une requête initiale est fournie, la définir dans le contrôleur
+    if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
+      _promptController.text = widget.initialQuery!;
+      
+      // Analyser la requête pour définir les paramètres
+      _analyzeInitialQuery();
+    }
+  }
+  
+  void _analyzeInitialQuery() {
+    // Analyse basique de la requête pour remplir les paramètres
+    String query = _promptController.text.toLowerCase();
+    
+    // Vérifier si un montant est mentionné
+    RegExp budgetRegex = RegExp(r'(\d+)\s*(fcfa|francs|f)');
+    var budgetMatch = budgetRegex.firstMatch(query);
+    if (budgetMatch != null) {
+      int amount = int.tryParse(budgetMatch.group(1) ?? "") ?? 0;
+      if (amount > 0) {
+        setState(() {
+          _budget = amount.toDouble();
+        });
+      }
+    }
+    
+    // Vérifier si une ville est mentionnée
+    for (var ville in villes) {
+      if (query.contains(ville.toLowerCase())) {
+        setState(() {
+          _selectedCity = ville;
+        });
+        break;
+      }
+    }
+    
+    // Vérifier si des catégories sont mentionnées
+    for (var categorie in categoriesActivites) {
+      if (query.contains(categorie.toLowerCase())) {
+        setState(() {
+          selectedCategories[categorie] = true;
+        });
+      }
+    }
   }
   
   @override

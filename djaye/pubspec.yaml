@@ -58,6 +58,7 @@ dependencies:
   google_fonts: ^5.1.0
   mapbox_maps_flutter: ^2.7.0
   animated_bottom_navigation_bar: ^1.4.0
+  siri_wave: ^2.2.0
   
 dev_dependencies:
   flutter_test:
