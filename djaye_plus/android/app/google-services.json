@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "844016282536-ij53kod306etoo5t68aoikacmfso08kd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.djaye",
+            "certificate_hash": "89c242a9bb10be3c7c6e1951f26c90dbe48acd63"
+          }
+        },
+        {
           "client_id": "844016282536-bp21bk68ndve5kn7fhm91d7k96bpkme6.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -49,6 +57,50 @@
         }
       },
       "oauth_client": [
+        {
+          "client_id": "844016282536-bp21bk68ndve5kn7fhm91d7k96bpkme6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDF5fi73hu9afmHeRlNj82y6n1K9thZBTI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "844016282536-bp21bk68ndve5kn7fhm91d7k96bpkme6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "844016282536-2s3g639jt79olguqf2ud12nk1vm6aimk.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.djayePro"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:844016282536:android:6653cea32f53fcf2174b9d",
+        "android_client_info": {
+          "package_name": "com.example.djaye_pro"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "844016282536-ec5v7n2tvs0o2a9loi2d2u43agb13tfp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.djaye_pro",
+            "certificate_hash": "fbb020dc0c51afd5728085074aecba979369121c"
+          }
+        },
         {
           "client_id": "844016282536-bp21bk68ndve5kn7fhm91d7k96bpkme6.apps.googleusercontent.com",
           "client_type": 3
