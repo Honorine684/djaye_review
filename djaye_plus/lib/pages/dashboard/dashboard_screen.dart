@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/components/notification_badge.dart';
+import 'package:djaye_plus/notification/notification_page.dart';
 import 'package:djaye_plus/pages/add_event/event_management_screen.dart';
 import 'package:djaye_plus/pages/dashboard/partnership_management_screen.dart';
 import 'package:flutter/material.dart';
@@ -60,12 +61,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 color: isDark ? Colors.white : Colors.black87,
                 icon: const Icon(Iconsax.notification_bing_outline),
                 onPressed: () {
-                  // Navigator.push(
-                  //   context,
-                  //   MaterialPageRoute(
-                  //     builder: (context) => UserNotificationsScreen(),
-                  //   ),
-                  // );
+                  Navigator.push(
+                     context,
+                     MaterialPageRoute(
+                      builder: (context) => NotificationsPage(),
+                     ),
+                   );
                 },
               ),
             ),

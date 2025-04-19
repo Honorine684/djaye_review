@@ -289,7 +289,7 @@ packages:
     source: hosted
     version: "2.22.0"
   firebase_messaging:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: firebase_messaging
       sha256: "5f8918848ee0c8eb172fc7698619b2bcd7dda9ade8b93522c6297dd8f9178356"
@@ -398,7 +398,7 @@ packages:
     source: hosted
     version: "5.0.0"
   flutter_local_notifications:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: flutter_local_notifications
       sha256: "33b3e0269ae9d51669957a923f2376bee96299b09915d856395af8c4238aebfa"
@@ -608,7 +608,7 @@ packages:
     source: hosted
     version: "0.12.4+4"
   googleapis_auth:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: googleapis_auth
       sha256: befd71383a955535060acde8792e7efc11d2fccd03dd1d3ec434e85b68775938

@@ -1,7 +1,11 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/auth/redirection_page.dart';
+import 'package:djaye_plus/notification/notifications_push.dart';
 import 'package:djaye_plus/pages/add_event/add_event.dart';
 import 'package:djaye_plus/providers/theme_provider.dart';
 import 'package:djaye_plus/widgets/navbar.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
@@ -18,12 +22,27 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform
   );
-
+   final pushNotificationService = await PushNotification.initialize();
+  
+  FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({'fcmToken': newToken});
+    }
+  });
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    await pushNotificationService.checkPendingNotifications();
+  });
+  
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
           ChangeNotifierProvider(create: (_) => PartnerService()),
+          Provider<PushNotification>.value(value: pushNotificationService),
       ],
       child: MyApp(),
     )
@@ -39,6 +58,7 @@ class MyApp extends StatelessWidget {
       builder: (context, themeProvider, _) {
         return MaterialApp(
           title: 'Djaye Pro',
+          
           home: const Redirectionpage(),
           
           debugShowCheckedModeBanner: false,
