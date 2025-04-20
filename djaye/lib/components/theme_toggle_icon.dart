@@ -1,6 +1,5 @@
+import 'package:djaye/glassmorphic_container.dart';
 import 'package:flutter/material.dart';
-import 'package:glassmorphism/glassmorphism.dart';
-
 import 'package:provider/provider.dart';
 import 'package:djaye/providers/theme_provider.dart';
 
