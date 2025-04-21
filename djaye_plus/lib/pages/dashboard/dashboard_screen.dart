@@ -6,7 +6,6 @@ import 'package:djaye_plus/partner/partner_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_plus/constants.dart';
 import 'package:icons_plus/icons_plus.dart';
-
 import '../add_lieu/location_management_screen.dart';
 import 'function_card.dart';
 import 'statistics_screen.dart';
@@ -111,7 +110,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildFunctionGrid(BuildContext context) {
+Widget _buildFunctionGrid(BuildContext context) {
 return GridView.count(
   shrinkWrap: true,
   physics: NeverScrollableScrollPhysics(),

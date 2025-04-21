@@ -3,7 +3,7 @@ import 'package:djaye_plus/components/date_time_picker.dart';
 import 'package:djaye_plus/components/location_picker.dart';
 import 'package:djaye_plus/components/photo_upload.dart';
 import 'package:djaye_plus/components/tag_selection.dart';
-import 'package:djaye_plus/pages/dashboard/dashboard_screen.dart';
+import 'package:djaye_plus/pages/add_event/event_management_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -276,7 +276,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
 
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => AdminDashboardScreen()),
+      MaterialPageRoute(builder: (_) => EventManagementScreen()),
       (route) => false,
     );
   }
