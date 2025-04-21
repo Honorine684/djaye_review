@@ -1,12 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:djaye/notifications/services/notification_model.dart';
 import 'package:djaye/providers/theme_constants.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter/material.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:intl/intl.dart';
 import 'dart:ui';
 import 'package:intl/date_symbol_data_local.dart';
-// import 'package:cloud_firestore/cloud_firestore.dart';
-// import 'package:provider/provider.dart';
-// import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({Key? key}) : super(key: key);
@@ -17,7 +17,7 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> with SingleTickerProviderStateMixin {
   bool _isLoading = true;
-  List<Map<String, dynamic>> _notifications = [];
+  List<NotificationModel> _notifications = [];
   late AnimationController _animationController;
 
   @override
@@ -27,13 +27,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
       duration: const Duration(milliseconds: 800),
       vsync: this,
     );
-    _loadNotifications();
-    _animationController.forward();
-
+    
     initializeDateFormatting('fr_FR', null).then((_) {
-    _loadNotifications();
-    _animationController.forward();
-  });
+      _loadNotifications();
+      _animationController.forward();
+    });
   }
   
   @override
@@ -43,86 +41,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
   }
 
   Future<void> _loadNotifications() async {
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    final List<Map<String, dynamic>> mockNotifications = [
-      {
-        'id': '1',
-        'titre': 'Nouveau parcours disponible',
-        'body': 'Découvrez notre nouveau parcours "Saveurs de Cotonou" avec les meilleurs restaurants locaux.',
-        'type': 'nouveau_parcours',
-        'date': DateTime.now().subtract(const Duration(hours: 2)),
-        'read': false,
-      },
-      {
-        'id': '2',
-        'titre': 'Réduction spéciale',
-        'body': 'Profitez d\'une réduction de 20% sur votre prochain parcours en utilisant le code DJAYE20.',
-        'type': 'promotion',
-        'date': DateTime.now().subtract(const Duration(hours: 6)),
-        'read': true,
-      },
-      {
-        'id': '3',
-        'titre': 'Votre parcours démarre bientôt',
-        'body': 'Votre parcours "Journée détente à Cotonou" commence dans 1 heure. Préparez-vous!',
-        'type': 'rappel_parcours',
-        'date': DateTime.now().subtract(const Duration(days: 1)),
-        'read': false,
-      },
-      {
-        'id': '4',
-        'titre': 'Nouvelle fonctionnalité',
-        'body': 'Découvrez notre assistant vocal pour créer vos parcours plus facilement. Essayez-le dès maintenant!',
-        'type': 'nouvelle_fonctionnalite',
-        'date': DateTime.now().subtract(const Duration(days: 1, hours: 12)),
-        'read': false,
-      },
-      {
-        'id': '5',
-        'titre': 'Mis à jour de votre profil',
-        'body': 'Votre profil a été mis à jour avec succès. Vos préférences ont été enregistrées.',
-        'type': 'profil',
-        'date': DateTime.now().subtract(const Duration(days: 2)),
-        'read': true,
-      },
-      {
-        'id': '6',
-        'titre': 'Bienvenue sur Djaye',
-        'body': 'Bienvenue dans l\'application Djaye! Découvrez votre journée idéale à Cotonou.',
-        'type': 'bienvenue',
-        'date': DateTime.now().subtract(const Duration(days: 3)),
-        'read': true,
-      },
-    ];
-
     setState(() {
-      _notifications = mockNotifications;
-      _isLoading = false;
+      _isLoading = true;
     });
 
-    /* PARTIE À DÉCOMMENTER POUR LA CONNEXION FIREBASE
     try {
-      final authService = Provider.of<Auth>(context, listen: false);
-      final userId = authService.getCurrentUser()?.uid;
-      
-      final QuerySnapshot snapshot = await FirebaseFirestore.instance
+      final currentUser = Auth().currentUser;
+      if (currentUser == null) {
+        throw Exception('Utilisateur non connecté');
+      }
+
+      // Récupérer les notifications depuis Firestore
+      final snapshot = await FirebaseFirestore.instance
           .collection('notifications')
-          .where('idUser', isEqualTo: userId)
-          .orderBy('date', descending: true)
+          .where('receiverId', isEqualTo: currentUser.uid)
+          .orderBy('timestamp', descending: true)
           .get();
 
-      final List<Map<String, dynamic>> loadedNotifications = snapshot.docs.map((doc) {
-        Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
-        return {
-          'id': doc.id,
-          'titre': data['titre'] ?? '',
-          'body': data['body'] ?? '',
-          'type': data['type'] ?? 'default',
-          'date': (data['date'] as Timestamp).toDate(),
-          'read': data['read'] ?? false,
-        };
-      }).toList();
+      List<NotificationModel> loadedNotifications = snapshot.docs
+          .map((doc) => NotificationModel.fromMap(doc.id, doc.data()))
+          .toList();
 
       setState(() {
         _notifications = loadedNotifications;
@@ -133,68 +71,78 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
       setState(() {
         _isLoading = false;
       });
+      
+      // Afficher un message d'erreur à l'utilisateur
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors du chargement des notifications')),
+      );
     }
-    */
   }
 
   Future<void> _markAsRead(String notificationId) async {
-    setState(() {
-      final index = _notifications.indexWhere((notif) => notif['id'] == notificationId);
-      if (index != -1) {
-        _notifications[index]['read'] = true;
-      }
-    });
-
-    /*
     try {
       await FirebaseFirestore.instance
           .collection('notifications')
           .doc(notificationId)
-          .update({'read': true});
+          .update({'isRead': true});
       
       setState(() {
-        final index = _notifications.indexWhere((notif) => notif['id'] == notificationId);
+        final index = _notifications.indexWhere((notif) => notif.id == notificationId);
         if (index != -1) {
-          _notifications[index]['read'] = true;
+          _notifications[index].isRead = true;
         }
       });
     } catch (e) {
       print('Erreur lors de la mise à jour de la notification: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors de la mise à jour de la notification')),
+      );
     }
-    */
   }
 
   Future<void> _markAllAsRead() async {
-    setState(() {
-      for (var notification in _notifications) {
-        notification['read'] = true;
-      }
-    });
-
-    /*
     try {
-      final unreadIds = _notifications
-          .where((notif) => notif['read'] == false)
-          .map((notif) => notif['id'])
-          .toList();
+      final unreadNotifications = _notifications.where((notif) => !notif.isRead).toList();
       
-      for (String id in unreadIds) {
-        await FirebaseFirestore.instance
-            .collection('notifications')
-            .doc(id)
-            .update({'read': true});
+      if (unreadNotifications.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Toutes les notifications sont déjà lues'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+        return;
       }
+      
+      // Mettre à jour les notifications en local
+      setState(() {
+        for (var notification in _notifications) {
+          notification.isRead = true;
+        }
+      });
+      
+      // Mettre à jour les notifications sur Firebase
+      final batch = FirebaseFirestore.instance.batch();
+      for (var notification in unreadNotifications) {
+        batch.update(
+          FirebaseFirestore.instance.collection('notifications').doc(notification.id),
+          {'isRead': true}
+        );
+      }
+      await batch.commit();
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Toutes les notifications ont été marquées comme lues'),
+          duration: Duration(seconds: 2),
+        ),
+      );
     } catch (e) {
       print('Erreur lors de la mise à jour des notifications: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors de la mise à jour des notifications')),
+      );
     }
-    */
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Toutes les notifications ont été marquées comme lues'),
-        duration: Duration(seconds: 2),
-      ),
-    );
   }
 
   @override
@@ -202,11 +150,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: _buildGlassmorphicAppBar(),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _notifications.isEmpty
-              ? _buildEmptyState()
-              : _buildNotificationsList(),
+      body: RefreshIndicator(
+        onRefresh: _loadNotifications,
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _notifications.isEmpty
+                ? _buildEmptyState()
+                : _buildNotificationsList(),
+      ),
     );
   }
 
@@ -287,11 +238,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
   }
 
   Widget _buildNotificationsList() {
-    Map<String, List<Map<String, dynamic>>> groupedNotifications = {};
+    Map<String, List<NotificationModel>> groupedNotifications = {};
     
     for (var notification in _notifications) {
-      final date = notification['date'] as DateTime;
-      final dateKey = _formatDateForGrouping(date);
+      final dateTime = notification.timestamp.toDate();
+      final dateKey = _formatDateForGrouping(dateTime);
       
       if (!groupedNotifications.containsKey(dateKey)) {
         groupedNotifications[dateKey] = [];
@@ -352,11 +303,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                       children: [
                         GestureDetector(
                           onTap: () {
-                            if (notification['read'] == false) {
-                              _markAsRead(notification['id']);
+                            if (!notification.isRead) {
+                              _markAsRead(notification.id);
                             }
                             // Action au clic sur la notification
-                            // TODO: Implémenter la navigation vers le contenu lié à la notification
+                            _handleNotificationTap(notification);
                           },
                           child: _buildNotificationCard(notification),
                         ),
@@ -371,6 +322,37 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
         },
       ),
     );
+  }
+
+  void _handleNotificationTap(NotificationModel notification) {
+    // Implémenter la navigation selon le type de notification
+    switch (notification.type) {
+      case NotificationType.event:
+        if (notification.eventId != null) {
+          // Naviguer vers la page de détail de l'événement
+          // Navigator.pushNamed(context, '/event', arguments: notification.eventId);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Navigation vers l\'événement ${notification.eventId}')),
+          );
+        }
+        break;
+      case NotificationType.message:
+        // Naviguer vers la page de messages
+        // Navigator.pushNamed(context, '/messages');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Navigation vers les messages')),
+        );
+        break;
+      case NotificationType.system:
+        // Gérer les notifications système (pas de navigation spécifique)
+        break;
+      case NotificationType.alert:
+        // Gérer les alertes
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Notification d\'alerte')),
+        );
+        break;
+    }
   }
 
   String _formatDateForGrouping(DateTime date) {
@@ -417,8 +399,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
     );
   }
 
-  Widget _buildNotificationCard(Map<String, dynamic> notification) {
-    final visualInfo = _getVisualInfo(notification['type']);
+  Widget _buildNotificationCard(NotificationModel notification) {
+    final notificationStyle = _getNotificationStyle(notification.type.name);
     
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
@@ -426,7 +408,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
         filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
         child: Container(
           decoration: BoxDecoration(
-            color: notification['read'] 
+            color: notification.isRead 
                 ? Colors.white.withOpacity(0.1) 
                 : DjayeColors.primary.withOpacity(0.15),
             borderRadius: BorderRadius.circular(16),
@@ -452,15 +434,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                   width: 50,
                   height: 50,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: visualInfo['colors'],
-                    ),
+                    color: notificationStyle['color'],
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: visualInfo['colors'][0].withOpacity(0.3),
+                        color: (notificationStyle['color'] as Color).withOpacity(0.3),
                         blurRadius: 8,
                         spreadRadius: 1,
                         offset: const Offset(0, 2),
@@ -469,7 +447,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                   ),
                   child: Center(
                     child: Icon(
-                      visualInfo['icon'],
+                      notificationStyle['icon'] as IconData,
                       color: Colors.white,
                       size: 25,
                     ),
@@ -481,18 +459,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        notification['titre'],
+                        notification.title,
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 16,
-                          color: notification['read'] 
+                          color: notification.isRead 
                               ? DjayeColors.darkText 
                               : DjayeColors.primary,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        notification['body'],
+                        notification.body,
                         style: TextStyle(
                           color: Colors.grey[700],
                           fontSize: 12,
@@ -502,7 +480,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        DateFormat('HH:mm', 'fr_FR').format(notification['date']),
+                        DateFormat('HH:mm', 'fr_FR').format(notification.timestamp.toDate()),
                         style: TextStyle(
                           color: Colors.grey[600],
                           fontSize: 10,
@@ -513,7 +491,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                   ),
                 ),
                 
-                if (!notification['read'])
+                if (!notification.isRead)
                   Container(
                     width: 12,
                     height: 12,
@@ -530,47 +508,37 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
     );
   }
 
-  Map<String, dynamic> _getVisualInfo(String type) {
+  Map<String, dynamic> _getNotificationStyle(String type) {
     switch (type) {
-      case 'nouveau_parcours':
+      case 'lieu':
         return {
-          'icon': Iconsax.map_bold,
-          'colors': [DjayeColors.primary, DjayeColors.secondary],
+          'icon': Icons.place_outlined,
+          'color': Colors.blue[700],
         };
-      case 'promotion':
+      case 'event':
         return {
-          'icon': Icons.local_offer,
-          'colors': [Colors.orange, Colors.amber],
+          'icon': Icons.event_outlined,
+          'color': Colors.purple[700],
         };
-      case 'rappel_parcours':
+      case 'message':
         return {
-          'icon': Icons.alarm,
-          'colors': [Colors.pink[300]!, Colors.pink[100]!],
+          'icon': Icons.message_outlined,
+          'color': Colors.orange[700],
         };
-      case 'paiement':
+      case 'alert':
         return {
-          'icon': Icons.payment_outlined,
-          'colors': [Colors.green, Colors.green[200]!],
+          'icon': Icons.warning_outlined,
+          'color': Colors.red[700],
         };
-      case 'nouvelle_fonctionnalite':
+      case 'system':
         return {
-          'icon': Iconsax.add_circle_bold,
-          'colors': [Colors.blue, Colors.blue[200]!],
-        };
-      case 'profil':
-        return {
-          'icon': Icons.person_outline,
-          'colors': [Colors.purple, Colors.purple[200]!],
-        };
-      case 'bienvenue':
-        return {
-          'icon': Icons.emoji_emotions_outlined,
-          'colors': [Colors.teal, Colors.teal[200]!],
+          'icon': Icons.info_outlined,
+          'color': Colors.green[700],
         };
       default:
         return {
-          'icon': Iconsax.notification_bing_bold,
-          'colors': [DjayeColors.primary, DjayeColors.secondary],
+          'icon': Icons.notifications_outlined,
+          'color': Colors.grey[700],
         };
     }
   }

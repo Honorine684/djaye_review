@@ -143,7 +143,7 @@ class _MainAppState extends State<MainApp> {
     _screens = [
       UserHomePage(),
       ParcoursScreen(parcours: _testParcours), 
-      CommunityScreen(),
+      NotificationsScreen(),
       ProfilePage(),
     ];
   }
