@@ -53,8 +53,13 @@ class _MoodSelectionScreenState extends State<MoodSelectionScreen> with SingleTi
   }
 
   void _navigateToHome() {
-    Navigator.of(context).pushReplacement(
+    /* Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (context) => MainApp()),
+    ); */
+
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => MainApp()),
+      (route) => false, // delete all 
     );
   }
 

@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:djaye/pages/parcours/etape_card.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:flutter/material.dart';
@@ -356,18 +357,131 @@ class _ParcoursScreenState extends State<ParcoursScreen> with SingleTickerProvid
                   itemBuilder: (context, index) {
                     final etape = widget.parcours.etapes[index];
                     final isActive = index == _etapeActuelle;
-                    return EtapeCard(
-                      etape: etape,
-                      index: index,
-                      isActive: isActive,
-                      showFullDetails: _showDetails,
-                      onTap: () {
-                        setState(() {
-                          _etapeActuelle = index;
-                        });
-                        _updateActiveMarker();
-                        _animateCameraToEtape(etape);
+
+                    return Dismissible(
+                      key: Key(etape.id),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        margin: EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.centerRight,
+                        padding: EdgeInsets.only(right: 20),
+                        child: Icon(
+                          Icons.delete,
+                          color: Colors.red,
+                          size: 82,
+                        ),
+                      ),
+                      confirmDismiss: (direction) async {
+                        return await showDialog(
+                          context: context,
+                          builder: (BuildContext context) {
+                            return AlertDialog(
+                              title: Text("Confirmer la suppression"),
+                              content: Text(
+                                  "Voulez-vous vraiment supprimer cette étape ?"),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(context).pop(false),
+                                  child: Text("Annuler"),
+                                ),
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(context).pop(true),
+                                  child: Text("Supprimer",
+                                      style: TextStyle(color: Colors.red)),
+                                ),
+                              ],
+                            );
+                          },
+                        );
                       },
+                      onDismissed: (direction) async {
+                        final deletedIndex = index;
+                        final deletedEtape =
+                            widget.parcours.etapes[deletedIndex];
+
+                        setState(() {
+                          widget.parcours.etapes.removeAt(deletedIndex);
+                          if (_etapeActuelle >= deletedIndex) {
+                            _etapeActuelle = widget.parcours.etapes.isNotEmpty
+                                ? max(0, _etapeActuelle - 1)
+                                : -1;
+                          }
+                        });
+
+                        // Mise à jour de la carte
+                        if (_mapInitialized && _mapboxMap != null) {
+                          try {
+                            // Nouvelle approche
+                            final annotations = _mapboxMap!.annotations;
+
+                            // 1. Supprimer tous les marqueurs
+                            final pointManager = await annotations
+                                .createPointAnnotationManager();
+                            await pointManager.deleteAll();
+
+                            // 2. Supprimer tous les tracés
+                            final lineManager = await annotations
+                                .createPolylineAnnotationManager();
+                            await lineManager.deleteAll();
+
+                            // 3. Recréer les éléments
+                            await _addMarkers();
+                            await _drawRoute();
+                          } catch (e) {
+                            debugPrint("Erreur mise à jour carte: $e");
+                          }
+                        }
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text("Étape supprimée"),
+                            duration: Duration(seconds: 2),
+                            action: SnackBarAction(
+                              label: "Annuler",
+                              onPressed: () async {
+                                setState(() {
+                                  widget.parcours.etapes
+                                      .insert(deletedIndex, deletedEtape);
+                                  if (_etapeActuelle >= deletedIndex) {
+                                    _etapeActuelle++;
+                                  }
+                                });
+
+                                if (_mapInitialized && _mapboxMap != null) {
+                                  final annotations = _mapboxMap!.annotations;
+                                  final pointManager = await annotations
+                                      .createPointAnnotationManager();
+                                  final lineManager = await annotations
+                                      .createPolylineAnnotationManager();
+                                  await pointManager.deleteAll();
+                                  await lineManager.deleteAll();
+                                  await _addMarkers();
+                                  await _drawRoute();
+                                }
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                      child: EtapeCard(
+                        etape: etape,
+                        index: index,
+                        isActive: isActive,
+                        showFullDetails: _showDetails,
+                        onTap: () {
+                          setState(() {
+                            _etapeActuelle = index;
+                          });
+                          _updateActiveMarker();
+                          _animateCameraToEtape(etape);
+                        },
+                      ),
                     );
                   },
                 ),
@@ -377,12 +491,11 @@ class _ParcoursScreenState extends State<ParcoursScreen> with SingleTickerProvid
         ),
       ),
     ).animate().slideY(
-      begin: 1,
-      end: 0,
-      delay: 200.ms,
-      duration: 500.ms,
-      curve: Curves.easeOutQuint
-    );
+        begin: 1,
+        end: 0,
+        delay: 200.ms,
+        duration: 500.ms,
+        curve: Curves.easeOutQuint);
   }
   
   Widget _buildFloatingButtons() {

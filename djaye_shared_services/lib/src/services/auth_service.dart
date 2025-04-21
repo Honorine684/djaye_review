@@ -16,7 +16,8 @@ class Auth {
     required String prenom,
     required String email,
     required String password,
-    required String role, 
+    required String role,
+    String? pseudo,
     String? photo = '',
     String? phone = '',
     String? location = '',
@@ -30,13 +31,25 @@ class Auth {
         );
       }
 
-      UserCredential userCredential = await _firebaseAuth.createUserWithEmailAndPassword(
+      if (role == 'client') {
+        if (pseudo == null || pseudo.isEmpty) {
+          throw Exception("Le pseudo est obligatoire pour le rôle client.");
+        }
+
+        final exists = await isPseudoTaken(pseudo);
+        if (exists) {
+          throw Exception("Ce pseudo est déjà utilisé.");
+        }
+      }
+
+      UserCredential userCredential =
+          await _firebaseAuth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
 
       if (userCredential.user != null) {
-        await firestore.collection('users').doc(userCredential.user!.uid).set({
+        final userData = {
           'nom': nom,
           'prenom': prenom,
           'email': email,
@@ -46,7 +59,14 @@ class Auth {
           'location': location,
           'website': website,
           'timestamp': Timestamp.now(),
-        });
+          if (pseudo != null && pseudo.isNotEmpty)
+            'pseudo': pseudo, 
+        };
+
+        await firestore
+            .collection('users')
+            .doc(userCredential.user!.uid)
+            .set(userData);
 
         await saveFCMToken(userCredential.user!.uid);
       }
@@ -61,7 +81,8 @@ class Auth {
 
   Future<void> signinWithEmailAndPassword(String email, String password) async {
     try {
-      UserCredential userCredential = await _firebaseAuth.signInWithEmailAndPassword(
+      UserCredential userCredential =
+          await _firebaseAuth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
@@ -78,29 +99,45 @@ class Auth {
     }
   }
 
-  Future<void> signInWithGoogle({required String role}) async { 
+  Future<void> signInWithGoogle({required String role, String? pseudo}) async {
     try {
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
       if (googleUser == null) return;
 
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
       final AuthCredential credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
 
-      final UserCredential result = await _firebaseAuth.signInWithCredential(credential);
+      final UserCredential result =
+          await _firebaseAuth.signInWithCredential(credential);
       final User? user = result.user;
 
       if (user != null) {
         if (result.additionalUserInfo?.isNewUser == true) {
+          if (role == 'client') {
+            if (pseudo == null || pseudo.isEmpty) {
+              throw Exception("Le pseudo est obligatoire pour le rôle client.");
+            }
+
+            final exists = await isPseudoTaken(pseudo);
+            if (exists) {
+              throw Exception("Ce pseudo est déjà utilisé.");
+            }
+          }
+
           await _addGoogleUser(
             userID: user.uid,
             email: googleUser.email,
-            firstName: googleUser.displayName?.split(' ').first ?? 'Utilisateur',
-            lastName: googleUser.displayName?.split(' ').skip(1).join(' ') ?? '',
+            firstName:
+                googleUser.displayName?.split(' ').first ?? 'Utilisateur',
+            lastName:
+                googleUser.displayName?.split(' ').skip(1).join(' ') ?? '',
             avatar: googleUser.photoUrl ?? '',
-            role: role, // ✅ ici
+            role: role,
+            pseudo: pseudo,
           );
         }
 
@@ -123,6 +160,7 @@ class Auth {
     required String email,
     required String avatar,
     required String role,
+    String? pseudo = '',
     String? phone = '',
     String? location = '',
     String? website = '',
@@ -134,6 +172,7 @@ class Auth {
         'email': email.isNotEmpty ? email : 'Non disponible',
         'photo': avatar.isNotEmpty ? avatar : '',
         'role': role,
+        'pseudo': pseudo,
         'phone': phone,
         'location': location,
         'website': website,
@@ -160,7 +199,10 @@ class Auth {
 
   Future<void> removeFCMToken(String userId) async {
     try {
-      await firestore.collection('users').doc(userId).update({'fcmToken': FieldValue.delete()});
+      await firestore
+          .collection('users')
+          .doc(userId)
+          .update({'fcmToken': FieldValue.delete()});
       print("Token supprimé pour $userId");
     } catch (e) {
       print("Erreur suppression FCM Token: $e");
@@ -172,11 +214,17 @@ class Auth {
       await _firebaseMessaging.requestPermission();
       String? newToken = await _firebaseMessaging.getToken();
 
-      DocumentSnapshot userDoc = await firestore.collection('users').doc(userId).get();
-      String? oldToken = userDoc.exists ? (userDoc.data() as Map<String, dynamic>)['fcmToken'] : null;
+      DocumentSnapshot userDoc =
+          await firestore.collection('users').doc(userId).get();
+      String? oldToken = userDoc.exists
+          ? (userDoc.data() as Map<String, dynamic>)['fcmToken']
+          : null;
 
       if (oldToken != newToken) {
-        await firestore.collection('users').doc(userId).set({'fcmToken': newToken}, SetOptions(merge: true));
+        await firestore
+            .collection('users')
+            .doc(userId)
+            .set({'fcmToken': newToken}, SetOptions(merge: true));
         print("FCM Token mis à jour pour $userId");
       } else {
         print("⚠️ FCM Token inchangé pour $userId");
@@ -195,7 +243,8 @@ class Auth {
 
   Future<String?> getUserFCMToken(String userId) async {
     try {
-      DocumentSnapshot userDoc = await firestore.collection('users').doc(userId).get();
+      DocumentSnapshot userDoc =
+          await firestore.collection('users').doc(userId).get();
       if (userDoc.exists) {
         return (userDoc.data() as Map<String, dynamic>)['fcmToken'] as String?;
       }
@@ -203,5 +252,20 @@ class Auth {
       print("Erreur lors de la récupération du FCM Token: $e");
     }
     return null;
+  }
+
+  Future<bool> isPseudoTaken(String pseudo) async {
+    try {
+      final querySnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .where('pseudo', isEqualTo: pseudo)
+          .limit(1)
+          .get();
+
+      return querySnapshot.docs.isNotEmpty;
+    } catch (e) {
+      print('Erreur lors de la vérification du pseudo : $e');
+      rethrow;
+    }
   }
 }

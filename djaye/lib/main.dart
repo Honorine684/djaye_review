@@ -1,9 +1,12 @@
 import 'package:djaye/firebase_options.dart';
+import 'package:djaye/pages/auth/redirection_page.dart';
 import 'package:djaye/pages/community/community_screen.dart';
 import 'package:djaye/pages/map/mabox_page.dart';
 import 'package:djaye/pages/mood/mood_selection_screen.dart';
+import 'package:djaye/pages/notification/notification_screen.dart';
 import 'package:djaye/pages/parcours/parcours_creation_page.dart';
 import 'package:djaye/pages/parcours/parcours_screen.dart';
+import 'package:djaye/pages/profil/page_profil.dart';
 import 'package:djaye/pages/voice/voice_search_widget.dart';
 import 'package:djaye/providers/theme_provider.dart';
 import 'package:djaye/test/items/user_home_page.dart';
@@ -16,10 +19,12 @@ import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart'; 
-
+import 'package:intl/date_symbol_data_local.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await initializeDateFormatting('fr_FR');
   
   // Chargement du fichier .env pour Mapbox
   await setup();
@@ -37,7 +42,7 @@ Future<void> main() async {
 Future<void> setup() async{
   //initialisation du env
   await dotenv.load(fileName: ".env");
-  MapboxOptions.setAccessToken(dotenv.env["MAPBOX_ACCESS_TOKEN"]!,);
+  MapboxOptions.setAccessToken(dotenv.env["MAPBOX_ACCESS_TOKEN"]!);
 }
 
 class MyApp extends StatelessWidget {
@@ -46,8 +51,8 @@ class MyApp extends StatelessWidget {
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, _) {
         return MaterialApp(
-          title: 'Djaye Plus',
-          home: MoodCheckWrapper(),
+          title: 'Djaye',
+          home: RedirectionPage(), 
           debugShowCheckedModeBanner: false,
           theme: themeProvider.getTheme(),
         );
@@ -139,7 +144,7 @@ class _MainAppState extends State<MainApp> {
       UserHomePage(),
       ParcoursScreen(parcours: _testParcours), 
       CommunityScreen(),
-      MapBoxScreen(),
+      ProfilePage(),
     ];
   }
 
@@ -166,7 +171,7 @@ class _MainAppState extends State<MainApp> {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => ParcoursCreationPage(initialQuery: query),
+          builder: (context) => ParcoursCreationPage(),
         ),
       );
     }
