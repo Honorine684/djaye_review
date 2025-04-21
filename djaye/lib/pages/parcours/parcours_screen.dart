@@ -109,6 +109,8 @@ class _ParcoursScreenState extends State<ParcoursScreen> with SingleTickerProvid
   }
   
   Widget _buildMapbox() {
+  final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
   return SizedBox.expand(
     child: MapWidget(
       key: ValueKey("mapWidget"),
@@ -121,7 +123,7 @@ class _ParcoursScreenState extends State<ParcoursScreen> with SingleTickerProvid
         ),
         zoom: 14.0,
       ),
-      styleUri: MapboxStyles.MAPBOX_STREETS,
+      styleUri: isDarkMode ?  MapboxStyles.DARK : MapboxStyles.MAPBOX_STREETS,
       onMapCreated: _onMapCreated,
       onStyleLoadedListener: _onStyleLoaded,
     ),
@@ -129,6 +131,8 @@ class _ParcoursScreenState extends State<ParcoursScreen> with SingleTickerProvid
 }
   
   Widget _buildHeaderOverlay() {
+  final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return Positioned(
       top: MediaQuery.of(context).padding.top + kToolbarHeight,
       left: 16,
@@ -167,7 +171,7 @@ class _ParcoursScreenState extends State<ParcoursScreen> with SingleTickerProvid
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: isDarkMode ? DjayeColors.lightText : DjayeColors.primary
                           ),
                         ),
                       ),
