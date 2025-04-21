@@ -1,42 +1,54 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import 'partner_model.dart';
-import 'partner_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'dart:math';
 
-class EditPartnerScreen extends StatefulWidget {
-  final Partner partner;
+class PartnerFormScreen extends StatefulWidget {
+  final String? partnershipId; 
 
-  const EditPartnerScreen({super.key, required this.partner});
+  const PartnerFormScreen({super.key, this.partnershipId});
 
   @override
-  _EditPartnerScreenState createState() => _EditPartnerScreenState();
+  _PartnerFormScreenState createState() => _PartnerFormScreenState();
 }
 
-class _EditPartnerScreenState extends State<EditPartnerScreen> with SingleTickerProviderStateMixin {
+class _PartnerFormScreenState extends State<PartnerFormScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
-  final int _totalPages = 3;
-  AnimationController? _animationController;
-  Animation<double>? _nextButtonAnimation;
+  final _formKeys = List.generate(2, (index) => GlobalKey<FormState>()); 
   
- final formPageKeys = List.generate(3, (index) => GlobalKey<FormState>());
+  final _businessNameController = TextEditingController();
+  final _businessTypeController = TextEditingController();
+  final _startDateController = TextEditingController();
+  final _endDateController = TextEditingController();
+  final _commissionRateController = TextEditingController(text: '0.0');
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   
-  // Form controllers
-  late TextEditingController _businessNameController;
-  late TextEditingController _businessTypeController;
-  late TextEditingController _startDateController;
-  late TextEditingController _endDateController;
-  late TextEditingController _commissionRateController;
-  String? _niveauPartenariat;
+  bool _isExistingPartner = false;
+  String? _selectedExistingPartnerId;
+  bool _createWithDefaultPassword = true;
+  String? _selectedPlaceId;
+  List<Map<String, dynamic>> _existingPartners = [];
+  List<Map<String, dynamic>> _existingPlaces = [];
+  bool _isLoadingPartners = true;
+  bool _isLoadingPlaces = true;
+  bool _isLoadingPartnerData = false;
   
-  late DateTime _startDate;
-  late DateTime _endDate;
-  late double _commissionRate;
+  String? _niveauPartenariat = 'Standard';
+  DateTime? _startDate;
+  DateTime? _endDate;
+  bool _isSending = false;
   
+  bool _isEditMode = false;
+  String? _partnerId;
+  String? _userId;
+
   List<String> businessTypes = [
-    'Restaurant', 'Bar', 'Café', 'Hôtel', 'Boutique', 'Artisanat', 
-    'Site touristique', 'Transport', 'Autre'
+    'Restaurant', 'Bar', 'Café', 'Hôtel', 'Boutique', 
+    'Artisanat', 'Site touristique', 'Transport', 'Autre'
   ];
   
   List<String> partnershipLevels = ['Standard', 'Premium', 'Gold'];
@@ -44,59 +56,146 @@ class _EditPartnerScreenState extends State<EditPartnerScreen> with SingleTicker
   @override
   void initState() {
     super.initState();
-    // Initialiser les contrôleurs avec les valeurs du partenaire
-    _businessNameController = TextEditingController(text: widget.partner.businessName);
-    _businessTypeController = TextEditingController(text: widget.partner.businessType);
-    _startDate = widget.partner.datePartenariatDebut;
-    _endDate = widget.partner.datePartenariatFin;
-    _startDateController = TextEditingController(text: DateFormat('dd-MM-yyyy').format(_startDate));
-    _endDateController = TextEditingController(text: DateFormat('dd-MM-yyyy').format(_endDate));
-    _commissionRateController = TextEditingController(text: widget.partner.tauxCommission.toString());
-    _niveauPartenariat = widget.partner.niveauPartenariat;
-    _commissionRate = widget.partner.tauxCommission;
     
-    _animationController = AnimationController(
-      duration: Duration(milliseconds: 400),
-      vsync: this,
-    );
+    _isEditMode = widget.partnershipId != null;
+    _partnerId = widget.partnershipId;
     
-    _nextButtonAnimation = Tween<double>(begin: 1.0, end: 1.1).animate(
-      CurvedAnimation(parent: _animationController!, curve: Curves.easeInOut)
-    );
+    _startDate = DateTime.now();
+    _endDate = DateTime.now().add(const Duration(days: 365));
+    _startDateController.text = DateFormat('dd-MM-yyyy').format(_startDate!);
+    _endDateController.text = DateFormat('dd-MM-yyyy').format(_endDate!);
     
-    _animationController!.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        _animationController!.reverse();
-      }
-    });
+    _loadExistingPartners();
+    _loadExistingPlaces();
     
-    // Start button pulse animation
-    _animationController!.repeat(reverse: true);
+    if (_isEditMode) {
+      _loadPartnerData();
+    }
   }
 
   @override
   void dispose() {
     _pageController.dispose();
-    _animationController!.dispose();
     _businessNameController.dispose();
     _businessTypeController.dispose();
     _startDateController.dispose();
     _endDateController.dispose();
     _commissionRateController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
     super.dispose();
+  }
+  
+  Future<void> _loadPartnerData() async {
+    setState(() => _isLoadingPartnerData = true);
+    
+    try {
+      final partnershipDoc = await FirebaseFirestore.instance
+          .collection('partenariats')
+          .doc(_partnerId)
+          .get();
+      
+      if (!partnershipDoc.exists) {
+        throw Exception('Partenariat non trouvé');
+      }
+      
+      final partnershipData = partnershipDoc.data()!;
+      _userId = partnershipData['userId'];
+      
+      _selectedPlaceId = partnershipData['entityId'];
+      _niveauPartenariat = partnershipData['niveauPartenariat'];
+      
+      if (partnershipData['datePartenariatDebut'] != null) {
+        _startDate = partnershipData['datePartenariatDebut'].toDate();
+        _startDateController.text = DateFormat('dd-MM-yyyy').format(_startDate!);
+      }
+      
+      if (partnershipData['datePartenariatFin'] != null) {
+        _endDate = partnershipData['datePartenariatFin'].toDate();
+        _endDateController.text = DateFormat('dd-MM-yyyy').format(_endDate!);
+      }
+      
+      _commissionRateController.text = partnershipData['tauxCommission'].toString();
+      
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(_userId)
+          .get();
+      
+      if (userDoc.exists) {
+        final userData = userDoc.data()!;
+        _businessNameController.text = userData['nom'] ?? '';
+        _businessTypeController.text = userData['businessType'] ?? businessTypes.first;
+        _emailController.text = userData['email'] ?? '';
+        _phoneController.text = userData['phone'] ?? '';
+      }
+      
+      setState(() => _isLoadingPartnerData = false);
+    } catch (e) {
+      debugPrint("Erreur lors du chargement des données du partenaire: $e");
+      setState(() => _isLoadingPartnerData = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Erreur: ${e.toString()}")),
+      );
+    }
+  }
+
+  Future<void> _loadExistingPartners() async {
+    setState(() => _isLoadingPartners = true);
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .where('role', isEqualTo: 'partenaire')
+          .get();
+      
+      setState(() {
+        _existingPartners = snapshot.docs
+            .map((doc) => {
+                  'id': doc.id,
+                  'nom': doc.data()['nom'] ?? 'Sans nom',
+                  'email': doc.data()['email'] ?? '',
+                })
+            .toList();
+        _isLoadingPartners = false;
+      });
+    } catch (e) {
+      debugPrint("Erreur lors du chargement des partenaires: $e");
+      setState(() => _isLoadingPartners = false);
+    }
+  }
+
+  Future<void> _loadExistingPlaces() async {
+    setState(() => _isLoadingPlaces = true);
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('lieux')
+          .get();
+      
+      setState(() {
+        _existingPlaces = snapshot.docs
+            .map((doc) => {
+                  'id': doc.id,
+                  'nom': doc.data()['nom'] ?? 'Sans nom',
+                  'adresse': doc.data()['adresse'] ?? 'Aucune adresse',
+                })
+            .toList();
+        _isLoadingPlaces = false;
+      });
+    } catch (e) {
+      debugPrint("Erreur lors du chargement des lieux: $e");
+      setState(() => _isLoadingPlaces = false);
+    }
   }
 
   void _nextPage() {
-    if (_currentPage < _totalPages - 1) {
-      // Valider le formulaire actuel avant de passer à la page suivante
-      if (formPageKeys[_currentPage].currentState?.validate() ?? false) {
+    if (_currentPage < 1) { 
+      if (_formKeys[_currentPage].currentState?.validate() ?? false) {
         _pageController.nextPage(
-          duration: Duration(milliseconds: 500),
-          curve: Curves.easeInOutCubic,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
         );
       }
     } else {
-      // Soumettre le formulaire
       _submitForm();
     }
   }
@@ -104,68 +203,232 @@ class _EditPartnerScreenState extends State<EditPartnerScreen> with SingleTicker
   void _previousPage() {
     if (_currentPage > 0) {
       _pageController.previousPage(
-        duration: Duration(milliseconds: 500),
-        curve: Curves.easeInOutCubic,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
       );
     }
   }
 
-  void _submitForm() {
-    if (formPageKeys[_currentPage].currentState?.validate() ?? false) {
-      final partnerService = Provider.of<PartnerService>(context, listen: false);
-      
-      // Créer une mise à jour du partenaire
-   final updatedPartner = Partner(
-  id: widget.partner.id,
-  businessName: _businessNameController.text.trim(),
-  businessType: _businessTypeController.text.trim(),
-  placeId: widget.partner.placeId,
-  niveauPartenariat: _niveauPartenariat!,
-  datePartenariatDebut: _startDate,
-  datePartenariatFin: _endDate,
-  tauxCommission: double.parse(_commissionRateController.text),
-  status: widget.partner.status,
-  email: widget.partner.email, // Conserve l'email existant
-  phone: widget.partner.phone, // Conserve le téléphone existant
-  accountActivated: widget.partner.accountActivated, // Conserve le statut d'activation
-);
-      
-      // Mettre à jour le partenaire
-      partnerService.updatePartner(updatedPartner);
-      
-      // Afficher une confirmation
+  Future<void> _submitForm() async {
+    if (!(_formKeys[_currentPage].currentState?.validate() ?? false)) return;
+    if (_selectedPlaceId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Veuillez sélectionner un lieu')),
+      );
+      return;
+    }
+
+    setState(() => _isSending = true);
+
+    try {
+      if (_isEditMode) {
+        await _updatePartner();
+      } else if (_isExistingPartner) {
+        await _assignEntityToExistingPartner();
+      } else {
+        await _createNewPartner();
+      }
+
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Partenaire mis à jour avec succès'),
+          content: Text(_isEditMode 
+              ? 'Partenaire mis à jour avec succès !'
+              : _isExistingPartner 
+                ? 'Affectation réussie !' 
+                : 'Partenaire créé avec succès !'),
           backgroundColor: Colors.green,
         ),
       );
-      
-      // Retourner à l'écran précédent
       Navigator.pop(context);
+    } catch (e) {
+      debugPrint("Erreur: ${e.toString()}");
+      setState(() => _isSending = false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Erreur: ${e.toString()}")),
+      );
+    }
+  }
+  
+  Future<void> _updatePartner() async {
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(_userId).update({
+        'nom': _businessNameController.text.trim(),
+        'email': _emailController.text.trim(),
+        'phone': _phoneController.text.trim(),
+        'businessType': _businessTypeController.text.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      await FirebaseFirestore.instance.collection('partenariats').doc(_partnerId).update({
+        'niveauPartenariat': _niveauPartenariat,
+        'datePartenariatDebut': _startDate,
+        'datePartenariatFin': _endDate,
+        'tauxCommission': double.parse(_commissionRateController.text),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      
+      final entityType = await _determineEntityType(_selectedPlaceId!);
+      await FirebaseFirestore.instance
+          .collection(entityType == 'lieu' ? 'lieux' : 'evenements')
+          .doc(_selectedPlaceId!)
+          .update({
+        'partenaireId': _userId,
+        'etat':'partenaire',
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint("Erreur lors de la mise à jour du partenaire: $e");
+      rethrow;
+    }
+  }
+
+  Future<void> _assignEntityToExistingPartner() async {
+    final entityType = await _determineEntityType(_selectedPlaceId!);
+    
+    await FirebaseFirestore.instance
+        .collection(entityType == 'lieu' ? 'lieux' : 'evenements')
+        .doc(_selectedPlaceId!)
+        .update({
+      'partenaireId': _selectedExistingPartnerId,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
+    await FirebaseFirestore.instance.collection('partenariats').add({
+      'userId': _selectedExistingPartnerId,
+      'entityId': _selectedPlaceId,
+      'entityType': entityType,
+      'niveauPartenariat': _niveauPartenariat,
+      'datePartenariatDebut': _startDate,
+      'datePartenariatFin': _endDate,
+      'tauxCommission': double.parse(_commissionRateController.text),
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> _createNewPartner() async {
+    final password = _createWithDefaultPassword ? "1234dd" : _generateRandomPassword();
+    final entityType = await _determineEntityType(_selectedPlaceId!);
+
+    final userCredential = await FirebaseAuth.instance
+        .createUserWithEmailAndPassword(
+          email: _emailController.text.trim(),
+          password: password,
+        );
+
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(userCredential.user!.uid)
+        .set({
+      'nom': _businessNameController.text.trim(),
+      'email': _emailController.text.trim(),
+      'phone': _phoneController.text.trim(),
+      'role': 'partenaire',
+      'businessType': _businessTypeController.text.trim(),
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    await FirebaseFirestore.instance
+        .collection(entityType == 'lieu' ? 'lieux' : 'evenements')
+        .doc(_selectedPlaceId!)
+        .update({
+      'partenaireId': userCredential.user!.uid,
+      'etat':'partenaire',
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
+    await FirebaseFirestore.instance.collection('partenariats').add({
+      'userId': userCredential.user!.uid,
+      'entityId': _selectedPlaceId,
+      'entityType': entityType,
+      'niveauPartenariat': _niveauPartenariat,
+      'datePartenariatDebut': _startDate,
+      'datePartenariatFin': _endDate,
+      'tauxCommission': double.parse(_commissionRateController.text),
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    await _sendWelcomeEmail(
+      email: _emailController.text.trim(),
+      businessName: _businessNameController.text.trim(),
+      password: password,
+    );
+  }
+
+  Future<String> _determineEntityType(String entityId) async {
+    final lieuDoc = await FirebaseFirestore.instance.collection('lieux').doc(entityId).get();
+    return lieuDoc.exists ? 'lieu' : 'evenement';
+  }
+
+  String _generateRandomPassword() {
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    final random = Random.secure();
+    return String.fromCharCodes(Iterable.generate(
+      10, (_) => chars.codeUnitAt(random.nextInt(chars.length))),
+    );
+  }
+
+  Future<void> _sendWelcomeEmail({
+    required String email,
+    required String businessName,
+    required String password,
+  }) async {
+    try {
+      final subject = 'Bienvenue dans notre programme de partenariat';
+      final body = '''
+Bonjour $businessName,
+
+Votre compte partenaire a été créé avec succès.
+
+Email: $email
+Mot de passe: $password
+
+Vous pouvez vous connecter à l'application dès maintenant.
+
+Cordialement,
+L'équipe djaye
+''';
+
+      final url = 'mailto:$email?subject=${Uri.encodeComponent(subject)}&body=${Uri.encodeComponent(body)}';
+      
+      if (await canLaunch(url)) {
+        await launch(url);
+      } else {
+        debugPrint("Impossible d'ouvrir le client email");
+        await FirebaseFirestore.instance.collection('pending_emails').add({
+          'to': email,
+          'subject': subject,
+          'body': body,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+    } catch (e) {
+      debugPrint("Erreur lors de l'envoi de l'email: $e");
+      await FirebaseFirestore.instance.collection('email_errors').add({
+        'email': email,
+        'error': e.toString(),
+        'timestamp': FieldValue.serverTimestamp(),
+      });
     }
   }
 
   Future<void> _selectDate(BuildContext context, bool isStartDate) async {
-    final DateTime initialDate = isStartDate ? _startDate : _endDate;
-    final DateTime firstDate = isStartDate ? DateTime.now().subtract(Duration(days: 365)) : _startDate;
-    final DateTime lastDate = isStartDate ? _endDate : DateTime.now().add(Duration(days: 3650));
-    
-    final DateTime? picked = await showDatePicker(
+    final picked = await showDatePicker(
       context: context,
-      initialDate: initialDate,
-      firstDate: firstDate,
-      lastDate: lastDate,
+      initialDate: isStartDate ? _startDate! : _endDate!,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
     );
     
     if (picked != null) {
       setState(() {
         if (isStartDate) {
           _startDate = picked;
-          _startDateController.text = DateFormat('dd-MM-yyyy').format(_startDate);
+          _startDateController.text = DateFormat('dd-MM-yyyy').format(picked);
         } else {
           _endDate = picked;
-          _endDateController.text = DateFormat('dd-MM-yyyy').format(_endDate);
+          _endDateController.text = DateFormat('dd-MM-yyyy').format(picked);
         }
       });
     }
@@ -173,34 +436,39 @@ class _EditPartnerScreenState extends State<EditPartnerScreen> with SingleTicker
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    
+    if (_isLoadingPartnerData) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(_isEditMode ? 'Modifier le partenaire' : 'Ajouter un partenaire'),
+        ),
+        body: const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: theme.appBarTheme.backgroundColor,
-        title: Text('Modifier le partenaire',
-            style: TextStyle(color: theme.appBarTheme.foregroundColor)),
+        title: Text(_isEditMode ? 'Modifier le partenaire' : 'Ajouter un partenaire'),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: theme.appBarTheme.foregroundColor),
-          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _isSending ? null : () => Navigator.pop(context),
         ),
       ),
       body: Column(
         children: [
-          // Indicateur de progression
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Row(
-              children: List.generate(_totalPages, (index) {
+              children: List.generate(2, (index) {
                 return Expanded(
                   child: Container(
                     height: 4,
-                    margin: EdgeInsets.symmetric(horizontal: 4),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
                     decoration: BoxDecoration(
                       color: _currentPage >= index
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.primary.withOpacity(0.3),
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.primary.withOpacity(0.3),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -209,56 +477,41 @@ class _EditPartnerScreenState extends State<EditPartnerScreen> with SingleTicker
             ),
           ),
           
-          // Pages du formulaire
           Expanded(
             child: PageView(
               controller: _pageController,
-              physics: NeverScrollableScrollPhysics(),
-              onPageChanged: (page) {
-                setState(() {
-                  _currentPage = page;
-                });
-              },
+              physics: const NeverScrollableScrollPhysics(),
+              onPageChanged: (page) => setState(() => _currentPage = page),
               children: [
-                _buildInfoBasicPage(theme),
-                _buildDatePage(theme),
-                _buildDetailPage(theme),
+                _buildPartnerInfoPage(context), 
+                _buildPlaceAndDetailsPage(context), 
               ],
             ),
           ),
           
-          // Boutons de navigation
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 if (_currentPage > 0)
-                  ElevatedButton.icon(
-                    icon: Icon(Icons.arrow_back),
-                    label: Text('Précédent'),
-                    onPressed: _previousPage,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.colorScheme.secondary,
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    ),
+                  ElevatedButton(
+                    onPressed: _isSending ? null : _previousPage,
+                    child: const Text('Précédent'),
                   )
                 else
-                  SizedBox(width: 120),
+                  const SizedBox(width: 100),
                 
-                ScaleTransition(
-                  scale: _nextButtonAnimation!,
-                  child: ElevatedButton.icon(
-                    icon: Icon(_currentPage < _totalPages - 1 ? Icons.arrow_forward : Icons.check),
-                    label: Text(_currentPage < _totalPages - 1 ? 'Suivant' : 'Enregistrer'),
-                    onPressed: _nextPage,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.colorScheme.primary,
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    ),
-                  ),
+                ElevatedButton(
+                  onPressed: _isSending ? null : _nextPage,
+                  child: Text(
+                    _currentPage < 1 
+                      ? 'Suivant' 
+                      : _isSending 
+                        ? 'Envoi...' 
+                        : _isEditMode 
+                          ? 'Mettre à jour' 
+                          : 'Confirmer'),
                 ),
               ],
             ),
@@ -268,60 +521,81 @@ class _EditPartnerScreenState extends State<EditPartnerScreen> with SingleTicker
     );
   }
 
-  Widget _buildInfoBasicPage(ThemeData theme) {
+  Widget _buildPartnerInfoPage(BuildContext context) {
     return Form(
-      key: formPageKeys[0],
+      key: _formKeys[0],
       child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  padding: EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.business,
-                    size: 48,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            if (!_isEditMode) ...[
+              const Text(
+                'Type de partenaire',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
-              SizedBox(height: 24),
-              Text(
-                'Informations de base',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: theme.textTheme.titleLarge?.color,
-                ),
+              const SizedBox(height: 20),
+              RadioListTile<bool>(
+                title: const Text('Nouveau partenaire'),
+                value: false,
+                groupValue: _isExistingPartner,
+                onChanged: (value) => setState(() => _isExistingPartner = value!),
               ),
-              SizedBox(height: 24),
+              RadioListTile<bool>(
+                title: const Text('Partenaire existant'),
+                value: true,
+                groupValue: _isExistingPartner,
+                onChanged: (value) => setState(() => _isExistingPartner = value!),
+              ),
+              const SizedBox(height: 20),
+            ],
+            
+            if (!_isEditMode && _isExistingPartner) ...[
+              const Text(
+                'Sélection du partenaire',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 16),
+              if (_isLoadingPartners)
+                const CircularProgressIndicator()
+              else if (_existingPartners.isEmpty)
+                const Text('Aucun partenaire disponible')
+              else
+                DropdownButtonFormField<String>(
+                  value: _selectedExistingPartnerId,
+                  decoration: const InputDecoration(
+                    labelText: 'Sélectionnez un partenaire',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: _existingPartners.map((partner) {
+                    return DropdownMenuItem<String>(
+                      value: partner['id'],
+                      child: Text('${partner['nom']} (${partner['email']})'),
+                    );
+                  }).toList(),
+                  onChanged: (value) => setState(() => _selectedExistingPartnerId = value),
+                  validator: (value) => value == null ? 'Sélection obligatoire' : null,
+                ),
+            ] else ...[
+              const Text(
+                'Informations du partenaire',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: _businessNameController,
-                decoration: InputDecoration(
-                  labelText: 'Nom de l\'établissement',
+                decoration: const InputDecoration(
+                  labelText: 'Nom du représentant',
                   border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.store),
                 ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Veuillez entrer le nom de l\'établissement';
-                  }
-                  return null;
-                },
+                validator: (value) => value?.isEmpty ?? true ? 'Champ obligatoire' : null,
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: _businessTypeController.text,
-                decoration: InputDecoration(
+                value: _businessTypeController.text.isNotEmpty ? 
+                       _businessTypeController.text : businessTypes.first,
+                decoration: const InputDecoration(
                   labelText: 'Type d\'établissement',
                   border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.category),
                 ),
                 items: businessTypes.map((type) {
                   return DropdownMenuItem<String>(
@@ -329,373 +603,155 @@ class _EditPartnerScreenState extends State<EditPartnerScreen> with SingleTicker
                     child: Text(type),
                   );
                 }).toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    _businessTypeController.text = value;
-                  }
-                },
+                onChanged: (value) => _businessTypeController.text = value ?? '',
+                validator: (value) => value?.isEmpty ?? true ? 'Sélection obligatoire' : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _emailController,
+                enabled: !_isEditMode, 
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  border: OutlineInputBorder(),
+                ),
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Veuillez sélectionner un type d\'établissement';
-                  }
+                  if (value?.isEmpty ?? true) return 'Email obligatoire';
+                  if (!value!.contains('@')) return 'Email invalide';
                   return null;
                 },
               ),
-              SizedBox(height: 24),
-              Text(
-                'L\'ID de lieu actuel est: ${widget.partner.placeId}',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _phoneController,
+                decoration: const InputDecoration(
+                  labelText: 'Téléphone',
+                  border: OutlineInputBorder(),
                 ),
+                keyboardType: TextInputType.phone,
               ),
+              if (!_isEditMode) ...[
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  title: const Text('Utiliser le mot de passe par défaut (1234dd)'),
+                  value: _createWithDefaultPassword,
+                  onChanged: (value) => setState(() => _createWithDefaultPassword = value),
+                ),
+              ],
             ],
-          ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildDatePage(ThemeData theme) {
+  Widget _buildPlaceAndDetailsPage(BuildContext context) {
     return Form(
-      key: formPageKeys[1],
+      key: _formKeys[1],
       child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  padding: EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.date_range,
-                    size: 48,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-              ),
-              SizedBox(height: 24),
-              Text(
-                'Durée du partenariat',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: theme.textTheme.titleLarge?.color,
-                ),
-              ),
-              SizedBox(height: 24),
-              TextFormField(
-                controller: _startDateController,
-                decoration: InputDecoration(
-                  labelText: 'Date de début',
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            const Text(
+              'Lieu et détails du partenariat',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 20),
+            
+            const Text(
+              'Sélection du lieu associé',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 10),
+            if (_isLoadingPlaces)
+              const CircularProgressIndicator()
+            else if (_existingPlaces.isEmpty)
+              const Text('Aucun lieu disponible')
+            else
+              DropdownButtonFormField<String>(
+                value: _selectedPlaceId,
+               //  readOnly: _isEditMode, 
+                decoration: const InputDecoration(
+                  labelText: 'Sélectionnez un lieu',
                   border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.event),
-                  suffixIcon: IconButton(
-                    icon: Icon(Icons.calendar_today),
-                    onPressed: () => _selectDate(context, true),
-                  ),
                 ),
-                readOnly: true,
-                onTap: () => _selectDate(context, true),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Veuillez sélectionner une date de début';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 16),
-              TextFormField(
-                controller: _endDateController,
-                decoration: InputDecoration(
-                  labelText: 'Date de fin',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.event_available),
-                  suffixIcon: IconButton(
-                    icon: Icon(Icons.calendar_today),
-                    onPressed: () => _selectDate(context, false),
-                  ),
-                ),
-                readOnly: true,
-                onTap: () => _selectDate(context, false),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Veuillez sélectionner une date de fin';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 24),
-              Card(
-                color: theme.colorScheme.primary.withOpacity(0.1),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.info_outline, color: theme.colorScheme.primary),
-                          SizedBox(width: 8),
-                          Text(
-                            'Information',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        'La durée du partenariat détermine la période de collaboration et les avantages associés.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: theme.textTheme.bodyMedium?.color,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDetailPage(ThemeData theme) {
-    return Form(
-      key: formPageKeys[2],
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  padding: EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.settings,
-                    size: 48,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-              ),
-              SizedBox(height: 24),
-              Text(
-                'Détails du partenariat',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: theme.textTheme.titleLarge?.color,
-                ),
-              ),
-              SizedBox(height: 24),
-              Text(
-                'Niveau de partenariat',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: theme.textTheme.titleMedium?.color,
-                ),
-              ),
-              SizedBox(height: 8),
-              Wrap(
-                spacing: 8.0,
-                children: partnershipLevels.map((level) {
-                  final isSelected = _niveauPartenariat == level;
-                  return ChoiceChip(
-                    label: Text(level),
-                    selected: isSelected,
-                    selectedColor: theme.colorScheme.primary,
-                    backgroundColor: theme.cardColor,
-                    labelStyle: TextStyle(
-                      color: isSelected ? Colors.white : theme.textTheme.bodyMedium?.color,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                    ),
-                    onSelected: (selected) {
-                      if (selected) {
-                        setState(() {
-                          _niveauPartenariat = level;
-                        });
-                      }
-                    },
+                items: _existingPlaces.map((place) {
+                  return DropdownMenuItem<String>(
+                    value: place['id'],
+                    child: Text('${place['nom']}'),
                   );
                 }).toList(),
+                onChanged: _isEditMode ? null : (value) => setState(() => _selectedPlaceId = value),
+               
+                validator: (value) => value == null ? 'Sélection obligatoire' : null,
               ),
-              SizedBox(height: 24),
-              Text(
-                'Taux de commission (%)',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: theme.textTheme.titleMedium?.color,
-                ),
+            const SizedBox(height: 30),
+            
+            const Text(
+              'Détails du partenariat',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 16),
+            
+            const Text('Niveau de partenariat:'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: partnershipLevels.map((level) {
+                return ChoiceChip(
+                  label: Text(level),
+                  selected: _niveauPartenariat == level,
+                  onSelected: (selected) {
+                    if (selected) setState(() => _niveauPartenariat = level);
+                  },
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 20),
+            
+            TextFormField(
+              controller: _commissionRateController,
+              decoration: const InputDecoration(
+                labelText: 'Taux de commission (%)',
+                border: OutlineInputBorder(),
               ),
-              SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _commissionRateController,
-                      keyboardType: TextInputType.numberWithOptions(decimal: true),
-                      decoration: InputDecoration(
-                        labelText: 'Taux de commission',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.percent),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Veuillez entrer un taux de commission';
-                        }
-                        try {
-                          final rate = double.parse(value);
-                          if (rate < 0 || rate > 100) {
-                            return 'Le taux doit être entre 0 et 100';
-                          }
-                        } catch (e) {
-                          return 'Veuillez entrer un nombre valide';
-                        }
-                        return null;
-                      },
-                      onChanged: (value) {
-                        try {
-                          _commissionRate = double.parse(value);
-                        } catch (e) {
-                          // Ignorer les erreurs de format
-                        }
-                      },
-                    ),
-                  ),
-                  SizedBox(width: 16),
-                  Container(
-                    height: 60,
-                    width: 60,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '${_commissionRate.toStringAsFixed(1)}%',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
+              keyboardType: TextInputType.number,
+              validator: (value) {
+                if (value?.isEmpty ?? true) return 'Champ obligatoire';
+                final rate = double.tryParse(value!);
+                if (rate == null) return 'Nombre invalide';
+                if (rate < 0 || rate > 100) return 'Doit être entre 0 et 100';
+                return null;
+              },
+            ),
+            const SizedBox(height: 20),
+            
+            // Dates
+            TextFormField(
+              controller: _startDateController,
+              decoration: const InputDecoration(
+                labelText: 'Date de début',
+                border: OutlineInputBorder(),
+                suffixIcon: Icon(Icons.calendar_today),
               ),
-              SizedBox(height: 24),
-              Card(
-                color: theme.cardColor,
-                elevation: 2,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Résumé du partenariat',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: theme.textTheme.titleMedium?.color,
-                        ),
-                      ),
-                      SizedBox(height: 16),
-                      _buildSummaryItem(
-                        icon: Icons.business,
-                        label: 'Établissement',
-                        value: _businessNameController.text,
-                        theme: theme,
-                      ),
-                      SizedBox(height: 8),
-                      _buildSummaryItem(
-                        icon: Icons.category,
-                        label: 'Type',
-                        value: _businessTypeController.text,
-                        theme: theme,
-                      ),
-                      SizedBox(height: 8),
-                      _buildSummaryItem(
-                        icon: Icons.date_range,
-                        label: 'Période',
-                        value: 'Du ${_startDateController.text} au ${_endDateController.text}',
-                        theme: theme,
-                      ),
-                      SizedBox(height: 8),
-                      _buildSummaryItem(
-                        icon: Icons.star,
-                        label: 'Niveau',
-                        value: _niveauPartenariat!,
-                        theme: theme,
-                      ),
-                      SizedBox(height: 8),
-                      _buildSummaryItem(
-                        icon: Icons.monetization_on,
-                        label: 'Commission',
-                        value: '${_commissionRateController.text}%',
-                        theme: theme,
-                      ),
-                      SizedBox(height: 8),
-                      _buildSummaryItem(
-                        icon: Icons.how_to_reg,
-                        label: 'Statut actuel',
-                        value: widget.partner.status,
-                        theme: theme,
-                      ),
-                    ],
-                  ),
-                ),
+              readOnly: true,
+              onTap: () => _selectDate(context, true),
+              validator: (value) => value?.isEmpty ?? true ? 'Champ obligatoire' : null,
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _endDateController,
+              decoration: const InputDecoration(
+                labelText: 'Date de fin',
+                border: OutlineInputBorder(),
+                suffixIcon: Icon(Icons.calendar_today),
               ),
-            ],
-          ),
+              readOnly: true,
+              onTap: () => _selectDate(context, false),
+              validator: (value) => value?.isEmpty ?? true ? 'Champ obligatoire' : null,
+            ),
+          ],
         ),
       ),
-    );
-  }
-
-  Widget _buildSummaryItem({
-    required IconData icon,
-    required String label,
-    required String value,
-    required ThemeData theme,
-  }) {
-    return Row(
-      children: [
-        Icon(icon, size: 16, color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7)),
-        SizedBox(width: 8),
-        Text(
-          '$label: ',
-          style: TextStyle(
-            fontSize: 14,
-            color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: theme.textTheme.bodyLarge?.color,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

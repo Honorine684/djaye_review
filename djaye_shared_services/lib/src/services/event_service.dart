@@ -16,8 +16,8 @@ class EventService {
   }
 
   Future<DocumentReference<Object?>> addEvent(
-    String adminId,
-    String adminNom,
+    String partenaireId,
+    String partenaireNom,
     String nom,
     String description,
     String lieuId,
@@ -33,18 +33,18 @@ class EventService {
     double prixEntree,
     List<String> equipements,
     List<String> images,
+    List<String> tags,
     String photoCouverture,
     {
-      String etat = "actif",
-      String organisateurId = '',
-      String organisateurNom = '',
+      String etat = "partenaire",
       bool visibilite = true,
+      String disponibiliteTicket = "non disponible"
     }
   ) async {
     try {
       DocumentReference eventRef = await evenement.add({
-        'adminId':adminId,
-        'adminNom':adminNom,
+        'partenaireId':partenaireId,
+        'partenaireNom':partenaireNom,
         'nom': nom,
         'description': description,
         'lieuId': lieuId,
@@ -60,11 +60,11 @@ class EventService {
         'prixEntree': prixEntree,
         'equipements': FieldValue.arrayUnion(equipements),
         'images': FieldValue.arrayUnion(images),
+        'tags': FieldValue.arrayUnion(tags),
         'photoCouverture': photoCouverture,
         'etat': etat,
-        'organisateurId': organisateurId,
-        'organisateurNom': organisateurNom,
         'visibilite':visibilite,
+        'disponibiliteTicket':disponibiliteTicket,
         'createdAt': FieldValue.serverTimestamp(),
       });
       return eventRef;

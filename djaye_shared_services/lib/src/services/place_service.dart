@@ -28,12 +28,15 @@ class PlaceService {
     double prixMaximum,
     List <String> equipements,
     List<String> images,
+    List<String> tags,
     String photoCouverture,
     String heureOuverture,
+    
     {
     String etat = "sans partenaire", 
     String partenaireId = '',
     String partenaireNom = '',
+    int views = 0,
     bool visibilite = true,
    
   }) async{ 
@@ -55,11 +58,13 @@ class PlaceService {
       'prixMaximum':prixMaximum,
       'equipements':FieldValue.arrayUnion(equipements),
       'images': FieldValue.arrayUnion(images),
+      'tags': FieldValue.arrayUnion(tags),
       'photoCouverture':photoCouverture,
       'heureOuverture':heureOuverture,
       'partenaireId':partenaireId,
       'partenaireNom':partenaireNom,
       'visibilite':visibilite,
+      'views':views,
       'createdAt': FieldValue.serverTimestamp(), 
       
     });

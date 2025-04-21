@@ -54,7 +54,8 @@ class _RedirectionpageState extends State<Redirectionpage> {
     return StreamBuilder(
       stream: Auth().authStateChange,
       builder: (context, snapshot) {
-        if (!_authChecked && snapshot.connectionState != ConnectionState.waiting) {
+        if (!_authChecked && snapshot.connectionState != ConnectionState.waiting) {// import 'package:djaye_shared_services/djaye_shared_services.dart';
+
           _authChecked = true;
         }
 

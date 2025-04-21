@@ -266,7 +266,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
   }
 
   Widget _buildEventCard(String id, Map<String, dynamic> data, bool isUpcoming, bool isPast  ) {
-    final theme = Theme.of(context);
+    Theme.of(context);
 
     final nom = data['nom'] ?? 'Sans nom';
     final lieu = data['lieuNom'] ?? 'Lieu inconnu';

@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/components/notification_badge.dart';
 import 'package:djaye_plus/notification/notification_page.dart';
 import 'package:djaye_plus/pages/add_event/event_management_screen.dart';
-import 'package:djaye_plus/pages/dashboard/partnership_management_screen.dart';
+import 'package:djaye_plus/partner/partner_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_plus/constants.dart';
 import 'package:icons_plus/icons_plus.dart';

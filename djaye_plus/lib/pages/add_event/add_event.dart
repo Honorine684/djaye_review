@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/components/date_time_picker.dart';
 import 'package:djaye_plus/components/location_picker.dart';
 import 'package:djaye_plus/components/photo_upload.dart';
+import 'package:djaye_plus/components/tag_selection.dart';
 import 'package:djaye_plus/pages/dashboard/dashboard_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -40,6 +41,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   double _prixEntree = 0.0;
   DateTime _dateDebut = DateTime.now().add(Duration(days: 1));
   DateTime _dateFin = DateTime.now().add(Duration(days: 1, hours: 3));
+  List<String> _tags = [];
   
   List<String> facilitiesOptions = [
     'Parking',
@@ -175,6 +177,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
         formData['prixEntree'],
         formData['equipements'],
         formData['images'],
+        formData['tags'],
         formData['imageCouverture'],
       );
       
@@ -259,6 +262,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       'equipements': _facilities,
       'images': imageUrls,
       'imageCouverture': imageUrls[coverImageIndex],
+      'tags':_tags
     };
   }
 
@@ -809,6 +813,17 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               }).toList(),
             ),
             SizedBox(height: 20),
+             Text('Tags du lieu', style: TextStyle(fontWeight: FontWeight.bold)),
+          SizedBox(height: 12),
+          TagSelectionWidget(
+            initialSelectedTags: _tags,
+            onTagsChanged: (selectedTags) {
+              setState(() {
+                _tags = selectedTags;
+              });
+            },
+          ),
+        SizedBox(height: 20),
           ],
         ),
       ),

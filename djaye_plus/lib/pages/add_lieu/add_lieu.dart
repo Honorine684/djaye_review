@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/components/photo_upload.dart';
 import 'package:djaye_plus/components/pick_availableHours.dart';
 import 'package:djaye_plus/components/pick_maps.dart';
+import 'package:djaye_plus/components/tag_selection.dart';
 import 'package:djaye_plus/pages/add_lieu/location_management_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -43,6 +44,8 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
   late HoursManager? _currentHoursManager;
   double _prixMinimum = 0.0;
   double _prixMaximum = 150000.0;
+    List<String> _tags = [];
+
   
   bool _shouldShowPriceRange() {
     if (selectedCategory == null) return false;
@@ -192,6 +195,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
         formData['prixMaximum'],
         formData['equipements'],
         formData['images'],
+        formData['tags'],
         formData['imageCouverture'],
         formData['horaires'],
       );
@@ -275,6 +279,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
       'prixMaximum': _shouldShowPriceRange() ? _prixMaximum : 0.0,
       'equipements': _facilities,
       'images': imageUrls,
+      'tags':_tags,
       'imageCouverture': imageUrls[coverImageIndex],
       'horaires': _currentHoursManager?.getFormattedSchedule(context) ?? '',
     };
@@ -768,47 +773,57 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
       ));
   }
 
-  Widget _buildDetailsForm() {
-    final bool showPriceRange = _shouldShowPriceRange();
-    
-    return AnimatedCard(
-      child: Form(
-        key: _formPageKeys[2],
-        child: ListView(
-          padding: EdgeInsets.all(16),
-          children: [
-            Text(
-              'Détails du lieu',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Partagez plus d\'informations sur ce lieu',
-              style: TextStyle(color: Colors.grey[600], fontSize: 14),
-            ),
-            SizedBox(height: 24),
-
-            showPriceRange 
-                ? _buildPriceRangeSection() 
-                : _buildSinglePriceSection(),
-
-            Text('Équipements disponibles', style: TextStyle(fontWeight: FontWeight.bold)),
-            SizedBox(height: 12),
-            _buildFacilitiesChips(),
-            SizedBox(height: 20),
-            
-            Pickavailablehours(
-              initialHours: _currentHoursManager,
-              onHoursChanged: (manager) {
-                if (mounted) setState(() => _currentHoursManager = manager);
-              },
-            )
-          ],
-        ),
-      ),
-    );
-  }
+Widget _buildDetailsForm() {
+  final bool showPriceRange = _shouldShowPriceRange();
   
+  return AnimatedCard(
+    child: Form(
+      key: _formPageKeys[2],
+      child: ListView(
+        padding: EdgeInsets.all(16),
+        children: [
+          Text(
+            'Détails du lieu',
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 8),
+          Text(
+            'Partagez plus d\'informations sur ce lieu',
+            style: TextStyle(color: Colors.grey[600], fontSize: 14),
+          ),
+          SizedBox(height: 24),
+
+          showPriceRange 
+              ? _buildPriceRangeSection() 
+              : _buildSinglePriceSection(),
+
+          Text('Équipements disponibles', style: TextStyle(fontWeight: FontWeight.bold)),
+          SizedBox(height: 12),
+          _buildFacilitiesChips(),
+          SizedBox(height: 20),
+          
+          Pickavailablehours(
+            initialHours: _currentHoursManager,
+            onHoursChanged: (manager) {
+              if (mounted) setState(() => _currentHoursManager = manager);
+            },
+          ),
+        SizedBox(height: 20),
+          Text('Tags du lieu', style: TextStyle(fontWeight: FontWeight.bold)),
+          SizedBox(height: 12),
+          TagSelectionWidget(
+            initialSelectedTags: _tags,
+            onTagsChanged: (selectedTags) {
+              setState(() {
+                _tags = selectedTags;
+              });
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
   Widget _buildPriceRangeSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -14,8 +14,7 @@ import 'firebase_options.dart';
 import 'package:djaye_plus/pages/dashboard/dashboard_screen.dart';
 import 'package:djaye_plus/pages/add_lieu/add_lieu.dart';
 import 'package:djaye_plus/pages/profil/profil_page.dart';
-// import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:djaye_plus/partner/partner_service.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,7 +40,7 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
-          ChangeNotifierProvider(create: (_) => PartnerService()),
+         ChangeNotifierProvider(create: (_) => PartnerService()),
           Provider<PushNotification>.value(value: pushNotificationService),
       ],
       child: MyApp(),
