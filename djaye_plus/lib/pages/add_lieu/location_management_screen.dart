@@ -97,7 +97,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
           // Section de recherche et de filtres
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Theme.of(context).colorScheme.surfaceVariant,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -470,7 +470,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Container(
                       height: 150,
-                      color: theme.colorScheme.surfaceVariant,
+                      color: theme.colorScheme.surfaceContainerHighest,
                       child: Center(
                         child: Icon(
                           Icons.image_not_supported, 
@@ -483,7 +483,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
                 else
                   Container(
                     height: 150,
-                    color: theme.colorScheme.surfaceVariant,
+                    color: theme.colorScheme.surfaceContainerHighest,
                     child: Center(
                       child: Icon(
                         Icons.place, 

@@ -240,7 +240,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
         children: [
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Theme.of(context).colorScheme.surfaceVariant,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             child: Column(
               children: [
                 TextField(
@@ -345,7 +345,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                       final isPast = dateFin.isBefore(DateTime.now());
                       
                       // Corriger la condition pour les partenaires
-                      final isPartner = data['etat'] == 'partenaire' && data['visibilite'] == true;
+                    final isPartner = data['etat'] == 'partenaire' && data['visibilite'] == true;
                       
                       return _buildEventCard(id, data, isUpcoming, isPast, isPartner);
                     },
@@ -499,7 +499,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) => Container(
                             height: 150,
-                            color: Theme.of(context).colorScheme.surfaceVariant,
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
                             child: Center(
                               child: Icon(
                                 Icons.image_not_supported, 
@@ -511,7 +511,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                         )
                       : Container(
                           height: 150,
-                          color: Theme.of(context).colorScheme.surfaceVariant,
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                           child: Center(
                             child: Icon(
                               Icons.event, 
@@ -1063,7 +1063,7 @@ class EventService {
       await _firestore.collection('evenements').doc(eventId).delete();
     } catch (e) {
       print('Erreur lors de la suppression de l\'événement: $e');
-      throw e;
+      rethrow;
     }
   }
 
@@ -1076,7 +1076,7 @@ class EventService {
       return null;
     } catch (e) {
       print('Erreur lors de la récupération de l\'événement: $e');
-      throw e;
+      rethrow;
     }
   }
 
@@ -1093,7 +1093,7 @@ class EventService {
           .toList();
     } catch (e) {
       print('Erreur lors de la récupération des événements par utilisateur: $e');
-      throw e;
+      rethrow;
     }
   }
 
@@ -1110,7 +1110,7 @@ class EventService {
           .toList();
     } catch (e) {
       print('Erreur lors de la récupération des événements à venir: $e');
-      throw e;
+      rethrow;
     }
   }
 
@@ -1128,7 +1128,7 @@ class EventService {
           .toList();
     } catch (e) {
       print('Erreur lors de la récupération des événements partenaires: $e');
-      throw e;
+      rethrow;
     }
   }
 
@@ -1145,7 +1145,7 @@ class EventService {
           .toList();
     } catch (e) {
       print('Erreur lors de la récupération des événements sans partenaire: $e');
-      throw e;
+      rethrow;
     }
   }
 
@@ -1178,7 +1178,7 @@ class EventService {
           .toList();
     } catch (e) {
       print('Erreur lors de la recherche d\'événements: $e');
-      throw e;
+      rethrow;
     }
   }
 } 

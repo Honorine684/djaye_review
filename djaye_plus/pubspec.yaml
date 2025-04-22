@@ -56,8 +56,12 @@ dependencies:
   firebase_messaging: ^15.2.5
   googleapis_auth: ^1.6.0
   url_launcher: ^6.3.1
+<<<<<<< HEAD
   fl_chart: ^0.71.0
   charts_flutter: ^0.12.0
+=======
+  equatable: ^2.0.7
+>>>>>>> 2c721105edd328a536da5e4411206895a17e96c4
 
 dev_dependencies:
   flutter_test:

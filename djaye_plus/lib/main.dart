@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/auth/redirection_page.dart';
+import 'package:djaye_plus/chats/discussions.dart';
 import 'package:djaye_plus/notification/notifications_push.dart';
 import 'package:djaye_plus/pages/add_event/add_event.dart';
 import 'package:djaye_plus/providers/theme_provider.dart';
@@ -56,7 +57,7 @@ class MyApp extends StatelessWidget {
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, _) {
         return MaterialApp(
-          title: 'Djaye Pro',
+          title: 'Djaye Plus',
           
           home: const Redirectionpage(),
           
@@ -83,14 +84,14 @@ class _MainAppState extends State<MainApp> {
   final List<Widget> _screens = [
     AdminDashboardScreen(),  
     SizedBox.shrink(),       
-    SizedBox.shrink(),       
+    DiscussionsList(),       
     ProfilePage(),           
   ];
 
   final List<IconData> _icons = [
     Icons.dashboard,
     Icons.category,          
-    Icons.date_range_outlined, 
+    Icons.message, 
     Icons.person_outline_outlined,
   ];
 

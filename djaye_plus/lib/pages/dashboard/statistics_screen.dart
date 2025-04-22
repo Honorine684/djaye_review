@@ -186,7 +186,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               ],
               barsSpace: 4,
             );
-          }).toList(),
+          }),
         ],
       ),
     );

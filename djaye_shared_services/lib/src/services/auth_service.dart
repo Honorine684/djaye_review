@@ -22,6 +22,7 @@ class Auth {
   String? location = '',
   String? website = '',
   String role = 'admin',
+  double solde = 0.0,
 }) async {
   try {
     if (password.length < 6) {
@@ -46,6 +47,7 @@ class Auth {
         'phone':phone,
         'location':location,
         'website':website,
+        'solde':solde,
         'timestamp': Timestamp.now(),
       });
 
@@ -127,6 +129,7 @@ class Auth {
   String? location = '',
   String? website = '',
     String role = 'admin',
+    double solde = 0.0,
   }) async {
     try {
       await firestore.collection('users').doc(userID).set({
@@ -138,6 +141,7 @@ class Auth {
         'phone':phone,
         'location':location,
         'website':website,
+        'solde':solde,
         'timestamp': Timestamp.now(),
       });
 
