@@ -8,8 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:provider/provider.dart'; // Ajouté pour utiliser Provider
-import 'package:djaye_pro/theme_provider.dart'; // Ajustez le chemin d'importation selon votre structure
+
 
 class EventManagementScreen extends StatefulWidget {
   const EventManagementScreen({super.key});
@@ -165,7 +164,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                               });
                             }
                           },
-                          backgroundColor: theme.colorScheme.surfaceVariant,
+                          backgroundColor: theme.colorScheme.surfaceContainerHighest,
                           selectedColor: theme.colorScheme.primary.withOpacity(0.2),
                           labelStyle: TextStyle(
                             color: isSelected
@@ -235,7 +234,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                         Icon(
                           Icons.event_busy,
                           size: 80, 
-                          color: theme.colorScheme.onBackground.withOpacity(0.4),
+                          color: theme.colorScheme.onSurface.withOpacity(0.4),
                         ),
                         SizedBox(height: 16),
                         Text(
@@ -348,7 +347,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) => Container(
                             height: 150,
-                            color: theme.colorScheme.surfaceVariant,
+                            color: theme.colorScheme.surfaceContainerHighest,
                             child: Center(
                               child: Icon(Icons.image_not_supported,
                                   size: 50, 
@@ -358,7 +357,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                         )
                       : Container(
                           height: 150,
-                          color: theme.colorScheme.surfaceVariant,
+                          color: theme.colorScheme.surfaceContainerHighest,
                           child: Center(
                             child: Icon(Icons.event,
                                 size: 50, 

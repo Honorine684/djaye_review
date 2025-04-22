@@ -214,7 +214,7 @@ class _ChatScreenState extends State<ChatScreen> {
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: isDarkMode ? colorScheme.background : Color(0xFFF5F5F5),
+                  color: isDarkMode ? colorScheme.surface : Color(0xFFF5F5F5),
                 ),
                 child: StreamBuilder<QuerySnapshot>(
                   stream: _chatServices.getMessage(

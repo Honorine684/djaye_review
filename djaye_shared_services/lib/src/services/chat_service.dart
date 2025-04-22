@@ -145,7 +145,7 @@ class ChatServices extends ChangeNotifier {
 
       String optimizedImageUrl = originalImageUrl.replaceFirst(
         '/upload/', 
-        '/upload/c_scale,w_${width},h_${height}/'
+        '/upload/c_scale,w_$width,h_$height/'
       );
       
       List<String> ids = [currentUserId, receiverId];

@@ -150,7 +150,7 @@ class _MenuEditorScreenState extends State<MenuEditorScreen> {
   }
 
   Widget _buildHeader() {
-    final theme = Theme.of(context);
+    Theme.of(context);
     
     return Card(
       elevation: 2,
@@ -517,10 +517,10 @@ class _MenuEditorScreenState extends State<MenuEditorScreen> {
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(context, controller.text),
-              child: Text('Ajouter'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: theme.colorScheme.primary,
               ),
+              child: Text('Ajouter'),
             ),
           ],
         );
@@ -561,10 +561,10 @@ class _MenuEditorScreenState extends State<MenuEditorScreen> {
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(context, controller.text),
-              child: Text('Enregistrer'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: theme.colorScheme.primary,
               ),
+              child: Text('Enregistrer'),
             ),
             TextButton(
               onPressed: () {
@@ -754,7 +754,7 @@ class _MenuEditorScreenState extends State<MenuEditorScreen> {
   }
   
   Future<void> _deleteMenu() async {
-    final theme = Theme.of(context);
+    Theme.of(context);
     
     final confirmed = await showDialog<bool>(
       context: context,

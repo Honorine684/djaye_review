@@ -234,6 +234,7 @@ Future<void> _loadEventData() async {
         if (coverImageIndex! >= photoState.allImageUrls.length) {
           coverImageIndex = photoState.allImageUrls.length +
               (photoState.coverImageIndex! - photoState.allImageUrls.length);
+        // ignore: unnecessary_null_comparison
         } else if (coverImageIndex == null && imageUrls.isNotEmpty) {
           coverImageIndex = 0;
         }
@@ -297,7 +298,7 @@ Future<void> _loadEventData() async {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: isDarkMode ? colorScheme.background : Colors.grey[100],
+      backgroundColor: isDarkMode ? colorScheme.surface : Colors.grey[100],
       appBar: AppBar(
         backgroundColor: isDarkMode ? colorScheme.surface : Colors.white,
         elevation: 0,
@@ -696,7 +697,6 @@ Future<void> _loadEventData() async {
 
   Widget _buildDateLocationForm() {
     final colorScheme = Theme.of(context).colorScheme;
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return AnimatedCard(
       child: Form(

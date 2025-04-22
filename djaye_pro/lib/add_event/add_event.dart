@@ -306,8 +306,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
 
 void _showConfirmationDialog() {
   final commissionRate = 5.0; 
-  final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
-  final isDarkMode = themeProvider.isDarkMode;
+  Provider.of<ThemeProvider>(context, listen: false);
   final colorScheme = Theme.of(context).colorScheme;
 
   showDialog(
@@ -413,7 +412,7 @@ Widget _buildConditionItem(String text) {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: isDarkMode ? colorScheme.background : Colors.grey[100],
+      backgroundColor: isDarkMode ? colorScheme.surface : Colors.grey[100],
       appBar: AppBar(
         backgroundColor: isDarkMode ? colorScheme.surface : Colors.white,
         elevation: 0,
@@ -807,7 +806,6 @@ Widget _buildConditionItem(String text) {
 
   Widget _buildDateLocationForm() {
     final colorScheme = Theme.of(context).colorScheme;
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return AnimatedCard(
       child: Form(

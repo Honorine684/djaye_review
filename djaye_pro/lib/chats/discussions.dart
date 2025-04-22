@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:djaye_pro/providers/theme_provider.dart';
 class DiscussionsList extends StatefulWidget {
   const DiscussionsList({super.key});
@@ -22,13 +21,9 @@ class _DiscussionsListState extends State<DiscussionsList> {
 
   @override
   Widget build(BuildContext context) {
-    // Utiliser le ThemeProvider pour accéder au thème courant
     final themeProvider = Provider.of<ThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
     
-    // Couleurs adaptatives selon le thème
-    final Color primaryColor = Theme.of(context).colorScheme.primary;
-    final Color backgroundColor = Theme.of(context).scaffoldBackgroundColor;
     final Color cardColor = Theme.of(context).cardTheme.color!;
     final Color textColor = Theme.of(context).colorScheme.onSurface;
     final Color searchFillColor = isDarkMode 
@@ -156,12 +151,12 @@ class _DiscussionsListState extends State<DiscussionsList> {
                 if (!userSnapshot.hasData) {
                   return ListTile(
                     leading: CircleAvatar(
-                      child: Icon(Icons.person, 
-                        color: isDarkMode ? Colors.white : Colors.black54,
-                      ),
                       backgroundColor: isDarkMode 
                         ? Theme.of(context).colorScheme.surfaceContainerHighest 
                         : Colors.grey[200],
+                      child: Icon(Icons.person, 
+                        color: isDarkMode ? Colors.white : Colors.black54,
+                      ),
                     ),
                     title: Text('Chargement...', style: TextStyle(color: textColor)),
                   );
@@ -346,11 +341,9 @@ class _ContactsListState extends State<ContactsList> {
 
   @override
   Widget build(BuildContext context) {
-    // Utiliser le ThemeProvider pour accéder au thème courant
     final themeProvider = Provider.of<ThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
     
-    // Couleurs adaptatives selon le thème
     final Color textColor = Theme.of(context).colorScheme.onSurface;
     final Color cardColor = Theme.of(context).cardTheme.color!;
     final Color searchFillColor = isDarkMode 
