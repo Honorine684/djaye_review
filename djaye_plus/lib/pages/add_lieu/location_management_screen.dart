@@ -19,10 +19,9 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   String _filterBy = 'all';
-  final List<String> _filterOptions = ['all', 'myLieux', 'partners', 'nonPartners'];
   final PlaceService _placeService = PlaceService();
   late AnimationController _animController;
-  bool _isAdmin = false; // Pour déterminer si l'utilisateur est admin
+  bool _isAdmin = false; 
   
   @override
   void initState() {
@@ -316,7 +315,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
   
   void _showFilterOptions() {
     final theme = Theme.of(context);
-    final isDarkMode = theme.brightness == Brightness.dark;
     
     showModalBottomSheet(
       context: context,
@@ -401,30 +399,24 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
   Stream<QuerySnapshot> _getLocationsStream() {
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) {
-      // Si l'utilisateur n'est pas connecté, retourner un stream vide
       return const Stream.empty();
     }
 
     Query query = _firestore.collection('lieux');
     
-    // Appliquer le filtre selon la sélection
     switch (_filterBy) {
       case 'myLieux':
-        // Seulement les lieux créés par l'utilisateur actuel (admin ou non)
-        return query.where('createdBy', isEqualTo: currentUser.uid).snapshots();
+        return query.where('adminId', isEqualTo: currentUser.uid).snapshots();
       case 'partners':
-        // Uniquement les lieux partenaires visibles
         return query.where('etat', isEqualTo: 'partenaire')
                   .where('visibilite', isEqualTo: true)
                   .snapshots();
       case 'nonPartners':
-        // Uniquement les lieux non partenaires visibles
-        return query.where('etat', isNotEqualTo: 'partenaire')
+        return query.where('etat', isNotEqualTo: 'sans partenaire')
                   .where('visibilite', isEqualTo: true)
                   .snapshots();
       case 'all':
       default:
-        // Si admin, afficher tous les lieux; sinon, seulement les lieux visibles
         if (_isAdmin) {
           return query.snapshots();
         } else {

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:intl/intl.dart';
 
-
 class DiscussionsList extends StatefulWidget {
   const DiscussionsList({super.key});
 
@@ -71,17 +70,19 @@ class _DiscussionsListState extends State<DiscussionsList> {
           ),
         ],
       ),
-     /*  floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const ContactsList()),
-          );
-        },
-        backgroundColor: Color(0xFF296e48),
-        child: const Icon(Icons.message, color: Colors.white),
-      ), */
+floatingActionButton: FloatingActionButton(
+  heroTag: null, 
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const ContactsList()),
     );
+  },
+  backgroundColor: Color(0xFF296e48),
+  child: const Icon(Icons.message, color: Colors.white),
+),
+    );
+    
   }
 
   Widget _buildChatsList() {
@@ -359,73 +360,72 @@ class _ContactsListState extends State<ContactsList> {
   }
 
   Widget _buildUserList() {
-    final FirebaseAuth auth = FirebaseAuth.instance;
-    // final currentUserRole = auth.currentUser?.displayName == 'locataire' ? 'locataire' : 'proprietaire';
-    final currentUserRole = 'propretaire';
+  final currentUser = FirebaseAuth.instance.currentUser;
+  if (currentUser == null) return const Center(child: Text('Non connecté'));
+  
+  return StreamBuilder<QuerySnapshot>(
+    stream: FirebaseFirestore.instance
+        .collection('users')
+        .where(FieldPath.documentId, isNotEqualTo: currentUser.uid)
+        .snapshots(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return const Text('Une erreur est survenue');
+      }
 
-    // final collectionToQuery = currentUserRole == 'doctor' ? 'users' : 'doctors';
-    final collectionToQuery = 'users';
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      
+      if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+        return const Center(child: Text('Aucun contact disponible'));
+      }
 
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection(collectionToQuery)
-          .where('role', isEqualTo: currentUserRole)
-          .snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return const Text('Une erreur est survenue');
-        }
+      return ListView(
+        children: snapshot.data!.docs
+            .map<Widget>((doc) => _buildUserListItem(doc))
+            .toList(),
+      );
+    },
+  );
+}
+Widget _buildUserListItem(DocumentSnapshot document) {
+  Map<String, dynamic> data = document.data()! as Map<String, dynamic>;
 
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        return ListView(
-          children: snapshot.data!.docs
-              .map<Widget>((doc) => _buildUserListItem(doc))
-              .toList(),
-        );
-      },
-    );
+  final String firstName = data['prenom'] ?? data['firstName'] ?? data['nom_utilisateur'] ?? 'Utilisateur';
+  final String lastName = data['nom'] ?? data['lastName'] ?? '';
+  final String fullName = '$firstName $lastName'.trim();
+  final String? photoUrl = data['image'] ?? data['imageUrl'] ?? data['photo'] ?? data['avatar'];
+  
+  if (_searchQuery.isNotEmpty &&
+      !fullName.toLowerCase().contains(_searchQuery)) {
+    return const SizedBox.shrink();
   }
 
-  Widget _buildUserListItem(DocumentSnapshot document) {
-    Map<String, dynamic> data = document.data()! as Map<String, dynamic>;
 
-    final String firstName = data['prenom'] ?? 'Utilisateur';
-    final String lastName = data['nom'] ?? '';
-    final String fullName = '$firstName $lastName';
-    final String? photoUrl = data['image'] ?? data['imageUrl'];
-    // final String? specialization = data['specialization'];
-
-    if (_searchQuery.isNotEmpty &&
-        !fullName.toLowerCase().contains(_searchQuery)) {
-      return const SizedBox.shrink();
-    }
-
-    return ListTile(
-      leading: CircleAvatar(
-        radius: 25,
-        backgroundImage: photoUrl != null && photoUrl.isNotEmpty
-            ? NetworkImage(photoUrl)
-            : const AssetImage('assets/default_avatar.png') as ImageProvider,
-      ),
-      title: Text(fullName),
-      // subtitle: specialization != null ? Text(specialization) : null,
-      trailing: const Icon(Iconsax.message_outline, color: Color(0xFF296e48)),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ChatScreen(
-              receiverUserId: document.id,
-              receiverUserFirstname: firstName,
-              receiverPhotoUrl: photoUrl,
-              isOnline: data['isOnline'] == true,
-            ),
+  return ListTile(
+    leading: CircleAvatar(
+      radius: 25,
+      backgroundImage: photoUrl != null && photoUrl.isNotEmpty
+          ? NetworkImage(photoUrl)
+          : const AssetImage('assets/default_avatar.png') as ImageProvider,
+    ),
+    title: Text(fullName),
+    subtitle: data['role'] != null ? Text(data['role']) : null,
+    trailing: const Icon(Iconsax.message_outline, color: Color(0xFF296e48)),
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ChatScreen(
+            receiverUserId: document.id,
+            receiverUserFirstname: firstName,
+            receiverPhotoUrl: photoUrl,
+            isOnline: data['isOnline'] == true,
           ),
-        );
-      },
-    );
-  }
+        ),
+      );
+    },
+  );
+}
 }

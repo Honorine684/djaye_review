@@ -4,9 +4,10 @@ import 'package:djaye_plus/pages/add_event/event_details.dart' show EventDetails
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
-import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:djaye_plus/pages/add_event/event_details.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
+
 
 
 class EventManagementScreen extends StatefulWidget {
@@ -1054,131 +1055,4 @@ void _viewEventDetails(String eventId) async {
   }
 }
 
-// Définition de la classe EventService pour la gestion des événements
-class EventService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  Future<void> deleteEvent(String eventId) async {
-    try {
-      await _firestore.collection('evenements').doc(eventId).delete();
-    } catch (e) {
-      print('Erreur lors de la suppression de l\'événement: $e');
-      rethrow;
-    }
-  }
-
-  Future<Map<String, dynamic>?> getEventById(String eventId) async {
-    try {
-      final doc = await _firestore.collection('evenements').doc(eventId).get();
-      if (doc.exists) {
-        return doc.data();
-      }
-      return null;
-    } catch (e) {
-      print('Erreur lors de la récupération de l\'événement: $e');
-      rethrow;
-    }
-  }
-
-  Future<List<Map<String, dynamic>>> getEventsByUser(String userId) async {
-    try {
-      final querySnapshot = await _firestore
-          .collection('evenements')
-          .where('createdBy', isEqualTo: userId)
-          .orderBy('dateDebut', descending: false)
-          .get();
-      
-      return querySnapshot.docs
-          .map((doc) => {...doc.data(), 'id': doc.id})
-          .toList();
-    } catch (e) {
-      print('Erreur lors de la récupération des événements par utilisateur: $e');
-      rethrow;
-    }
-  }
-
-  Future<List<Map<String, dynamic>>> getUpcomingEvents() async {
-    try {
-      final querySnapshot = await _firestore
-          .collection('evenements')
-          .where('dateDebut', isGreaterThan: Timestamp.fromDate(DateTime.now()))
-          .orderBy('dateDebut', descending: false)
-          .get();
-      
-      return querySnapshot.docs
-          .map((doc) => {...doc.data(), 'id': doc.id})
-          .toList();
-    } catch (e) {
-      print('Erreur lors de la récupération des événements à venir: $e');
-      rethrow;
-    }
-  }
-
-  Future<List<Map<String, dynamic>>> getPartnerEvents() async {
-    try {
-      final querySnapshot = await _firestore
-          .collection('evenements')
-          .where('etat', isEqualTo: 'partenaire')
-          .where('visibilite', isEqualTo: true)
-          .orderBy('dateDebut', descending: false)
-          .get();
-      
-      return querySnapshot.docs
-          .map((doc) => {...doc.data(), 'id': doc.id})
-          .toList();
-    } catch (e) {
-      print('Erreur lors de la récupération des événements partenaires: $e');
-      rethrow;
-    }
-  }
-
-  Future<List<Map<String, dynamic>>> getNonPartnerEvents() async {
-    try {
-      final querySnapshot = await _firestore
-          .collection('evenements')
-          .where('etat', isEqualTo: 'admin')
-          .orderBy('dateDebut', descending: false)
-          .get();
-      
-      return querySnapshot.docs
-          .map((doc) => {...doc.data(), 'id': doc.id})
-          .toList();
-    } catch (e) {
-      print('Erreur lors de la récupération des événements sans partenaire: $e');
-      rethrow;
-    }
-  }
-
-  Future<List<Map<String, dynamic>>> searchEvents(String searchQuery) async {
-    try {
-      // Recherche basée sur les champs spécifiques
-      final querySnapshot = await _firestore
-          .collection('evenements')
-          .orderBy('dateDebut')
-          .get();
-      
-      // Filtrage manuel car Firestore ne prend pas en charge la recherche textuelle directe
-      final filteredDocs = querySnapshot.docs.where((doc) {
-        final data = doc.data();
-        final searchLower = searchQuery.toLowerCase();
-        
-        final nom = (data['nom'] ?? '').toLowerCase();
-        final description = (data['description'] ?? '').toLowerCase();
-        final lieuNom = (data['lieuNom'] ?? '').toLowerCase();
-        final ville = (data['ville'] ?? '').toLowerCase();
-        
-        return nom.contains(searchLower) ||
-               description.contains(searchLower) ||
-               lieuNom.contains(searchLower) ||
-               ville.contains(searchLower);
-      }).toList();
-      
-      return filteredDocs
-          .map((doc) => {...doc.data(), 'id': doc.id})
-          .toList();
-    } catch (e) {
-      print('Erreur lors de la recherche d\'événements: $e');
-      rethrow;
-    }
-  }
-} 

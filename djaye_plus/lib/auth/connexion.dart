@@ -32,7 +32,7 @@ class _ConnexionpageState extends State<ConnexionPage> {
           children: [
             SizedBox(height: size.height * 0.05),
             Image.asset(
-             'assets/images/logo.png',
+             'assets/images/logo.jpeg',
               height: size.height * 0.25,
               fit: BoxFit.cover,
             ),
@@ -117,6 +117,7 @@ class _ConnexionpageState extends State<ConnexionPage> {
                               try {
                                 await Auth().signinWithEmailAndPassword(
                                     email.text, passWord.text);
+                                     if (!mounted) return; 
                                 Navigator.pushReplacement(
           context, 
           MaterialPageRoute(builder: (context) => const MainApp())

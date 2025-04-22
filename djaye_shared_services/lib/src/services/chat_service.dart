@@ -4,9 +4,7 @@ import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:uuid/uuid.dart';
 
-import 'cloudinary_service.dart';
 
 class ChatServices extends ChangeNotifier {
   final _firebaseAuth = FirebaseAuth.instance;
@@ -163,7 +161,7 @@ class ChatServices extends ChangeNotifier {
 
       String optimizedImageUrl = originalImageUrl.replaceFirst(
         '/upload/', 
-        '/upload/c_scale,w_${width},h_${height}/'
+        '/upload/c_scale,w_$width,h_$height/'
       );
       
       List<String> ids = [currentUserId, receiverId];

@@ -50,6 +50,152 @@ class _NotificationsPageState extends State<NotificationsPage> {
     }
   }
 
+  Future<void> _approveEvent(Map<String, dynamic> notificationData, String notificationId, BuildContext context) async {
+    try {
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+      final currentUserName = FirebaseAuth.instance.currentUser?.displayName ?? "Admin";
+
+      if (currentUserId == null) {
+        throw Exception("Utilisateur non connecté");
+      }
+
+      final eventId = notificationData['eventId']?.toString();
+      if (eventId == null || eventId.isEmpty) {
+        throw Exception("ID d'événement invalide");
+      }
+
+      final eventDoc = await FirebaseFirestore.instance
+          .collection('evenements')
+          .doc(eventId)
+          .get();
+
+      if (!eventDoc.exists) {
+        throw Exception("L'événement n'existe pas");
+      }
+
+      final eventData = eventDoc.data() ?? {};
+      final creatorId = eventData['partenaireId']?.toString();
+      final eventNom = eventData['nom']?.toString() ?? "événement";
+
+      if (creatorId == null || creatorId.isEmpty) {
+        throw Exception("Créateur de l'événement non spécifié");
+      }
+
+      await FirebaseFirestore.instance
+          .collection('evenements')
+          .doc(eventId)
+          .update({
+        'visibilite': true,
+        'adminId': currentUserId,
+        'adminNom': currentUserName,
+        'dateApprobation': FieldValue.serverTimestamp(),
+      });
+
+      await FirebaseFirestore.instance
+          .collection('notifications')
+          .doc(notificationId)
+          .update({'isRead': true});
+
+      final notificationService = await NotificationService.initialize();
+      await notificationService.sendNotification(
+        receiverId: creatorId,
+        title: "Votre événement a été approuvé",
+        body: "Félicitations! Votre événement '$eventNom' a été approuvé.",
+        type: NotificationType.event,
+        eventId: eventId,
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Événement approuvé avec succès !"),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e, stackTrace) {
+      print("Erreur lors de l'approbation: $e");
+      print("Stack trace: $stackTrace");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Erreur: ${e.toString()}"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _approvePlace(Map<String, dynamic> notificationData, String notificationId, BuildContext context) async {
+    try {
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+      final currentUserName = FirebaseAuth.instance.currentUser?.displayName ?? "Admin";
+
+      if (currentUserId == null) {
+        throw Exception("Utilisateur non connecté");
+      }
+
+      final lieuId = notificationData['lieuId']?.toString();
+      if (lieuId == null || lieuId.isEmpty) {
+        throw Exception("ID de lieu invalide");
+      }
+
+      final lieuDoc = await FirebaseFirestore.instance
+          .collection('lieux')
+          .doc(lieuId)
+          .get();
+
+      if (!lieuDoc.exists) {
+        throw Exception("Le lieu n'existe pas");
+      }
+
+      final lieuData = lieuDoc.data() ?? {};
+      final creatorId = lieuData['partenaireId']?.toString();
+      final lieuNom = lieuData['nom']?.toString() ?? "lieu";
+
+      if (creatorId == null || creatorId.isEmpty) {
+        throw Exception("Créateur du lieu non spécifié");
+      }
+
+      await FirebaseFirestore.instance
+          .collection('lieux')
+          .doc(lieuId)
+          .update({
+        'visibilite': true,
+        'adminId': currentUserId,
+        'adminNom': currentUserName,
+        'dateApprobation': FieldValue.serverTimestamp(),
+      });
+
+      await FirebaseFirestore.instance
+          .collection('notifications')
+          .doc(notificationId)
+          .update({'isRead': true});
+
+      final notificationService = await NotificationService.initialize();
+      await notificationService.sendNotification(
+        receiverId: creatorId,
+        title: "Votre lieu a été approuvé",
+        body: "Félicitations! Votre lieu '$lieuNom' a été approuvé.",
+        type: NotificationType.system,
+        lieuId: lieuId,
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Lieu approuvé avec succès !"),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e, stackTrace) {
+      print("Erreur lors de l'approbation: $e");
+      print("Stack trace: $stackTrace");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Erreur: ${e.toString()}"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -79,7 +225,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             : FirebaseFirestore.instance
                 .collection('notifications')
                 .where('receiverId',
-                    isEqualTo: FirebaseAuth.instance.currentUser!.uid)
+                    isEqualTo: FirebaseAuth.instance.currentUser?.uid)
                 .orderBy('timestamp', descending: true)
                 .snapshots(),
         builder: (context, snapshot) {
@@ -108,15 +254,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
             padding: EdgeInsets.symmetric(vertical: 16, horizontal: 8),
             itemCount: snapshot.data!.docs.length,
             itemBuilder: (context, index) {
-              var notification = snapshot.data!.docs[index];
-              var notificationData =
-                  notification.data() as Map<String, dynamic>;
+              final notification = snapshot.data!.docs[index];
+              final notificationData = notification.data() as Map<String, dynamic>;
+              final notificationId = notification.id;
 
-              String type = _determineNotificationType(
-                notificationData['lieuId'],
-                notificationData['eventId'],
+              final type = _determineNotificationType(
+                notificationData['lieuId']?.toString(),
+                notificationData['eventId']?.toString(),
               );
-              var style = _getNotificationStyle(type);
+              final style = _getNotificationStyle(type);
 
               return Container(
                 margin: EdgeInsets.only(bottom: 12),
@@ -147,7 +293,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     ),
                   ),
                   title: Text(
-                    notificationData['title'],
+                    notificationData['title']?.toString() ?? 'Pas de titre',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -158,7 +304,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     children: [
                       SizedBox(height: 4),
                       Text(
-                        notificationData['body'],
+                        notificationData['body']?.toString() ?? 'Pas de contenu',
                         style: TextStyle(
                           color: Colors.grey[700],
                           fontSize: 14,
@@ -166,14 +312,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       ),
                       SizedBox(height: 8),
                       Container(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: style['color'].withOpacity(0.2),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          notificationData['isRead'] ? 'Lu' : 'Nouveau',
+                          notificationData['isRead'] == true ? 'Lu' : 'Nouveau',
                           style: TextStyle(
                             color: style['color'],
                             fontSize: 12,
@@ -183,151 +328,21 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       ),
                     ],
                   ),
-                  trailing: notificationData['isRead']
+                  trailing: notificationData['isRead'] == true
                       ? Text(
-                          _formatRelativeTime(notificationData['timestamp']),
-                          style:
-                              TextStyle(color: Colors.grey[500], fontSize: 12),
+                          _formatRelativeTime(notificationData['timestamp'] as Timestamp),
+                          style: TextStyle(color: Colors.grey[500], fontSize: 12),
                         )
                       : ElevatedButton(
                           onPressed: () async {
-                            String currentUserId =
-                                FirebaseAuth.instance.currentUser!.uid;
-                            String currentUserName = FirebaseAuth
-                                    .instance.currentUser!.displayName ??
-                                "Admin";
-
                             if (notificationData['lieuId'] != null) {
-                              try {
-                                DocumentSnapshot lieuDoc =
-                                    await FirebaseFirestore.instance
-                                        .collection('lieux')
-                                        .doc(notificationData['lieuId'])
-                                        .get();
-
-                                if (!lieuDoc.exists) {
-                                  throw Exception("Le lieu n'existe pas");
-                                }
-
-                                Map<String, dynamic> lieuData =
-                                    lieuDoc.data() as Map<String, dynamic>;
-                                String creatorId = lieuData['userId'];
-                                String lieuNom = lieuData['nom'] ?? "lieu";
-
-                                // Mettre à jour le lieu dans Firestore (statut approuvé)
-                                await FirebaseFirestore.instance
-                                    .collection('lieux')
-                                    .doc(notificationData['lieuId'])
-                                    .update({
-                                  'visibilite': true,
-                                  'adminId': currentUserId,
-                                  'adminNom': currentUserName,
-                                  'dateApprobation':
-                                      FieldValue.serverTimestamp(),
-                                });
-
-                                await FirebaseFirestore.instance
-                                    .collection('notifications')
-                                    .doc(notification.id)
-                                    .update({'isRead': true});
-
-                                final notificationService =
-                                    await NotificationService.initialize();
-                                await notificationService.sendNotification(
-                                  receiverId: creatorId,
-                                  title: "Votre lieu a été approuvé",
-                                  body:
-                                      "Félicitations! Votre lieu '$lieuNom' a été approuvé et est maintenant visible sur la plateforme.",
-                                  type: NotificationType.system,
-                                  lieuId: notificationData['lieuId'],
-                                );
-
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                        "Le lieu a été approuvé et l'utilisateur notifié!"),
-                                    backgroundColor: Colors.green,
-                                  ),
-                                );
-                              } catch (e) {
-                                print(
-                                    "Erreur lors de l'approbation du lieu : $e");
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                        "Erreur lors de l'approbation du lieu."),
-                                    backgroundColor: Colors.red,
-                                  ),
-                                );
-                              }
+                              await _approvePlace(notificationData, notificationId, context);
                             } else if (notificationData['eventId'] != null) {
-                              try {
-                                DocumentSnapshot eventDoc =
-                                    await FirebaseFirestore.instance
-                                        .collection('evenements')
-                                        .doc(notificationData['eventId'])
-                                        .get();
-
-                                if (!eventDoc.exists) {
-                                  throw Exception("L'événement n'existe pas");
-                                }
-
-                                Map<String, dynamic> eventData =
-                                    eventDoc.data() as Map<String, dynamic>;
-                                String creatorId = eventData['userId'];
-                                String eventNom =
-                                    eventData['nom'] ?? "événement";
-
-                                await FirebaseFirestore.instance
-                                    .collection('events')
-                                    .doc(notificationData['eventId'])
-                                    .update({
-                                  'visibilite': true,
-                                  'adminId': currentUserId,
-                                  'adminNom': currentUserName,
-                                  'dateApprobation':
-                                      FieldValue.serverTimestamp(),
-                                });
-
-                                await FirebaseFirestore.instance
-                                    .collection('notifications')
-                                    .doc(notification.id)
-                                    .update({'isRead': true});
-
-                                final notificationService =
-                                    await NotificationService.initialize();
-                                await notificationService.sendNotification(
-                                  receiverId: creatorId,
-                                  title: "Votre événement a été approuvé",
-                                  body:
-                                      "Félicitations! Votre événement '$eventNom' a été approuvé et est maintenant visible sur la plateforme.",
-                                  type: NotificationType.event,
-                                  eventId: notificationData['eventId'],
-                                );
-
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                        "L'événement a été approuvé et l'utilisateur notifié!"),
-                                    backgroundColor: Colors.green,
-                                  ),
-                                );
-                              } catch (e) {
-                                print(
-                                    "Erreur lors de l'approbation de l'événement : $e");
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                        "Erreur lors de l'approbation de l'événement."),
-                                    backgroundColor: Colors.red,
-                                  ),
-                                );
-                              }
+                              await _approveEvent(notificationData, notificationId, context);
                             } else {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text(
-                                      "Aucun lieu ou événement associé à cette notification."),
+                                  content: Text("Aucun lieu ou événement associé"),
                                   backgroundColor: Colors.orange,
                                 ),
                               );
@@ -348,25 +363,23 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                 fontWeight: FontWeight.bold),
                           ),
                         ),
-                  onTap: () {
-                    FirebaseFirestore.instance
+                  onTap: () async {
+                    await FirebaseFirestore.instance
                         .collection('notifications')
-                        .doc(notification.id)
+                        .doc(notificationId)
                         .update({'isRead': true});
 
                     if (notificationData['lieuId'] != null) {
-                      String lieuId = notificationData['lieuId'];
                       Navigator.pushNamed(
                         context,
                         '/details/lieu',
-                        arguments: lieuId,
+                        arguments: notificationData['lieuId']?.toString(),
                       );
                     } else if (notificationData['eventId'] != null) {
-                      String eventId = notificationData['eventId'];
                       Navigator.pushNamed(
                         context,
                         '/details/event',
-                        arguments: eventId,
+                        arguments: notificationData['eventId']?.toString(),
                       );
                     }
                   },
@@ -380,8 +393,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   String _determineNotificationType(String? lieuId, String? eventId) {
-    if (lieuId != null) return 'lieu';
-    if (eventId != null) return 'event';
+    if (lieuId != null && lieuId.isNotEmpty) return 'lieu';
+    if (eventId != null && eventId.isNotEmpty) return 'event';
     return 'default';
   }
 }
