@@ -1,4 +1,4 @@
-import 'package:djaye_pro/menu/menu_page.dart';
+import 'package:djaye_pro/chats/discussions.dart';
 import 'package:djaye_pro/pages/dashboard_page.dart';
 import 'package:djaye_pro/pages/vue_ensemble.dart';
 import 'package:djaye_pro/profil/page_profil.dart';
@@ -146,7 +146,7 @@ class MainScreenState extends State<MainScreen> {
               children: [
                 const DashboardPage(), 
                 const UserContentPage(), 
-                MenuPreviewPage(menuId: '',),
+                DiscussionsList(),
                 const ProfilePage() 
               ],
             ),

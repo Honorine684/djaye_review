@@ -24,9 +24,8 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> with SingleTickerProviderStateMixin {
-  final int _totalViews = 1420;
-  final int _totalOrders = 86;
-  final double _averageRating = 4.7;
+
+  
   
   late TabController _tabController;
   final List<String> _tabTitles = ['Dashboard', 'Statistiques', 'Revenus'];
@@ -373,50 +372,87 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
     );
   }
 
-  Widget _buildDashboardTab(bool isSmallScreen, bool isMediumScreen, String greeting) {
-    return RefreshIndicator(
-      onRefresh: () async {
-        await Future.delayed(const Duration(seconds: 1));
-      },
-      child: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: EdgeInsets.all(isSmallScreen ? 12.0 : 16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildWelcomeSection(isSmallScreen, greeting),
-                  
-                  SizedBox(height: isSmallScreen ? 16 : 24),
-                  
-                  _buildInfoCardsSection(isSmallScreen, isMediumScreen),
-                  
-                  SizedBox(height: isSmallScreen ? 16 : 24),
-                  
-                  _buildOrdersHeader(),
-                  
-                  const SizedBox(height: 12),
-                  
-                  _buildOrdersList(isSmallScreen),
-                  
-                  SizedBox(height: isSmallScreen ? 24 : 32),
-                  
-                  _buildPromotionSection(isSmallScreen),
-                  
-                  const SizedBox(height: 24),
-                  
-                  _buildEventsSection(isSmallScreen),
-                  
-                  const SizedBox(height: 16),
-                ],
-              ),
-            );
-          },
-        ),
+Widget _buildDashboardTab(bool isSmallScreen, bool isMediumScreen, String greeting) {
+  return RefreshIndicator(
+    onRefresh: () async {
+      await Future.delayed(const Duration(seconds: 1));
+    },
+    child: SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(isSmallScreen ? 12.0 : 16.0),
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildWelcomeSection(isSmallScreen, greeting),
+                SizedBox(height: isSmallScreen ? 16 : 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildStatCard(
+                        'Vues totales',
+                        '18',
+                        Icons.visibility,
+                        Colors.blue,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildStatCard(
+                        'Commandes',
+                        '18',
+                        Icons.shopping_cart,
+                        Colors.orange,
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildStatCard(
+                        'Clics',
+                        '5',
+                        Icons.touch_app,
+                        Colors.green,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildStatCard(
+                        'Note moyenne',
+                        '8',
+                        Icons.star,
+                        Colors.amber,
+                      ),
+                    ),
+                  ],
+                ),
+
+                SizedBox(height: isSmallScreen ? 16 : 24),
+
+                _buildOrdersHeader(),
+                const SizedBox(height: 12),
+                _buildOrdersList(isSmallScreen),
+
+                SizedBox(height: isSmallScreen ? 24 : 32),
+                _buildPromotionSection(isSmallScreen),
+                const SizedBox(height: 24),
+                _buildEventsSection(isSmallScreen),
+                const SizedBox(height: 16),
+              ],
+            ),
+          );
+        },
       ),
-    );
-  }
+    ),
+  );
+}
+
 
   Widget _buildWelcomeSection(bool isSmallScreen, String greeting) {
     return Container(
@@ -567,119 +603,40 @@ Widget _buildAvatar() {
     );
   }
 
-  Widget _buildInfoCardsSection(bool isSmallScreen, bool isMediumScreen) {
-    if (isSmallScreen) {
-      return Column(
-        children: [
-          _buildInfoCard(
-            title: 'Vues du profil',
-            value: _totalViews.toString(),
-            icon: Icons.visibility,
-            color: Colors.blue,
-            trend: '+12%',
-            trendPositive: true,
-          ),
-          const SizedBox(height: 8),
-          _buildInfoCard(
-            title: 'Commandes',
-            value: _totalOrders.toString(),
-            icon: Icons.shopping_bag,
-            color: Colors.orange,
-            trend: '+5%',
-            trendPositive: true,
-          ),
-          const SizedBox(height: 8),
-          _buildInfoCard(
-            title: 'Note moyenne',
-            value: _averageRating.toString(),
-            icon: Icons.star,
-            color: Colors.amber,
-            trend: '0.2',
-            trendPositive: true,
-            suffix: '/5',
-          ),
-        ],
-      );
-    } else if (isMediumScreen) {
-      return Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _buildInfoCard(
-                  title: 'Vues du profil',
-                  value: _totalViews.toString(),
-                  icon: Icons.visibility,
-                  color: Colors.blue,
-                  trend: '+12%',
-                  trendPositive: true,
-                ),
+  
+  
+ Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+    return Card(
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: color, size: 28),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              style: TextStyle(
+                color: Colors.grey[600],
+                fontSize: 14,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildInfoCard(
-                  title: 'Commandes',
-                  value: _totalOrders.toString(),
-                  icon: Icons.shopping_bag,
-                  color: Colors.orange,
-                  trend: '+5%',
-                  trendPositive: true,
-                ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 24,
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _buildInfoCard(
-            title: 'Note moyenne',
-            value: _averageRating.toString(),
-            icon: Icons.star,
-            color: Colors.amber,
-            trend: '0.2',
-            trendPositive: true,
-            suffix: '/5',
-          ),
-        ],
-      );
-    } else {
-      return Row(
-        children: [
-          Expanded(
-            child: _buildInfoCard(
-              title: 'Vues du profil',
-              value: _totalViews.toString(),
-              icon: Icons.visibility,
-              color: Colors.blue,
-              trend: '+12%',
-              trendPositive: true,
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _buildInfoCard(
-              title: 'Commandes',
-              value: _totalOrders.toString(),
-              icon: Icons.shopping_bag,
-              color: Colors.orange,
-              trend: '+5%',
-              trendPositive: true,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _buildInfoCard(
-              title: 'Note moyenne',
-              value: _averageRating.toString(),
-              icon: Icons.star,
-              color: Colors.amber,
-              trend: '0.2',
-              trendPositive: true,
-              suffix: '/5',
-            ),
-          ),
-        ],
-      );
-    }
+          ],
+        ),
+      ),
+    );
   }
+
+ 
 
   Widget _buildOrdersHeader() {
     return Row(
@@ -874,7 +831,7 @@ Widget _buildAvatar() {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           const Text(
-        'Promotions',
+        'Promotions actives',
         style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
@@ -1029,105 +986,4 @@ Widget _buildAvatar() {
     );
   }
 
-  Widget _buildInfoCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-    required String trend,
-    required bool trendPositive,
-    String suffix = '',
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-
-
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: color,
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                   color: Theme.of(context).colorScheme.surface,
-
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      trendPositive ? Icons.trending_up : Icons.trending_down,
-                      size: 16,
-                      color: trendPositive ? Colors.green : Colors.red,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      trend,
-                      style: TextStyle(
-                        color: trendPositive ? Colors.green : Colors.red,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            style: TextStyle(
-              color: Colors.grey[600],
-            ),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              if (suffix.isNotEmpty)
-                Text(
-                  suffix,
-                  style: TextStyle(
-                    color: Colors.grey[500],
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

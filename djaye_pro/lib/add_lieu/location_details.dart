@@ -165,15 +165,6 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
           ),
         ],
       ),
-      floatingActionButton: widget.location['etat'] == 'partenaire'
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _togglePartnership(),
-              icon: const Icon(Icons.shield_moon),
-              label: const Text('Mettre en partenariat'),
-              backgroundColor: primaryColor,
-            ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 
@@ -294,7 +285,6 @@ Widget _buildPriceRangeItem(String label, dynamic value) {
     );
   }
 
-  Future<void> _togglePartnership() async {}
 
   Widget _buildInfoCard({
     required IconData icon,

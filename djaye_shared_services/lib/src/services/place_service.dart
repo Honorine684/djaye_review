@@ -28,6 +28,8 @@ class PlaceService {
     double prixMaximum,
     List <String> equipements,
     List<String> images,
+    List<String> tags,
+
     String photoCouverture,
     String heureOuverture,
     {
@@ -54,6 +56,7 @@ class PlaceService {
       'prixMaximum':prixMaximum,
       'equipements':FieldValue.arrayUnion(equipements),
       'images': FieldValue.arrayUnion(images),
+      'tags': FieldValue.arrayUnion(tags),
       'photoCouverture':photoCouverture,
       'heureOuverture':heureOuverture,
       'visibilite':visibilite,

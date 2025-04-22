@@ -46,17 +46,7 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
     {'note': 5, 'count': 30},
   ];
 
-  double get _moyenneNotes {
-    double somme = 0;
-    int total = 0;
-    
-    for (var data in _dataNotes) {
-      somme += data['note']! * data['count']!; // Ajout de ! pour indiquer que c'est non-null
-      total += data['count']!;
-    }
-    
-    return somme / total;
-  }
+  
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -68,55 +58,8 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Cartes synthétiques
-            Row(
-              children: [
-                Expanded(
-                  child: _buildStatCard(
-                    'Vues totales',
-                    _dataVues.map((data) => data['value'] as int).reduce((a, b) => a + b).toString(),
-                    Icons.visibility,
-                    Colors.blue,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildStatCard(
-                    'Commandes',
-                    _dataCommandes.map((data) => data['value'] as int).reduce((a, b) => a + b).toString(),
-                    Icons.shopping_cart,
-                    Colors.orange,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildStatCard(
-                    'Clics',
-                    _dataClics.map((data) => data['value'] as int).reduce((a, b) => a + b).toString(),
-                    Icons.touch_app,
-                    Colors.green,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildStatCard(
-                    'Note moyenne',
-                    _moyenneNotes.toStringAsFixed(1),
-                    Icons.star,
-                    Colors.amber,
-                  ),
-                ),
-              ],
-            ),
             
-            const SizedBox(height: 32),
-            
-            // Graphique des vues
-            _buildSectionTitle('Vues par jour', Colors.blue),
+           _buildSectionTitle('Vues par jour', Colors.blue),
             const SizedBox(height: 8),
             SizedBox(
               height: 200,
@@ -159,38 +102,6 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
       ),
     );
   }
-
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: color, size: 28),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 14,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 24,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildSectionTitle(String title, Color color) {
     return Row(
       children: [

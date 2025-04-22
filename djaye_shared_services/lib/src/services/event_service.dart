@@ -33,6 +33,7 @@ class EventService {
     double prixEntree,
     List<String> equipements,
     List<String> images,
+    List<String> tags,
     String photoCouverture,
     {
       String etat = "partenaire",
@@ -58,6 +59,7 @@ class EventService {
         'dateFin': dateFin,
         'prixEntree': prixEntree,
         'equipements': FieldValue.arrayUnion(equipements),
+        'tags': FieldValue.arrayUnion(tags),
         'images': FieldValue.arrayUnion(images),
         'photoCouverture': photoCouverture,
         'etat': etat,
