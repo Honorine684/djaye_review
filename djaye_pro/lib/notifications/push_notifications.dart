@@ -198,14 +198,31 @@ void _handleNotificationClick(RemoteMessage message) {
   }
 }
     Future<void> updateUserFCMToken() async {
-    String? userId = FirebaseAuth.instance.currentUser?.uid;
-
-    String? token = await FirebaseMessaging.instance.getToken();
-    await FirebaseFirestore.instance.collection('users').doc(userId).update({
+  String? userId = FirebaseAuth.instance.currentUser?.uid;
+  
+  if (userId == null) {
+    print("Impossible de mettre à jour le token FCM: aucun utilisateur connecté");
+    return;
+  }
+  
+  String? token = await FirebaseMessaging.instance.getToken();
+  
+  final userDocRef = FirebaseFirestore.instance.collection('users').doc(userId);
+  
+  final docSnapshot = await userDocRef.get();
+  
+  if (docSnapshot.exists) {
+    await userDocRef.update({
       'fcmToken': token,
     });
-    print("FCM Token mis à jour : $token");
-    }
+  } else {
+    await userDocRef.set({
+      'fcmToken': token,
+    });
+  }
+  
+  print("FCM Token mis à jour : $token");
+}
   Future<void> storeNotificationForLater(
   String userId,
   String title,
