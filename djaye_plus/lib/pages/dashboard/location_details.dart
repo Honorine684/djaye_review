@@ -130,6 +130,8 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
+                    
+                    // Section Équipements
                     if ((widget.location['equipements'] as List?)?.isNotEmpty ??
                         false)
                       Column(
@@ -149,6 +151,36 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
                             children: (widget.location['equipements'] as List)
                                 .map((facility) => Chip(
                                       label: Text(facility.toString()),
+                                      backgroundColor:
+                                          primaryColor.withOpacity(0.1),
+                                      labelStyle:
+                                          TextStyle(color: primaryColor),
+                                    ))
+                                .toList(),
+                          ),
+                        ],
+                      ),
+                    
+                    // Nouvelle section Tags
+                    if ((widget.location['tags'] as List?)?.isNotEmpty ?? false)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 20),
+                          const Text(
+                            'Tags',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: (widget.location['tags'] as List)
+                                .map((tag) => Chip(
+                                      label: Text(tag.toString()),
                                       backgroundColor:
                                           primaryColor.withOpacity(0.1),
                                       labelStyle:
@@ -210,31 +242,32 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
     );
   }
 
-Widget _buildPriceRangeItem(String label, dynamic value) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      children: [
-        const SizedBox(width: 40),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            color: Colors.grey[600],
+  Widget _buildPriceRangeItem(String label, dynamic value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          const SizedBox(width: 40),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.grey[600],
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          (value == null || value == 0) ? 'Gratuit' : '$value FCFA',
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
+          const SizedBox(width: 8),
+          Text(
+            (value == null || value == 0) ? 'Gratuit' : '$value FCFA',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
           ),
-        ),
-      ],
-    ),
-  );
-}
+        ],
+      ),
+    );
+  }
+
   Widget _buildImageSlider(List<String> imageUrls) {
     if (imageUrls.isEmpty) {
       return Container(

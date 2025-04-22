@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 class EventDetailsPage extends StatelessWidget {
+  
   final Map<String, dynamic> event;
 
   const EventDetailsPage({super.key, required this.event});
@@ -14,6 +15,7 @@ class EventDetailsPage extends StatelessWidget {
     final imageUrls = List<String>.from(event['images'] ?? []);
     final dateFormat = DateFormat('EEEE d MMMM y');
     final timeFormat = DateFormat('HH:mm');
+    final tags = List<String>.from(event['tags'] ?? []);
 
     return Scaffold(
       body: CustomScrollView(
@@ -38,12 +40,6 @@ class EventDetailsPage extends StatelessWidget {
               ),
               centerTitle: true,
             ),
-            /*actions: [
-              IconButton(
-                icon: const Icon(Icons.share),
-                onPressed: () => _shareEvent(),
-              ),
-            ],*/
           ),
           SliverPadding(
             padding: const EdgeInsets.all(20),
@@ -201,7 +197,6 @@ class EventDetailsPage extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 16),
-                          
                         ],
                       ),
                     ),
@@ -250,6 +245,34 @@ class EventDetailsPage extends StatelessWidget {
                                   ))
                               .toList(),
                         ),
+                        const SizedBox(height: 20),
+                      ],
+                    ),
+
+                  // Tags
+                  if (tags.isNotEmpty)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Tags',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: tags
+                              .map((tag) => Chip(
+                                    label: Text(tag),
+                                    backgroundColor: Colors.blue.withOpacity(0.1),
+                                    labelStyle: const TextStyle(color: Colors.blue),
+                                  ))
+                              .toList(),
+                        ),
                       ],
                     ),
                 ],
@@ -258,7 +281,7 @@ class EventDetailsPage extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: _buildActionButtons(),
+      bottomNavigationBar: _buildActionButtons(primaryColor),
     );
   }
 
@@ -325,15 +348,12 @@ class EventDetailsPage extends StatelessWidget {
     );
   }
 
-  
-
-  Widget _buildActionButtons() {
+  Widget _buildActionButtons(Color primaryColor) {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-  
             Expanded(
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.event_available),
@@ -354,5 +374,4 @@ class EventDetailsPage extends StatelessWidget {
       ),
     );
   }
-
 }
