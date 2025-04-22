@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:stylish_bottom_bar/stylish_bottom_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:djaye_pro/providers/theme_provider.dart';
+import 'package:djaye_pro/chats/discussions.dart' hide ThemeProvider;
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});

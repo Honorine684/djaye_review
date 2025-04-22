@@ -250,6 +250,35 @@ class EventDetailsPage extends StatelessWidget {
                                   ))
                               .toList(),
                         ),
+                        const SizedBox(height: 20),
+                      ],
+                    ),
+                    
+                  // Tags - Nouvelle section ajoutée
+                  if ((event['tags'] as List?)?.isNotEmpty ?? false)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Tags',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: (event['tags'] as List)
+                              .map((tag) => Chip(
+                                    label: Text(tag.toString()),
+                                    backgroundColor: Colors.blueGrey.withOpacity(0.1),
+                                    labelStyle: const TextStyle(color: Colors.blueGrey),
+                                    avatar: const Icon(Icons.tag, size: 16, color: Colors.blueGrey),
+                                  ))
+                              .toList(),
+                        ),
                       ],
                     ),
                 ],
@@ -325,8 +354,6 @@ class EventDetailsPage extends StatelessWidget {
     );
   }
 
-  
-
   Widget _buildActionButtons() {
     return SafeArea(
       child: Padding(
@@ -354,5 +381,4 @@ class EventDetailsPage extends StatelessWidget {
       ),
     );
   }
-
 }

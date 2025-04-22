@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:provider/provider.dart';
+import 'package:djaye_pro/providers/theme_provider.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -10,32 +12,35 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-  Map<String, dynamic> _getNotificationStyle(String type) {
+  Map<String, dynamic> _getNotificationStyle(String type, BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDarkMode = themeProvider.isDarkMode;
+    final colorScheme = Theme.of(context).colorScheme;
+
     switch (type) {
       case 'lieu':
         return {
           'icon': Icons.place_outlined,
-          'color': Colors.blue[700],
+          'color': isDarkMode ? Colors.blue[300] : Colors.blue[700],
         };
       case 'event':
         return {
           'icon': Icons.event_outlined, 
-          'color': Colors.purple[700],
+          'color': isDarkMode ? Colors.purple[300] : Colors.purple[700],
         };
       case 'message':
         return {
           'icon': Icons.message_outlined,
-          'color': Colors.orange[700],
+          'color': isDarkMode ? Colors.orange[300] : Colors.orange[700],
         };
       default:
         return {
           'icon': Icons.notifications_outlined,
-          'color': Colors.grey[700],
+          'color': isDarkMode ? Colors.grey[400] : Colors.grey[700],
         };
     }
   }
 
-  // Méthode pour formater la date relative
   String _formatRelativeTime(Timestamp timestamp) {
     DateTime notificationTime = timestamp.toDate();
     DateTime now = DateTime.now();
@@ -52,21 +57,29 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: isDarkMode ? colorScheme.background : Colors.grey[100],
       appBar: AppBar(
         title: Text(
           'Notifications',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: Colors.black87,
+            color: isDarkMode ? Colors.white : Colors.black87,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: isDarkMode ? colorScheme.surface : Colors.white,
         elevation: 0,
+        iconTheme: IconThemeData(
+          color: isDarkMode ? Colors.white : Colors.black87,
+        ),
         actions: [
           IconButton(
-            icon: Icon(Icons.delete_outline, color: Colors.black87),
+            icon: Icon(Icons.delete_outline, 
+                color: isDarkMode ? Colors.white : Colors.black87),
             onPressed: () {
               _markAllAsRead();
             },
@@ -85,13 +98,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
           if (snapshot.hasError) {
             print("Erreur de snapshot: ${snapshot.error}");
             return Center(
-                child: Text("Erreur de chargement des notifications"));
+                child: Text("Erreur de chargement des notifications",
+                    style: TextStyle(color: colorScheme.onSurface)));
           }
 
           if (FirebaseAuth.instance.currentUser == null) {
             return Center(
                 child: Text(
-                    "Veuillez vous connecter pour voir les notifications"));
+                    "Veuillez vous connecter pour voir les notifications",
+                    style: TextStyle(color: colorScheme.onSurface)));
           }
 
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
@@ -102,13 +117,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   Icon(
                     Icons.notifications_off_outlined,
                     size: 80,
-                    color: Colors.grey[400],
+                    color: isDarkMode ? Colors.grey[600] : Colors.grey[400],
                   ),
                   SizedBox(height: 16),
                   Text(
                     'Aucune notification',
                     style: TextStyle(
-                      color: Colors.grey[500],
+                      color: isDarkMode ? Colors.grey[400] : Colors.grey[500],
                       fontSize: 18,
                     ),
                   ),
@@ -129,19 +144,27 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 notificationData['lieuId'],
                 notificationData['eventId'],
               );
-              var style = _getNotificationStyle(type);
+              var style = _getNotificationStyle(type, context);
 
               return Container(
                 margin: EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: notificationData['isRead'] ? Colors.white : Colors.blue[50],
+                  color: isDarkMode
+                      ? notificationData['isRead'] 
+                          ? colorScheme.surface 
+                          : colorScheme.surface.withOpacity(0.7)
+                      : notificationData['isRead'] 
+                          ? Colors.white 
+                          : Colors.blue[50],
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.1),
-                      spreadRadius: 2,
-                      blurRadius: 5,
-                      offset: Offset(0, 3),
+                      color: isDarkMode 
+                          ? Colors.black.withOpacity(0.2)
+                          : Colors.grey.withOpacity(0.1),
+                      spreadRadius: 1,
+                      blurRadius: 3,
+                      offset: Offset(0, 2),
                     ),
                   ],
                 ),
@@ -162,8 +185,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   title: Text(
                     notificationData['title'],
                     style: TextStyle(
-                      fontWeight: notificationData['isRead'] ? FontWeight.normal : FontWeight.bold,
+                      fontWeight: notificationData['isRead'] 
+                          ? FontWeight.normal 
+                          : FontWeight.bold,
                       fontSize: 16,
+                      color: isDarkMode ? Colors.white : Colors.black87,
                     ),
                   ),
                   subtitle: Column(
@@ -173,7 +199,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       Text(
                         notificationData['body'],
                         style: TextStyle(
-                          color: Colors.grey[700],
+                          color: isDarkMode ? Colors.grey[400] : Colors.grey[700],
                           fontSize: 14,
                         ),
                       ),
@@ -181,7 +207,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       Text(
                         _formatRelativeTime(notificationData['timestamp']),
                         style: TextStyle(
-                          color: Colors.grey[500], 
+                          color: isDarkMode ? Colors.grey[500] : Colors.grey[500], 
                           fontSize: 12,
                           fontStyle: FontStyle.italic,
                         ),
@@ -194,7 +220,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           width: 12,
                           height: 12,
                           decoration: BoxDecoration(
-                            color: Colors.blue,
+                            color: isDarkMode ? Colors.blue[300] : Colors.blue,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -257,7 +283,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Toutes les notifications ont été marquées comme lues'),
-          backgroundColor: Colors.green,
+          backgroundColor: Theme.of(context).colorScheme.primary,
         ),
       );
     } catch (e) {

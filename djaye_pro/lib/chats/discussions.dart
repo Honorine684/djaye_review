@@ -4,7 +4,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:intl/intl.dart';
-
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:djaye_pro/providers/theme_provider.dart';
 class DiscussionsList extends StatefulWidget {
   const DiscussionsList({super.key});
 
@@ -20,31 +22,37 @@ class _DiscussionsListState extends State<DiscussionsList> {
 
   @override
   Widget build(BuildContext context) {
+    // Utiliser le ThemeProvider pour accéder au thème courant
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    
+    // Couleurs adaptatives selon le thème
+    final Color primaryColor = Theme.of(context).colorScheme.primary;
+    final Color backgroundColor = Theme.of(context).scaffoldBackgroundColor;
+    final Color cardColor = Theme.of(context).cardTheme.color!;
+    final Color textColor = Theme.of(context).colorScheme.onSurface;
+    final Color searchFillColor = isDarkMode 
+        ? Theme.of(context).colorScheme.surfaceContainerHighest 
+        : Colors.grey[200]!;
+    
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Messages',
           style: TextStyle(
-            color: Colors.black,
+            color: textColor,
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: cardColor,
         elevation: 2,
-        /* actions: [
-          IconButton(
-            icon: const Icon(Icons.group_add, color: Colors.white),
-            onPressed: () {
-            },
-          ),
-        ], */
       ),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: TextField(
-              cursorColor: Colors.grey,
+              cursorColor: isDarkMode ? Colors.white70 : Colors.grey,
               controller: _searchController,
               onChanged: (value) {
                 setState(() {
@@ -53,9 +61,9 @@ class _DiscussionsListState extends State<DiscussionsList> {
               },
               decoration: InputDecoration(
                 hintText: 'Rechercher un contact...',
-                prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                prefixIcon: Icon(Icons.search, color: isDarkMode ? Colors.white70 : Colors.grey),
                 filled: true,
-                fillColor: Colors.grey[200],
+                fillColor: searchFillColor,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30),
                   borderSide: BorderSide.none,
@@ -70,23 +78,26 @@ class _DiscussionsListState extends State<DiscussionsList> {
           ),
         ],
       ),
-floatingActionButton: FloatingActionButton(
-  heroTag: null, 
-  onPressed: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const ContactsList()),
+      floatingActionButton: FloatingActionButton(
+        heroTag: null, 
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const ContactsList()),
+          );
+        },
+        backgroundColor: const Color(0xFF296e48),
+        child: const Icon(Icons.message, color: Colors.white),
+      ),
     );
-  },
-  backgroundColor: Color(0xFF296e48),
-  child: const Icon(Icons.message, color: Colors.white),
-),
-    );
-    
   }
 
   Widget _buildChatsList() {
     final currentUserId = _auth.currentUser!.uid;
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final subtitleColor = isDarkMode ? Colors.white70 : Colors.grey[600];
 
     return StreamBuilder<QuerySnapshot>(
       stream: _firestore
@@ -99,15 +110,19 @@ floatingActionButton: FloatingActionButton(
         }
 
         if (chatRoomsSnapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return Center(
+            child: CircularProgressIndicator(
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          );
         }
 
         if (!chatRoomsSnapshot.hasData ||
             chatRoomsSnapshot.data!.docs.isEmpty) {
-          return const Center(
+          return Center(
             child: Text(
-              'Aucune conversation. Commencez Ã  discuter!',
-              style: TextStyle(color: Colors.grey),
+              'Aucune conversation. Commencez à discuter!',
+              style: TextStyle(color: subtitleColor),
             ),
           );
         }
@@ -139,9 +154,16 @@ floatingActionButton: FloatingActionButton(
                   : _firestore.collection('users').doc(otherUserId).get(),
               builder: (context, userSnapshot) {
                 if (!userSnapshot.hasData) {
-                  return const ListTile(
-                    leading: CircleAvatar(child: Icon(Icons.person)),
-                    title: Text('Chargement...'),
+                  return ListTile(
+                    leading: CircleAvatar(
+                      child: Icon(Icons.person, 
+                        color: isDarkMode ? Colors.white : Colors.black54,
+                      ),
+                      backgroundColor: isDarkMode 
+                        ? Theme.of(context).colorScheme.surfaceContainerHighest 
+                        : Colors.grey[200],
+                    ),
+                    title: Text('Chargement...', style: TextStyle(color: textColor)),
                   );
                 }
 
@@ -240,6 +262,7 @@ floatingActionButton: FloatingActionButton(
                             child: Text(
                               fullName,
                               style: TextStyle(
+                                color: textColor,
                                 fontWeight: isUnread
                                     ? FontWeight.bold
                                     : FontWeight.normal,
@@ -251,7 +274,7 @@ floatingActionButton: FloatingActionButton(
                             timeString,
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey[600],
+                              color: subtitleColor,
                             ),
                           ),
                         ],
@@ -264,8 +287,9 @@ floatingActionButton: FloatingActionButton(
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color:
-                                    isUnread ? Colors.black : Colors.grey[600],
+                                color: isUnread 
+                                    ? textColor 
+                                    : subtitleColor,
                                 fontWeight: isUnread
                                     ? FontWeight.w500
                                     : FontWeight.normal,
@@ -278,7 +302,7 @@ floatingActionButton: FloatingActionButton(
                               width: 10,
                               height: 10,
                               decoration: BoxDecoration(
-                                color: Color(0xFF296e48),
+                                color: const Color(0xFF296e48),
                                 borderRadius: BorderRadius.circular(5),
                               ),
                             ),
@@ -322,17 +346,31 @@ class _ContactsListState extends State<ContactsList> {
 
   @override
   Widget build(BuildContext context) {
+    // Utiliser le ThemeProvider pour accéder au thème courant
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    
+    // Couleurs adaptatives selon le thème
+    final Color textColor = Theme.of(context).colorScheme.onSurface;
+    final Color cardColor = Theme.of(context).cardTheme.color!;
+    final Color searchFillColor = isDarkMode 
+        ? Theme.of(context).colorScheme.surfaceContainerHighest 
+        : Colors.grey[200]!;
+    
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Contacts', style: TextStyle(color: Colors.black)),
-        backgroundColor: Colors.white,
+        title: Text('Contacts', 
+          style: TextStyle(color: textColor),
+        ),
+        backgroundColor: cardColor,
+        iconTheme: IconThemeData(color: textColor),
       ),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: TextField(
-              cursorColor: Colors.grey,
+              cursorColor: isDarkMode ? Colors.white70 : Colors.grey,
               controller: _searchController,
               onChanged: (value) {
                 setState(() {
@@ -341,9 +379,9 @@ class _ContactsListState extends State<ContactsList> {
               },
               decoration: InputDecoration(
                 hintText: 'Rechercher un contact...',
-                prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                prefixIcon: Icon(Icons.search, color: isDarkMode ? Colors.white70 : Colors.grey),
                 filled: true,
-                fillColor: Colors.grey[200],
+                fillColor: searchFillColor,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30),
                   borderSide: BorderSide.none,
@@ -360,72 +398,94 @@ class _ContactsListState extends State<ContactsList> {
   }
 
   Widget _buildUserList() {
-  final currentUser = FirebaseAuth.instance.currentUser;
-  if (currentUser == null) return const Center(child: Text('Non connecté'));
-  
-  return StreamBuilder<QuerySnapshot>(
-    stream: FirebaseFirestore.instance
-        .collection('users')
-        .where(FieldPath.documentId, isNotEqualTo: currentUser.uid)
-        .snapshots(),
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return const Text('Une erreur est survenue');
-      }
-
-      if (snapshot.connectionState == ConnectionState.waiting) {
-        return const Center(child: CircularProgressIndicator());
-      }
-      
-      if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-        return const Center(child: Text('Aucun contact disponible'));
-      }
-
-      return ListView(
-        children: snapshot.data!.docs
-            .map<Widget>((doc) => _buildUserListItem(doc))
-            .toList(),
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final subtitleColor = isDarkMode ? Colors.white70 : Colors.grey[600];
+    
+    if (currentUser == null) {
+      return Center(
+        child: Text('Non connecté', style: TextStyle(color: textColor)),
       );
-    },
-  );
-}
-Widget _buildUserListItem(DocumentSnapshot document) {
-  Map<String, dynamic> data = document.data()! as Map<String, dynamic>;
+    }
+    
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .where(FieldPath.documentId, isNotEqualTo: currentUser.uid)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Text('Une erreur est survenue', style: TextStyle(color: textColor));
+        }
 
-  final String firstName = data['prenom'] ?? data['firstName'] ?? data['nom_utilisateur'] ?? 'Utilisateur';
-  final String lastName = data['nom'] ?? data['lastName'] ?? '';
-  final String fullName = '$firstName $lastName'.trim();
-  final String? photoUrl = data['image'] ?? data['imageUrl'] ?? data['photo'] ?? data['avatar'];
-  
-  if (_searchQuery.isNotEmpty &&
-      !fullName.toLowerCase().contains(_searchQuery)) {
-    return const SizedBox.shrink();
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Center(
+            child: CircularProgressIndicator(
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          );
+        }
+        
+        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+          return Center(
+            child: Text('Aucun contact disponible', style: TextStyle(color: subtitleColor)),
+          );
+        }
+
+        return ListView(
+          children: snapshot.data!.docs
+              .map<Widget>((doc) => _buildUserListItem(doc))
+              .toList(),
+        );
+      },
+    );
   }
+  
+  Widget _buildUserListItem(DocumentSnapshot document) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final subtitleColor = isDarkMode ? Colors.white70 : Colors.grey[600];
+    
+    Map<String, dynamic> data = document.data()! as Map<String, dynamic>;
 
+    final String firstName = data['prenom'] ?? data['firstName'] ?? data['nom_utilisateur'] ?? 'Utilisateur';
+    final String lastName = data['nom'] ?? data['lastName'] ?? '';
+    final String fullName = '$firstName $lastName'.trim();
+    final String? photoUrl = data['image'] ?? data['imageUrl'] ?? data['photo'] ?? data['avatar'];
+    
+    if (_searchQuery.isNotEmpty &&
+        !fullName.toLowerCase().contains(_searchQuery)) {
+      return const SizedBox.shrink();
+    }
 
-  return ListTile(
-    leading: CircleAvatar(
-      radius: 25,
-      backgroundImage: photoUrl != null && photoUrl.isNotEmpty
-          ? NetworkImage(photoUrl)
-          : const AssetImage('assets/default_avatar.png') as ImageProvider,
-    ),
-    title: Text(fullName),
-    subtitle: data['role'] != null ? Text(data['role']) : null,
-    trailing: const Icon(Iconsax.message_outline, color: Color(0xFF296e48)),
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => ChatScreen(
-            receiverUserId: document.id,
-            receiverUserFirstname: firstName,
-            receiverPhotoUrl: photoUrl,
-            isOnline: data['isOnline'] == true,
+    return ListTile(
+      leading: CircleAvatar(
+        radius: 25,
+        backgroundImage: photoUrl != null && photoUrl.isNotEmpty
+            ? NetworkImage(photoUrl)
+            : const AssetImage('assets/default_avatar.png') as ImageProvider,
+      ),
+      title: Text(fullName, style: TextStyle(color: textColor)),
+      subtitle: data['role'] != null 
+          ? Text(data['role'], style: TextStyle(color: subtitleColor)) 
+          : null,
+      trailing: Icon(Iconsax.message_outline, color: const Color(0xFF296e48)),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ChatScreen(
+              receiverUserId: document.id,
+              receiverUserFirstname: firstName,
+              receiverPhotoUrl: photoUrl,
+              isOnline: data['isOnline'] == true,
+            ),
           ),
-        ),
-      );
-    },
-  );
-}
+        );
+      },
+    );
+  }
 }

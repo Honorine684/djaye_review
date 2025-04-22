@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/components/date_time_picker.dart';
 import 'package:djaye_pro/components/location_picker.dart';
-
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/components/tag_selection.dart';
 import 'package:djaye_pro/notifications/push_notification_methode.dart';
@@ -10,6 +9,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'dart:io';
+import 'package:provider/provider.dart';
+import 'package:djaye_pro/providers/theme_provider.dart';
 
 class AddEvent extends StatefulWidget {
   const AddEvent({super.key});
@@ -32,8 +33,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   Animation<double>? _nextButtonAnimation;
   List<String> _tags = [];
 
-  
-  // Nouvelles propriétés pour stocker directement les images sélectionnées
   List<File> _selectedImages = [];
   int? _coverImageIndex;
   
@@ -157,7 +156,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
           .doc(currentUser.uid)
           .get();
           
-      // ignore: prefer_interpolation_to_compose_strings
       String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
       
       final formData = await _prepareFormData();
@@ -204,7 +202,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       return false;
     }
 
-    // Utiliser directement _selectedImages au lieu d'accéder à l'état de PhotoUpload
     if (_selectedImages.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Veuillez ajouter au moins une image'))
@@ -237,7 +234,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   }
 
   Future<Map<String, dynamic>> _prepareFormData() async {
-    // Utiliser directement _selectedImages au lieu d'accéder à l'état de PhotoUpload
     if (_selectedImages.isEmpty) {
       throw Exception("Veuillez ajouter au moins une image");
     }
@@ -248,7 +244,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       throw Exception("Aucune image n'a pu être uploadée");
     }
 
-    // Utiliser _coverImageIndex ou 0 si non défini
     final coverImageIndex = (_coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
 
     if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
@@ -286,7 +281,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
 
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) =>DashboardPage()),
+      MaterialPageRoute(builder: (_) => DashboardPage()),
       (route) => false,
     );
   }
@@ -308,15 +303,21 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       )
     );
   }
+
 void _showConfirmationDialog() {
   final commissionRate = 5.0; 
+  final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+  final isDarkMode = themeProvider.isDarkMode;
+  final colorScheme = Theme.of(context).colorScheme;
 
   showDialog(
     context: context,
     barrierDismissible: false,
     builder: (BuildContext context) {
       return AlertDialog(
-        title: Text("Conditions d'utilisation"),
+        title: Text("Conditions d'utilisation", 
+            style: TextStyle(color: colorScheme.onSurface)),
+        backgroundColor: colorScheme.surface,
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -324,7 +325,10 @@ void _showConfirmationDialog() {
             children: [
               Text(
                 "En confirmant l'ajout de votre service, vous acceptez :",
-                style: TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: colorScheme.onSurface
+                ),
               ),
               SizedBox(height: 12),
               _buildConditionItem("✓ Nos conditions générales d'utilisation"),
@@ -335,7 +339,7 @@ void _showConfirmationDialog() {
               SizedBox(height: 12),
               RichText(
                 text: TextSpan(
-                  style: TextStyle(color: Colors.black87),
+                  style: TextStyle(color: colorScheme.onSurface),
                   children: [
                     TextSpan(
                       text: "Commission de service : ",
@@ -352,21 +356,24 @@ void _showConfirmationDialog() {
               SizedBox(height: 16),
               Text(
                 "Souhaitez-vous confirmer l'ajout de votre service avec ces conditions ?",
-                style: TextStyle(fontStyle: FontStyle.italic),
+                style: TextStyle(
+                  fontStyle: FontStyle.italic,
+                  color: colorScheme.onSurface
+                ),
               ),
             ],
           ),
         ),
         actions: [
           TextButton(
-            child: Text("Annuler", style: TextStyle(color: Colors.grey)),
+            child: Text("Annuler", 
+                style: TextStyle(color: colorScheme.onSurface.withOpacity(0.7))),
             onPressed: () => Navigator.of(context).pop(),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              foregroundColor: Colors.white,
-
+              backgroundColor: colorScheme.primary,
+              foregroundColor: colorScheme.onPrimary,
             ),
             child: Text("Confirmer"),
             onPressed: () {
@@ -381,6 +388,8 @@ void _showConfirmationDialog() {
 }
 
 Widget _buildConditionItem(String text) {
+  final colorScheme = Theme.of(context).colorScheme;
+  
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 4.0),
     child: Row(
@@ -388,28 +397,37 @@ Widget _buildConditionItem(String text) {
       children: [
         Icon(Icons.check_circle, color: Colors.green, size: 20),
         SizedBox(width: 8),
-        Expanded(child: Text(text)),
+        Expanded(
+          child: Text(text, 
+              style: TextStyle(color: colorScheme.onSurface)),
+        ),
       ],
     ),
   );
 }
+
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: isDarkMode ? colorScheme.background : Colors.grey[100],
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDarkMode ? colorScheme.surface : Colors.white,
         elevation: 0,
         title: Text(
           'Ajouter un événement',
           style: TextStyle(
-            color: Colors.black87,
+            color: isDarkMode ? Colors.white : Colors.black87,
             fontWeight: FontWeight.bold,
           ),
         ),
         centerTitle: true,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, color: Colors.black87),
+          icon: Icon(Icons.arrow_back_ios, 
+              color: isDarkMode ? Colors.white : Colors.black87),
           onPressed: () {
             if (_currentPage == 0) {
               Navigator.pop(context);
@@ -425,26 +443,27 @@ Widget _buildConditionItem(String text) {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CircularProgressIndicator(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: colorScheme.primary,
                   ),
                   SizedBox(height: 16),
                   Text(
                     'Création de l\'événement en cours...',
-                    style: TextStyle(fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: colorScheme.onSurface
+                    ),
                   ),
                 ],
               ),
             )
           : Column(
               children: [
-                
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16.0),
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 24.0),
                     child: Column(
                       children: [
-                        
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -455,16 +474,17 @@ Widget _buildConditionItem(String text) {
                           ],
                         ),
                         SizedBox(height: 8),
-                        
                         SizedBox(
                           height: 6,
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(3),
                             child: LinearProgressIndicator(
                               value: (_currentPage + 1) / _totalPages,
-                              backgroundColor: Colors.grey[300],
+                              backgroundColor: isDarkMode 
+                                  ? colorScheme.surfaceContainerHighest 
+                                  : Colors.grey[300],
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                Theme.of(context).colorScheme.primary,
+                                colorScheme.primary,
                               ),
                             ),
                           ),
@@ -473,8 +493,6 @@ Widget _buildConditionItem(String text) {
                     ),
                   ),
                 ),
-
-                
                 Expanded(
                   child: PageView(
                     controller: _pageController,
@@ -492,12 +510,10 @@ Widget _buildConditionItem(String text) {
                     ],
                   ),
                 ),
-
-                
                 Container(
                   padding: EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: isDarkMode ? colorScheme.surface : Colors.white,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withOpacity(0.05),
@@ -510,28 +526,26 @@ Widget _buildConditionItem(String text) {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      
                       _currentPage > 0
                           ? TextButton.icon(
-                              icon: Icon(Icons.arrow_back),
-                              label: Text('Retour'),
+                              icon: Icon(Icons.arrow_back,
+                                  color: colorScheme.onSurface),
+                              label: Text('Retour',
+                                  style: TextStyle(color: colorScheme.onSurface)),
                               onPressed: _previousPage,
                               style: TextButton.styleFrom(
-                                foregroundColor: Colors.grey[700],
                                 padding: EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 12),
                               ),
                             )
                           : SizedBox(width: 100),
-
-                      
                       ScaleTransition(
                         scale: _nextButtonAnimation!,
                         child: ElevatedButton(
                           onPressed: _nextPage,
                           style: ElevatedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            backgroundColor: Theme.of(context).colorScheme.primary,
+                            foregroundColor: colorScheme.onPrimary,
+                            backgroundColor: colorScheme.primary,
                             padding:
                                 EdgeInsets.symmetric(vertical: 12, horizontal: 32),
                             shape: RoundedRectangleBorder(
@@ -571,48 +585,54 @@ Widget _buildConditionItem(String text) {
   }
 
   Widget _buildStepLabel(String label, int step) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final colorScheme = Theme.of(context).colorScheme;
+    
     bool isActive = _currentPage >= step;
     bool isCurrent = _currentPage == step;
 
     return Column(
       children: [
-        
         AnimatedContainer(
           duration: Duration(milliseconds: 300),
           height: 30,
           width: 30,
           decoration: BoxDecoration(
             color: isCurrent
-                ? Theme.of(context).colorScheme.primary
+                ? colorScheme.primary
                 : isActive
-                    ? Theme.of(context).colorScheme.primary.withOpacity(0.7)
-                    : Colors.grey[300],
+                    ? colorScheme.primary.withOpacity(0.7)
+                    : isDarkMode 
+                        ? colorScheme.surfaceContainerHighest 
+                        : Colors.grey[300],
             shape: BoxShape.circle,
           ),
           child: Center(
             child: isCurrent
-                ? Icon(Icons.edit, color: Colors.white, size: 16)
+                ? Icon(Icons.edit, 
+                    color: Colors.white, size: 16)
                 : isActive
-                    ? Icon(Icons.check, color: Colors.white, size: 16)
+                    ? Icon(Icons.check, 
+                        color: Colors.white, size: 16)
                     : Text(
                         (step + 1).toString(),
                         style: TextStyle(
-                          color: Colors.grey[600],
+                          color: isDarkMode ? Colors.white70 : Colors.grey[600],
                           fontWeight: FontWeight.bold,
                         ),
                       ),
           ),
         ),
         SizedBox(height: 4),
-        
         Text(
           label,
           style: TextStyle(
             color: isCurrent
-                ? Theme.of(context).colorScheme.primary
+                ? colorScheme.primary
                 : isActive
-                    ? Colors.black87
-                    : Colors.grey,
+                    ? colorScheme.onSurface
+                    : colorScheme.onSurface.withOpacity(0.6),
             fontSize: 12,
             fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
           ),
@@ -622,6 +642,9 @@ Widget _buildConditionItem(String text) {
   }
 
   Widget _buildInfosBaseForm() {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[0],
@@ -633,36 +656,46 @@ Widget _buildConditionItem(String text) {
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: colorScheme.onSurface,
               ),
             ),
             SizedBox(height: 8),
             Text(
               'Parlez-nous de cet événement',
               style: TextStyle(
-                color: Colors.grey[600],
+                color: colorScheme.onSurface.withOpacity(0.6),
                 fontSize: 14,
               ),
             ),
             SizedBox(height: 24),
-
-            
             TextFormField(
               controller: _nomController,
+              style: TextStyle(color: colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Nom de l\'événement',
+                labelStyle: TextStyle(color: colorScheme.onSurface),
                 hintText: 'ex: Festival de musique',
-                prefixIcon: Icon(Icons.event),
+                hintStyle: TextStyle(color: colorScheme.onSurface.withOpacity(0.5)),
+                prefixIcon: Icon(Icons.event, color: colorScheme.onSurface.withOpacity(0.7)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(
+                    color: isDarkMode 
+                        ? colorScheme.outline 
+                        : Colors.grey.shade300),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                  borderSide: BorderSide(
+                    color: colorScheme.primary, 
+                    width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                fillColor: isDarkMode 
+                    ? colorScheme.surfaceContainerHighest 
+                    : Colors.white,
+                filled: true,
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
@@ -672,24 +705,35 @@ Widget _buildConditionItem(String text) {
               },
             ),
             SizedBox(height: 20),
-
-            
             TextFormField(
               controller: _descriptionController,
+              style: TextStyle(color: colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Description',
+                labelStyle: TextStyle(color: colorScheme.onSurface),
                 hintText: 'Décrivez cet événement',
-                prefixIcon: Icon(Icons.description),
+                hintStyle: TextStyle(color: colorScheme.onSurface.withOpacity(0.5)),
+                prefixIcon: Icon(Icons.description, 
+                    color: colorScheme.onSurface.withOpacity(0.7)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(
+                    color: isDarkMode 
+                        ? colorScheme.outline 
+                        : Colors.grey.shade300),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                  borderSide: BorderSide(
+                    color: colorScheme.primary, 
+                    width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                fillColor: isDarkMode 
+                    ? colorScheme.surfaceContainerHighest 
+                    : Colors.white,
+                filled: true,
               ),
               maxLines: 5,
               validator: (value) {
@@ -700,28 +744,53 @@ Widget _buildConditionItem(String text) {
               },
             ),
             SizedBox(height: 20),
-
-            
             DropdownButtonFormField<Categorie>(
+              dropdownColor: isDarkMode 
+                  ? colorScheme.surfaceContainerHigh 
+                  : Colors.white,
+              style: TextStyle(color: colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Catégorie',
+                labelStyle: TextStyle(color: colorScheme.onSurface),
                 hintText: 'Sélectionnez une catégorie',
-                prefixIcon: Icon(Icons.category),
+                hintStyle: TextStyle(color: colorScheme.onSurface.withOpacity(0.5)),
+                prefixIcon: Icon(Icons.category, 
+                    color: colorScheme.onSurface.withOpacity(0.7)),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: isDarkMode 
+                        ? colorScheme.outline 
+                        : Colors.grey.shade300),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: colorScheme.primary, 
+                    width: 2),
+                ),
+                fillColor: isDarkMode 
+                    ? colorScheme.surfaceContainerHighest 
+                    : Colors.white,
+                filled: true,
               ),
               value: selectedCategory,
               validator: (value) => value == null ? 'Ce champ est obligatoire' : null,
               items: [
                 DropdownMenuItem<Categorie>(
                   value: null,
-                  child: Text('Sélectionnez une catégorie', style: TextStyle(color: Colors.grey)),
+                  child: Text('Sélectionnez une catégorie', 
+                      style: TextStyle(
+                        color: colorScheme.onSurface.withOpacity(0.5))),
                 ),
                 ...categories.map((categorie) {
                   return DropdownMenuItem<Categorie>(
                     value: categorie,
-                    child: Text(categorie.nom),
+                    child: Text(categorie.nom,
+                        style: TextStyle(color: colorScheme.onSurface)),
                   );
                 }),
               ],
@@ -737,6 +806,9 @@ Widget _buildConditionItem(String text) {
   }
 
   Widget _buildDateLocationForm() {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[1], 
@@ -748,20 +820,18 @@ Widget _buildConditionItem(String text) {
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: colorScheme.onSurface,
               ),
             ),
             SizedBox(height: 8),
             Text(
               'Quand et où se déroulera l\'événement ?',
               style: TextStyle(
-                color: Colors.grey[600],
+                color: colorScheme.onSurface.withOpacity(0.6),
                 fontSize: 14,
               ),
             ),
             SizedBox(height: 24),
-
-            
             DateTimePicker(
               labelText: 'Date et heure de début',
               icon: Icons.calendar_today,
@@ -769,8 +839,6 @@ Widget _buildConditionItem(String text) {
               onDateTimeChanged: (dateTime) {
                 setState(() {
                   _dateDebut = dateTime;
-                  
-                  
                   if (_dateFin.isBefore(_dateDebut)) {
                     _dateFin = _dateDebut.add(Duration(hours: 3));
                   }
@@ -778,8 +846,6 @@ Widget _buildConditionItem(String text) {
               },
             ),
             SizedBox(height: 20),
-
-            
             DateTimePicker(
               labelText: 'Date et heure de fin',
               icon: Icons.calendar_today,
@@ -791,8 +857,6 @@ Widget _buildConditionItem(String text) {
               },
             ),
             SizedBox(height: 20),
-
-            
             LocationPicker(
               onLocationSelected: (locationData) {
                 setState(() {
@@ -809,6 +873,9 @@ Widget _buildConditionItem(String text) {
   }
   
   Widget _buildDetailsForm() {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[2],
@@ -817,16 +884,21 @@ Widget _buildConditionItem(String text) {
           children: [
             Text(
               'Détails de l\'événement',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 22, 
+                fontWeight: FontWeight.bold,
+                color: colorScheme.onSurface
+              ),
             ),
             SizedBox(height: 8),
             Text(
               'Informations complémentaires sur l\'événement',
-              style: TextStyle(color: Colors.grey[600], fontSize: 14),
+              style: TextStyle(
+                color: colorScheme.onSurface.withOpacity(0.6), 
+                fontSize: 14
+              ),
             ),
             SizedBox(height: 24),
-
-            
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -835,18 +907,24 @@ Widget _buildConditionItem(String text) {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
+                    color: colorScheme.onSurface
                   ),
                 ),
                 SizedBox(height: 12),
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: Theme.of(context).colorScheme.primary,
-                    inactiveTrackColor: Colors.grey[300],
+                    activeTrackColor: colorScheme.primary,
+                    inactiveTrackColor: isDarkMode 
+                        ? colorScheme.surfaceContainerHighest 
+                        : Colors.grey[300],
+                    thumbColor: colorScheme.primary,
+                    overlayColor: colorScheme.primary.withOpacity(0.2),
+                    valueIndicatorColor: colorScheme.primary,
                     thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
                     overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
                     valueIndicatorShape: PaddleSliderValueIndicatorShape(),
                     valueIndicatorTextStyle: TextStyle(
-                      color: Colors.white,
+                      color: colorScheme.onPrimary,
                       fontSize: 12,
                     ),
                   ),
@@ -867,7 +945,7 @@ Widget _buildConditionItem(String text) {
                   'Prix: ${_prixEntree.toStringAsFixed(0)} FCFA',
                   style: TextStyle(
                     fontSize: 14,
-                    color: Colors.grey[700],
+                    color: colorScheme.onSurface.withOpacity(0.7),
                   ),
                 ),
                 if (_prixEntree == 0)
@@ -885,9 +963,13 @@ Widget _buildConditionItem(String text) {
               ],
             ),
             SizedBox(height: 20),
-
-            
-            Text('Services disponibles', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(
+              'Services disponibles', 
+              style: TextStyle(
+                fontWeight: FontWeight.bold, 
+                fontSize: 16,
+                color: colorScheme.onSurface
+              )),
             SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -895,30 +977,43 @@ Widget _buildConditionItem(String text) {
               children: facilitiesOptions.map((facility) {
                 final isSelected = _facilities.contains(facility);
                 return FilterChip(
-                  label: Text(facility),
+                  label: Text(facility,
+                      style: TextStyle(
+                        color: isSelected 
+                            ? colorScheme.primary 
+                            : colorScheme.onSurface)),
                   selected: isSelected,
                   onSelected: (selected) => setState(() {
                     selected ? _facilities.add(facility) : _facilities.remove(facility);
                   }),
-                  selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-                  checkmarkColor: Theme.of(context).colorScheme.primary,
-                  avatar: isSelected ? Icon(Icons.check, size: 16) : null,
+                  selectedColor: colorScheme.primary.withOpacity(0.2),
+                  checkmarkColor: colorScheme.primary,
+                  backgroundColor: isDarkMode 
+                      ? colorScheme.surfaceContainerHighest 
+                      : Colors.white,
+                  avatar: isSelected 
+                      ? Icon(Icons.check, size: 16, color: colorScheme.primary) 
+                      : null,
                 );
               }).toList(),
             ),
             SizedBox(height: 20),
-          Text('Tags du lieu', style: TextStyle(fontWeight: FontWeight.bold)),
-          SizedBox(height: 12),
-          TagSelectionWidget(
-            initialSelectedTags: _tags,
-            onTagsChanged: (selectedTags) {
-              setState(() {
-                _tags = selectedTags;
-              });
-            },
-          ),
-        SizedBox(height: 20),
-
+            Text(
+              'Tags du lieu', 
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: colorScheme.onSurface
+              )),
+            SizedBox(height: 12),
+            TagSelectionWidget(
+              initialSelectedTags: _tags,
+              onTagsChanged: (selectedTags) {
+                setState(() {
+                  _tags = selectedTags;
+                });
+              },
+            ),
+            SizedBox(height: 20),
           ],
         ),
       ),
@@ -950,6 +1045,9 @@ class AnimatedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return TweenAnimationBuilder(
       duration: Duration(milliseconds: 500),
       curve: Curves.easeOutCubic,
@@ -965,6 +1063,9 @@ class AnimatedCard extends StatelessWidget {
       },
       child: Card(
         elevation: 0,
+        color: isDarkMode 
+            ? colorScheme.surfaceContainerHigh 
+            : Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -973,4 +1074,4 @@ class AnimatedCard extends StatelessWidget {
       ),
     );
   }
-  }
+}

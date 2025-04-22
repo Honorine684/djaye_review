@@ -3,8 +3,8 @@ import 'package:djaye_pro/chats/chat_bubble.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-
-
+import 'package:provider/provider.dart';
+import 'package:djaye_pro/providers/theme_provider.dart';
 
 class ChatScreen extends StatefulWidget {
   final String receiverUserId;
@@ -75,16 +75,17 @@ class _ChatScreenState extends State<ChatScreen> {
       bool confirmDelete = await showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Supprimer ce message?'),
-          content: const Text('Cette action est irréversible.'),
+          title: Text('Supprimer ce message?', style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+          content: Text('Cette action est irréversible.', style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+          backgroundColor: Theme.of(context).colorScheme.surface,
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Annuler'),
+              child: Text('Annuler', style: TextStyle(color: Theme.of(context).colorScheme.primary)),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text(
+              child: Text(
                 'Supprimer',
                 style: TextStyle(color: Colors.red),
               ),
@@ -97,10 +98,10 @@ class _ChatScreenState extends State<ChatScreen> {
         await _firestore.collection('messages').doc(messageId).delete();
         
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Message supprimé'),
             duration: Duration(seconds: 2),
-            backgroundColor: Colors.green,
+            backgroundColor: Theme.of(context).colorScheme.primary,
           ),
         );
       }
@@ -117,6 +118,10 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return GestureDetector(
       onTap: () {
         FocusScope.of(context).unfocus();
@@ -131,7 +136,7 @@ class _ChatScreenState extends State<ChatScreen> {
           leadingWidth: 30,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_ios_new_rounded,
-                color: Colors.black, size: 20),
+                color: isDarkMode ? Colors.white : Colors.black, size: 20),
             onPressed: () => Navigator.pop(context),
           ),
           title: Row(
@@ -140,7 +145,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 radius: 20,
                 backgroundImage: widget.receiverPhotoUrl != null
                     ? NetworkImage(widget.receiverPhotoUrl!)
-                    : const AssetImage('assets/default_avatar.png')
+                    : AssetImage('assets/default_avatar.png')
                         as ImageProvider,
               ),
               const SizedBox(width: 10),
@@ -150,7 +155,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   children: [
                     Text(
                       widget.receiverUserFirstname,
-                      style: const TextStyle(color: Colors.black, fontSize: 16),
+                      style: TextStyle(
+                        color: isDarkMode ? Colors.white : Colors.black, 
+                        fontSize: 16
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                     StreamBuilder<DocumentSnapshot>(
@@ -171,7 +179,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   ? 'En ligne'
                                   : 'Hors ligne',
                           style: TextStyle(
-                            color: Colors.black.withOpacity(0.8),
+                            color: isDarkMode ? Colors.white70 : Colors.black.withOpacity(0.8),
                             fontSize: 12,
                           ),
                         );
@@ -184,26 +192,29 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           actions: [
             IconButton(
-              icon: const Icon(Icons.video_call_rounded, color: Colors.white),
+              icon: Icon(Icons.video_call_rounded, 
+                  color: isDarkMode ? Colors.white : colorScheme.primary),
               onPressed: () {
                 // Fonctionnalité d'appel vidéo
               },
             ),
             IconButton(
-              icon: const Icon(Icons.phone, color: Colors.white),
+              icon: Icon(Icons.phone, 
+                  color: isDarkMode ? Colors.white : colorScheme.primary),
               onPressed: () {
                 // Fonctionnalité d'appel audio
               },
             ),
           ],
-          backgroundColor: Colors.white,
+          backgroundColor: isDarkMode ? colorScheme.surface : Colors.white,
+          elevation: 1,
         ),
         body: Column(
           children: [
             Expanded(
               child: Container(
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF5F5F5),
+                decoration: BoxDecoration(
+                  color: isDarkMode ? colorScheme.background : Color(0xFFF5F5F5),
                 ),
                 child: StreamBuilder<QuerySnapshot>(
                   stream: _chatServices.getMessage(
@@ -212,18 +223,21 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
-                      return Text("Erreur: ${snapshot.error}");
+                      return Text("Erreur: ${snapshot.error}",
+                          style: TextStyle(color: colorScheme.error));
                     }
 
                     if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
+                      return Center(
+                          child: CircularProgressIndicator(
+                              color: colorScheme.primary));
                     }
 
                     if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                      return const Center(
+                      return Center(
                         child: Text(
                           "Aucun message. Commencez la conversation!",
-                          style: TextStyle(color: Colors.grey),
+                          style: TextStyle(color: colorScheme.onSurface.withOpacity(0.6)),
                         ),
                       );
                     }
@@ -250,7 +264,7 @@ class _ChatScreenState extends State<ChatScreen> {
             if (_showAttachmentOptions)
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
-                color: Colors.white,
+                color: isDarkMode ? colorScheme.surface : Colors.white,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
@@ -267,18 +281,18 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-              color: Colors.white,
+              color: isDarkMode ? colorScheme.surface : Colors.white,
               child: Row(
                 children: [
                   IconButton(
                     icon: Icon(
                         _showAttachmentOptions ? Icons.close : Icons.attach_file,
-                        color: Colors.grey),
+                        color: isDarkMode ? Colors.white70 : Colors.grey),
                     onPressed: _toggleAttachmentOptions,
                   ),
                   Expanded(
                     child: TextField(
-                      cursorColor: Colors.grey,
+                      cursorColor: isDarkMode ? Colors.white70 : Colors.grey,
                       controller: _messageController,
                       onChanged: (text) {
                         if (text.isNotEmpty) {
@@ -287,14 +301,22 @@ class _ChatScreenState extends State<ChatScreen> {
                           _stopTyping();
                         }
                       },
+                      style: TextStyle(
+                        color: isDarkMode ? Colors.white : Colors.black,
+                      ),
                       decoration: InputDecoration(
                         hintText: "Écrire un message...",
+                        hintStyle: TextStyle(
+                          color: isDarkMode ? Colors.white54 : Colors.grey[600],
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
                           borderSide: BorderSide.none,
                         ),
                         filled: true,
-                        fillColor: Colors.grey[200],
+                        fillColor: isDarkMode 
+                            ? colorScheme.surfaceContainerHighest 
+                            : Colors.grey[200],
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 15,
                           vertical: 10,
@@ -322,6 +344,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _buildAttachmentOption(
       IconData icon, Color color, String label, VoidCallback onTap) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -333,7 +357,11 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Icon(icon, color: Colors.white),
           ),
           const SizedBox(height: 5),
-          Text(label, style: const TextStyle(fontSize: 12)),
+          Text(label, 
+              style: TextStyle(
+                fontSize: 12,
+                color: isDarkMode ? Colors.white : Colors.black,
+              )),
         ],
       ),
     );

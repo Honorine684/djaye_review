@@ -119,7 +119,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
                       id: lieux[index].id,
                       onEdit: () => _editLocation(lieux[index].id),
                       onDelete: () => _deleteLocation(lieux[index].id),
-                      onView: () => _viewLocationDetails(lieux[index].id),
                     );
                   },
                 );
@@ -132,219 +131,207 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
   }
 
   Stream<QuerySnapshot> _getLocationsStream() {
-  final userId = FirebaseAuth.instance.currentUser?.uid;
+    final userId = FirebaseAuth.instance.currentUser?.uid;
 
-  if (userId == null) {
-    return const Stream.empty(); 
+    if (userId == null) {
+      return const Stream.empty(); 
+    }
+
+    final baseQuery = _firestore
+        .collection('lieux')
+        .where('partenaireId', isEqualTo: userId); 
+
+    if (_searchQuery.isEmpty) {
+      return baseQuery.snapshots();
+    } else {
+      return baseQuery
+          .where('searchKeywords', arrayContains: _searchQuery)
+          .snapshots();
+    }
   }
 
-  final baseQuery = _firestore
-      .collection('lieux')
-      .where('partenaireId', isEqualTo: userId); 
-
-  if (_searchQuery.isEmpty) {
-    return baseQuery.snapshots();
-  } else {
-    return baseQuery
-        .where('searchKeywords', arrayContains: _searchQuery)
-        .snapshots();
-  }
-}
-
-
-Widget _buildLocationCard({
-  required String name,
-  required String type,
-  required String address,
-  required String ville,
-  required String etatPartenaire, 
-  required String imageUrl,
-  required VoidCallback onEdit,
-  required VoidCallback onDelete,
-  required VoidCallback onView, 
-  required disponibiliteMenu, 
-  required String id,
-}) {
-  
-  return Card(
-    color: Colors.grey[900],
-    margin: EdgeInsets.only(bottom: 16),
-    child: Padding(
-      padding: EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (imageUrl.isNotEmpty)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.network(
-                imageUrl,
-                height: 150,
-                width: double.infinity,
-                fit: BoxFit.cover,
-              ),
-            ),
-          
-          SizedBox(height: 12),
-          Row(
+  Widget _buildLocationCard({
+    required String name,
+    required String type,
+    required String address,
+    required String ville,
+    required String etatPartenaire, 
+    required String imageUrl,
+    required VoidCallback onEdit,
+    required VoidCallback onDelete,
+    required disponibiliteMenu, 
+    required String id,
+  }) {
+    
+    return GestureDetector(
+      onTap: () => _viewLocationDetails(id),
+      child: Card(
+        color: Colors.grey[900],
+        margin: EdgeInsets.only(bottom: 16),
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  name,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
+              if (imageUrl.isNotEmpty)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.network(
+                    imageUrl,
+                    height: 150,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
                   ),
                 ),
-              ),
-             
-            ],
-          ),
-            
-            SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(Icons.category, size: 16, color: Colors.blue),
-                SizedBox(width: 4),
-                Text(type, style: TextStyle(color: Colors.blue)),
-              ],
-            ),
-            
-            SizedBox(height: 4),
-            Row(
-              children: [
-                Icon(Icons.location_on, size: 16, color: Colors.grey),
-                SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    '$address, $ville',
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ),
-              ],
-            ),
-          
-            
-            
-            SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                IconButton(
-                  icon: Icon(Icons.visibility, color: Colors.blue),
-                  onPressed: onView,
-                  style: OutlinedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.primary,
-                        side: BorderSide(color: Theme.of(context).colorScheme.primary),
-                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      ),
-                ),
-                SizedBox(width: 8),
-
-                IconButton(
-                  icon: Icon(Icons.edit, color: Colors.white),
-                  onPressed: onEdit,
-                  style: OutlinedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.primary,
-                        side: BorderSide(color: Theme.of(context).colorScheme.primary),
-                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      ),
-                ),
-                SizedBox(width: 8),
-
-                IconButton(
-                  icon: Icon(Icons.delete, color: Colors.red),
-                  onPressed: onDelete,
-                   style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red,
-                        side: BorderSide(color: Colors.red),
-                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              
+              SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
                       ),
                     ),
-        IconButton(
-  icon: Icon(
-    disponibiliteMenu == 'disponible'
-        ? Icons.restaurant_menu  
-        : Icons.add_circle_outline, 
-    color: disponibiliteMenu == 'disponible' ? Colors.green : Colors.orange,
-  ),
-  tooltip: disponibiliteMenu == 'disponible'
-      ? 'Voir le menu'
-      : 'Créer un menu',
-  onPressed: () {
-    if (disponibiliteMenu == 'disponible') {
-Navigator.push(
-  context,
-  MaterialPageRoute(
-    builder: (context) => MenuListByLocationPage(
-      lieuId: id,
-      lieuName: name,
-    ),
-  ),
-);
-    } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => MenuEditorScreen(id), 
-        ),
-      );
-    }
-  },
-),
+                  ),
+                ],
+              ),
+                
+              SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(Icons.category, size: 16, color: Colors.blue),
+                  SizedBox(width: 4),
+                  Text(type, style: TextStyle(color: Colors.blue)),
+                ],
+              ),
+                
+              SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(Icons.location_on, size: 16, color: Colors.grey),
+                  SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      '$address, $ville',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  ),
+                ],
+              ),
+                
+              SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    icon: Icon(Icons.edit, color: Colors.white),
+                    onPressed: onEdit,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                  ),
+                  SizedBox(width: 8),
 
-        ]),
-              ],
-            ),
-          
+                  IconButton(
+                    icon: Icon(Icons.delete, color: Colors.red),
+                    onPressed: onDelete,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.red,
+                      side: BorderSide(color: Colors.red),
+                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      disponibiliteMenu == 'disponible'
+                          ? Icons.restaurant_menu  
+                          : Icons.add_circle_outline, 
+                      color: disponibiliteMenu == 'disponible' ? Colors.green : Colors.orange,
+                    ),
+                    tooltip: disponibiliteMenu == 'disponible'
+                        ? 'Voir le menu'
+                        : 'Créer un menu',
+                    onPressed: () {
+                      if (disponibiliteMenu == 'disponible') {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => MenuListByLocationPage(
+                              lieuId: id,
+                              lieuName: name,
+                            ),
+                          ),
+                        );
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => MenuEditorScreen(id), 
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-      );
-    
+      ),
+    );
   }
-void _editLocation(String id) {
-   Navigator.push(context, MaterialPageRoute(
+
+  void _editLocation(String id) {
+    Navigator.push(context, MaterialPageRoute(
       builder: (_) => EditLocationScreen(locationId: id)
     ));
   }
-void _viewLocationDetails(String id) async {
-  try {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
-    );
 
-    final locationData = await PlaceService().getLieuById(id);
-    
-    Navigator.of(context).pop();
-
-    if (locationData != null) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => LocationDetailScreen(location: locationData),
-        ),
+  void _viewLocationDetails(String id) async {
+    try {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(child: CircularProgressIndicator()),
       );
-    } else {
+
+      final locationData = await PlaceService().getLieuById(id);
+      
+      Navigator.of(context).pop();
+
+      if (locationData != null) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => LocationDetailScreen(location: locationData),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ce lieu n\'existe pas ou a été supprimé'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      Navigator.of(context).pop();
+      
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Ce lieu n\'existe pas ou a été supprimé'),
+        SnackBar(
+          content: Text('Erreur: ${e.toString()}'),
           backgroundColor: Colors.red,
         ),
       );
     }
-  } catch (e) {
-    Navigator.of(context).pop();
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Erreur: ${e.toString()}'),
-        backgroundColor: Colors.red,
-      ),
-    );
   }
-}
+
   void _deleteLocation(String id) {
     showDialog(
       context: context,
@@ -385,6 +372,4 @@ void _viewLocationDetails(String id) async {
       ),
     );
   }
-
-  
 }

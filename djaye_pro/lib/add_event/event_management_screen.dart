@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'package:provider/provider.dart'; // Ajouté pour utiliser Provider
+import 'package:djaye_pro/theme_provider.dart'; // Ajustez le chemin d'importation selon votre structure
 
 class EventManagementScreen extends StatefulWidget {
   const EventManagementScreen({super.key});
@@ -79,9 +81,11 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Vous pouvez également accéder directement au ThemeProvider si nécessaire
+    // final themeProvider = Provider.of<ThemeProvider>(context);
 
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: theme.appBarTheme.backgroundColor,
         title: Text('📍 Gestion des évenements',
@@ -105,7 +109,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
         children: [
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Colors.white,
+            color: theme.cardTheme.color, // Utilisez la couleur de carte du thème
             child: Column(
               children: [
                 TextField(
@@ -126,20 +130,20 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                         : null,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: Colors.grey.shade300),
+                      borderSide: BorderSide(color: theme.colorScheme.outline),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: Colors.grey.shade300),
+                      borderSide: BorderSide(color: theme.colorScheme.outline),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: BorderSide(
-                          color: Theme.of(context).colorScheme.primary,
+                          color: theme.colorScheme.primary,
                           width: 2),
                     ),
                     contentPadding: EdgeInsets.symmetric(vertical: 0),
-                    fillColor: Colors.grey[50],
+                    fillColor: theme.inputDecorationTheme.fillColor,
                     filled: true,
                   ),
                 ),
@@ -161,15 +165,12 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                               });
                             }
                           },
-                          backgroundColor: Colors.grey[200],
-                          selectedColor: Theme.of(context)
-                              .colorScheme
-                              .primary
-                              .withOpacity(0.2),
+                          backgroundColor: theme.colorScheme.surfaceVariant,
+                          selectedColor: theme.colorScheme.primary.withOpacity(0.2),
                           labelStyle: TextStyle(
                             color: isSelected
-                                ? Theme.of(context).colorScheme.primary
-                                : Colors.black87,
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurface,
                             fontWeight: isSelected
                                 ? FontWeight.bold
                                 : FontWeight.normal,
@@ -187,11 +188,20 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
               stream: _getEventsQuery().snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return Center(child: CircularProgressIndicator());
+                  return Center(
+                    child: CircularProgressIndicator(
+                      color: theme.colorScheme.primary,
+                    ),
+                  );
                 }
 
                 if (snapshot.hasError) {
-                  return Center(child: Text('Erreur: ${snapshot.error}'));
+                  return Center(
+                    child: Text(
+                      'Erreur: ${snapshot.error}',
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  );
                 }
 
                 final events = snapshot.data?.docs ?? [];
@@ -222,14 +232,17 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.event_busy,
-                            size: 80, color: Colors.grey[400]),
+                        Icon(
+                          Icons.event_busy,
+                          size: 80, 
+                          color: theme.colorScheme.onBackground.withOpacity(0.4),
+                        ),
                         SizedBox(height: 16),
                         Text(
                           'Aucun événement trouvé',
                           style: TextStyle(
                             fontSize: 18,
-                            color: Colors.grey[600],
+                            color: theme.colorScheme.onSurface.withOpacity(0.6),
                           ),
                         ),
                         SizedBox(height: 8),
@@ -242,9 +255,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor:
-                                Theme.of(context).colorScheme.primary,
-                            foregroundColor: Colors.white,
+                            backgroundColor: theme.colorScheme.primary,
+                            foregroundColor: theme.colorScheme.onPrimary,
                           ),
                           child: Text('Créer un événement'),
                         ),
@@ -279,6 +291,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
 
   Widget _buildEventCard(
       String id, Map<String, dynamic> data, bool isUpcoming, bool isPast) {
+    final theme = Theme.of(context);
+    
     final nom = data['nom'] ?? 'Sans nom';
     final lieu = data['lieuNom'] ?? 'Lieu inconnu';
     final ville = data['ville'] ?? '';
@@ -293,244 +307,258 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
     final formattedDateDebut = dateFormat.format(dateDebut);
     final formattedDateFin = dateFormat.format(dateFin);
 
+    // Définir les couleurs de statut qui fonctionnent bien en mode sombre et clair
     Color statusColor;
     String statusText;
 
     if (isUpcoming) {
-      statusColor = Colors.green;
+      statusColor = Colors.green.shade600;
       statusText = 'À venir';
     } else if (isPast) {
-      statusColor = Colors.grey;
+      statusColor = theme.brightness == Brightness.dark 
+          ? Colors.grey.shade600 
+          : Colors.grey.shade700;
       statusText = 'Terminé';
     } else {
-      statusColor = Colors.orange;
+      statusColor = Colors.orange.shade700;
       statusText = 'En cours';
     }
 
-    return Card(
-      margin: EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      elevation: 2,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-            child: Stack(
-              children: [
-                image.isNotEmpty
-                    ? Image.network(
-                        image,
-                        height: 150,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
+    return GestureDetector(
+      onTap: () => _viewEventDetails(id),
+      child: Card(
+        margin: EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        color: theme.cardTheme.color,
+        elevation: theme.cardTheme.elevation ?? 2,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+              child: Stack(
+                children: [
+                  image.isNotEmpty
+                      ? Image.network(
+                          image,
                           height: 150,
-                          color: Colors.grey[300],
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Container(
+                            height: 150,
+                            color: theme.colorScheme.surfaceVariant,
+                            child: Center(
+                              child: Icon(Icons.image_not_supported,
+                                  size: 50, 
+                                  color: theme.colorScheme.onSurfaceVariant.withOpacity(0.6)),
+                            ),
+                          ),
+                        )
+                      : Container(
+                          height: 150,
+                          color: theme.colorScheme.surfaceVariant,
                           child: Center(
-                            child: Icon(Icons.image_not_supported,
-                                size: 50, color: Colors.grey[400]),
+                            child: Icon(Icons.event,
+                                size: 50, 
+                                color: theme.colorScheme.onSurfaceVariant.withOpacity(0.6)),
                           ),
                         ),
-                      )
-                    : Container(
-                        height: 150,
-                        color: Colors.grey[300],
-                        child: Center(
-                          child: Icon(Icons.event,
-                              size: 50, color: Colors.grey[400]),
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: statusColor.withOpacity(0.9),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        statusText,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
                         ),
                       ),
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.9),
-                      borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text(
-                      statusText,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                  ),
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withOpacity(0.9),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        categorie,
+                        style: TextStyle(
+                          color: theme.colorScheme.onPrimary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  top: 12,
-                  left: 12,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withOpacity(0.9),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      categorie,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  nom,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+            Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    nom,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(Icons.location_on, size: 16, color: Colors.grey[600]),
-                    SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        '$lieu, $ville',
-                        style: TextStyle(
-                          color: Colors.grey[600],
-                          fontSize: 14,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(Icons.calendar_today,
-                        size: 16, color: Colors.grey[600]),
-                    SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        'Du $formattedDateDebut',
-                        style: TextStyle(
-                          color: Colors.grey[600],
-                          fontSize: 14,
+                  SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.location_on, 
+                          size: 16, 
+                          color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                      SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          '$lieu, $ville',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface.withOpacity(0.6),
+                            fontSize: 14,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(Icons.calendar_today,
-                        size: 16, color: Colors.grey[600]),
-                    SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        'Au $formattedDateFin',
+                    ],
+                  ),
+                  SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.calendar_today,
+                          size: 16, 
+                          color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                      SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          'Du $formattedDateDebut',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface.withOpacity(0.6),
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.calendar_today,
+                          size: 16, 
+                          color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                      SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          'Au $formattedDateFin',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface.withOpacity(0.6),
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.monetization_on,
+                          size: 16, 
+                          color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                      SizedBox(width: 4),
+                      Text(
+                        prix > 0 ? '$prix FCFA' : 'Gratuit',
                         style: TextStyle(
-                          color: Colors.grey[600],
+                          color: prix > 0 
+                              ? theme.colorScheme.onSurface 
+                              : Colors.green.shade600,
+                          fontWeight: FontWeight.bold,
                           fontSize: 14,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(Icons.monetization_on,
-                        size: 16, color: Colors.grey[600]),
-                    SizedBox(width: 4),
-                    Text(
-                      prix > 0 ? '$prix FCFA' : 'Gratuit',
-                      style: TextStyle(
-                        color: prix > 0 ? Colors.black87 : Colors.green,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
+                    ],
+                  ),
+                  SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      IconButton(
+                        icon: Icon(
+                          Icons.edit, 
+                          size: 16,
+                          color: theme.colorScheme.primary,
+                        ),
+                        onPressed: () {
+                          Navigator.push(context, MaterialPageRoute(builder: (context)=> EditEvent(eventId: id,)));
+                        },
                       ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    IconButton(
-                      icon: Icon(Icons.visibility, size: 16),
-                      onPressed: () {
-                        
-                           _viewEventDetails(id);
-                        
-                      },
-                    ),
-                    IconButton(
-                      icon: Icon(Icons.edit, size: 16),
-                      onPressed: () {
-                       Navigator.push(context, MaterialPageRoute(builder: (context)=> EditEvent(eventId: id,)));
-                      },
-                    ),
-                    IconButton(
-                      icon: Icon(Icons.delete, size: 16),
-                      onPressed: () {
-                        _showDeleteConfirmationDialog(id);
-                      },
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        disponibiliteTicket == 'disponible'
-                            ? Icons.confirmation_num
-                            : Icons.add_circle_outline,
-                        size: 16,
-                        color: disponibiliteTicket == 'disponible'
-                            ? Colors.green
-                            : Theme.of(context).colorScheme.primary,
+                      IconButton(
+                        icon: Icon(
+                          Icons.delete, 
+                          size: 16,
+                          color: theme.colorScheme.error,
+                        ),
+                        onPressed: () {
+                          _showDeleteConfirmationDialog(id);
+                        },
                       ),
-                      tooltip: disponibiliteTicket == 'disponible'
-                          ? 'Voir les tickets'
-                          : 'Créer un ticket',
-                      onPressed: () {
-                        if (disponibiliteTicket == 'disponible') {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => TicketsListScreen(eventId: id),
-                            ),
-                          );
-                        } else {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  CreateTicketScreen(eventId: id),
-                            ),
-                          );
-                        }
-                      },
-                    ),
-                  ],
-                )
-              ],
+                      IconButton(
+                        icon: Icon(
+                          disponibiliteTicket == 'disponible'
+                              ? Icons.confirmation_num
+                              : Icons.add_circle_outline,
+                          size: 16,
+                          color: disponibiliteTicket == 'disponible'
+                              ? Colors.green.shade600
+                              : theme.colorScheme.primary,
+                        ),
+                        tooltip: disponibiliteTicket == 'disponible'
+                            ? 'Voir les tickets'
+                            : 'Créer un ticket',
+                        onPressed: () {
+                          if (disponibiliteTicket == 'disponible') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => TicketsListScreen(eventId: id),
+                              ),
+                            );
+                          } else {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    CreateTicketScreen(eventId: id),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  )
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -540,7 +568,11 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) => const Center(child: CircularProgressIndicator()),
+        builder: (context) => Center(
+          child: CircularProgressIndicator(
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
       );
 
       final eventData = await EventService().getEventById(id);
@@ -556,9 +588,9 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Ce évenement n\'existe pas ou a été supprimé'),
-            backgroundColor: Colors.red,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -568,23 +600,34 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Erreur: ${e.toString()}'),
-          backgroundColor: Colors.red,
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     }
   }
 
   Future<void> _showDeleteConfirmationDialog(String eventId) async {
+    final theme = Theme.of(context);
+    
     return showDialog<void>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text('Confirmer la suppression'),
+          backgroundColor: theme.dialogTheme.backgroundColor,
+          title: Text(
+            'Confirmer la suppression',
+            style: TextStyle(color: theme.colorScheme.onSurface),
+          ),
           content: Text(
-              'Êtes-vous sûr de vouloir supprimer cet événement ? Cette action est irréversible.'),
+            'Êtes-vous sûr de vouloir supprimer cet événement ? Cette action est irréversible.',
+            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+          ),
           actions: <Widget>[
             TextButton(
-              child: Text('Annuler'),
+              child: Text(
+                'Annuler',
+                style: TextStyle(color: theme.colorScheme.primary),
+              ),
               onPressed: () {
                 Navigator.of(context).pop();
               },
@@ -592,7 +635,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
             TextButton(
               child: Text(
                 'Supprimer',
-                style: TextStyle(color: Colors.red),
+                style: TextStyle(color: theme.colorScheme.error),
               ),
               onPressed: () async {
                 try {
@@ -601,7 +644,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text('Événement supprimé avec succès'),
-                      backgroundColor: Colors.green,
+                      backgroundColor: Colors.green.shade600,
                     ),
                   );
                 } catch (e) {
@@ -609,7 +652,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text('Erreur lors de la suppression: $e'),
-                      backgroundColor: Colors.red,
+                      backgroundColor: theme.colorScheme.error,
                     ),
                   );
                 }

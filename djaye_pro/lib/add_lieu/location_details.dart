@@ -33,6 +33,7 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
     final imageUrls = List<String>.from(widget.location['images'] ?? []);
     final primaryColor = Theme.of(context).colorScheme.primary;
     final showPriceRange = _shouldShowPriceRange();
+    final tags = List<String>.from(widget.location['tags'] ?? []);
 
     return Scaffold(
       body: CustomScrollView(
@@ -158,6 +159,34 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
                           ),
                         ],
                       ),
+                    // Nouvelle section pour afficher les tags
+                    if (tags.isNotEmpty)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 20),
+                          const Text(
+                            'Tags',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: tags.map((tag) => Chip(
+                                  label: Text(tag),
+                                  backgroundColor: Colors.grey.withOpacity(0.2),
+                                  labelStyle: const TextStyle(
+                                    color: Colors.black87,
+                                  ),
+                                ))
+                                .toList(),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),
@@ -201,31 +230,32 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
     );
   }
 
-Widget _buildPriceRangeItem(String label, dynamic value) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      children: [
-        const SizedBox(width: 40),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            color: Colors.grey[600],
+  Widget _buildPriceRangeItem(String label, dynamic value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          const SizedBox(width: 40),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.grey[600],
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          (value == null || value == 0) ? 'Gratuit' : '$value FCFA',
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
+          const SizedBox(width: 8),
+          Text(
+            (value == null || value == 0) ? 'Gratuit' : '$value FCFA',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
           ),
-        ),
-      ],
-    ),
-  );
-}
+        ],
+      ),
+    );
+  }
+
   Widget _buildImageSlider(List<String> imageUrls) {
     if (imageUrls.isEmpty) {
       return Container(
@@ -284,7 +314,6 @@ Widget _buildPriceRangeItem(String label, dynamic value) {
       ),
     );
   }
-
 
   Widget _buildInfoCard({
     required IconData icon,
