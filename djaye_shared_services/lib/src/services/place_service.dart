@@ -12,65 +12,64 @@ class PlaceService {
     return categoriePlace;
   }
 
-  Future<DocumentReference<Object?>> addlieu(
-    String partenaireId,
-    String partenaireNom,
-    String nom,
-    String description,
-    String categorieId,
-    String categorieNom,
-    String adresse,
-    String ville,
-    double latitude,
-    double longitude,
-    double prixEntree,
-    double prixMinimum,
-    double prixMaximum,
-    List <String> equipements,
-    List<String> images,
-    List<String> tags,
-
-    String photoCouverture,
-    String heureOuverture,
-    {
-    String etat = "partenaire", 
-    bool visibilite = false,
-    disponibiliteMenu = false,
-   
-  }) async{ 
-   try{
-     DocumentReference lieuRef = await lieu.add({
-      'partenaireId':partenaireId,
-      'partenaireNom':partenaireNom,
+Future<DocumentReference<Object?>> addlieu(
+  String partenaireId,
+  String partenaireNom,
+  String nom,
+  String description,
+  String categorieId,
+  String categorieNom,
+  String adresse,
+  String ville,
+  double latitude,
+  double longitude,
+  double prixEntree,
+  double prixMinimum,
+  double prixMaximum,
+  List<String> equipements,
+  List<String> images,
+  List<String> tags,
+  String photoCouverture,
+  String heureOuverture, {
+  String etat = "partenaire",
+  bool visibilite = false,
+  String disponibiliteMenu = "non disponible",
+  List<String> following = const [],
+}) async {
+  try {
+    DocumentReference lieuRef = await lieu.add({
+      'partenaireId': partenaireId,
+      'partenaireNom': partenaireNom,
       'nom': nom,
       'description': description,
-      'categorieId':categorieId,
-      'categorieNom':categorieNom,
+      'categorieId': categorieId,
+      'categorieNom': categorieNom,
       'adresse': adresse,
-      'ville':ville,
-      'latitude':latitude,
-      'longitude':longitude,
+      'ville': ville,
+      'latitude': latitude,
+      'longitude': longitude,
       'etat': etat,
-      'prixEntree':prixEntree,
-      'prixMinimum':prixMinimum,
-      'prixMaximum':prixMaximum,
-      'equipements':FieldValue.arrayUnion(equipements),
+      'prixEntree': prixEntree,
+      'prixMinimum': prixMinimum,
+      'prixMaximum': prixMaximum,
+      'equipements': FieldValue.arrayUnion(equipements),
       'images': FieldValue.arrayUnion(images),
       'tags': FieldValue.arrayUnion(tags),
-      'photoCouverture':photoCouverture,
-      'heureOuverture':heureOuverture,
-      'visibilite':visibilite,
-      'disponibiliteMenu':disponibiliteMenu,
-      'createdAt': FieldValue.serverTimestamp(), 
-      
+      'photoCouverture': photoCouverture,
+      'heureOuverture': heureOuverture,
+      'visibilite': visibilite,
+      'disponibiliteMenu': disponibiliteMenu,
+      'following': following,
+      'createdAt': FieldValue.serverTimestamp(),
     });
+
     return lieuRef;
-  
-   }catch(e){
+  } catch (e) {
     print("Erreur lors de l'ajout du lieu $e");
     rethrow;
-   }
+  }
 }
+
 
 Future<void> deleteLocation(String id)async{
   return lieu.doc(id).delete();

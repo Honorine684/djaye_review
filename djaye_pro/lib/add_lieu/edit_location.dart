@@ -1,4 +1,3 @@
-import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
@@ -293,6 +292,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
         if (coverImageIndex! >= photoState.allImageUrls.length) {
           coverImageIndex = photoState.allImageUrls.length +
               (photoState.coverImageIndex! - photoState.allImageUrls.length);
+        // ignore: unnecessary_null_comparison
         } else if (coverImageIndex == null && imageUrls.isNotEmpty) {
           coverImageIndex = 0;
         }
@@ -342,7 +342,6 @@ class EditLocationScreenState extends State<EditLocationScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDarkMode = theme.brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,

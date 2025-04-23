@@ -70,9 +70,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
     } else {
       _filteredLocations = _allLocations.where((doc) {
         final data = doc.data() as Map<String, dynamic>;
-        
-        // Recherche dans plusieurs champs pour plus de flexibilité
-        final nom = (data['nom'] ?? '').toString().toLowerCase();
+                final nom = (data['nom'] ?? '').toString().toLowerCase();
         final adresse = (data['adresse'] ?? '').toString().toLowerCase();
         final ville = (data['ville'] ?? '').toString().toLowerCase();
         final categorieNom = (data['categorieNom'] ?? '').toString().toLowerCase();
@@ -171,7 +169,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
                 ),
                 contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
                 fillColor: isDarkMode 
-                    ? theme.colorScheme.surfaceVariant.withOpacity(0.5)
+                    ? theme.colorScheme.surfaceContainerHighest.withOpacity(0.5)
                     : theme.colorScheme.surface,
                 filled: true,
                 hintStyle: TextStyle(
@@ -266,8 +264,8 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
         },
         backgroundColor: theme.colorScheme.primary,
         foregroundColor: theme.colorScheme.onPrimary,
-        child: const Icon(Icons.add),
         tooltip: 'Ajouter un lieu',
+        child: const Icon(Icons.add),
       ),
     );
   }
@@ -288,9 +286,8 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
     
-    // Couleurs adaptées au thème clair/sombre
     final cardColor = isDarkMode 
-        ? theme.colorScheme.surfaceVariant 
+        ? theme.colorScheme.surfaceContainerHighest 
         : theme.colorScheme.surface;
     
     final textColor = theme.colorScheme.onSurface;
@@ -327,7 +324,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
                         return Container(
                           height: 180,
                           width: double.infinity,
-                          color: theme.colorScheme.surfaceVariant,
+                          color: theme.colorScheme.surfaceContainerHighest,
                           child: Center(
                             child: Icon(
                               Icons.image_not_supported,
@@ -342,7 +339,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
                         return Container(
                           height: 180,
                           width: double.infinity,
-                          color: theme.colorScheme.surfaceVariant,
+                          color: theme.colorScheme.surfaceContainerHighest,
                           child: Center(
                             child: CircularProgressIndicator(
                               value: loadingProgress.expectedTotalBytes != null
@@ -360,7 +357,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
                     height: 180,
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceVariant,
+                      color: theme.colorScheme.surfaceContainerHighest,
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                     ),
                     child: Center(

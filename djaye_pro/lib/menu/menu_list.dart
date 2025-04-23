@@ -430,8 +430,8 @@ class _MenuListByLocationPageState extends State<MenuListByLocationPage> {
                   fit: BoxFit.cover,
                   placeholder: (context, url) => Container(
                     color: isDarkMode 
-                        ? theme.colorScheme.surfaceVariant.withOpacity(0.3)
-                        : theme.colorScheme.surfaceVariant.withOpacity(0.5),
+                        ? theme.colorScheme.surfaceContainerHighest.withOpacity(0.3)
+                        : theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
                     child: Center(
                       child: CircularProgressIndicator(
                         color: theme.colorScheme.primary,
@@ -442,7 +442,7 @@ class _MenuListByLocationPageState extends State<MenuListByLocationPage> {
                   errorWidget: (context, url, error) => Container(
                     color: isDarkMode 
                         ? Colors.black12
-                        : theme.colorScheme.surfaceVariant.withOpacity(0.3),
+                        : theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
                     child: Center(
                       child: Icon(
                         Icons.restaurant_menu,
@@ -454,8 +454,8 @@ class _MenuListByLocationPageState extends State<MenuListByLocationPage> {
                 )
               : Container(
                   color: isDarkMode 
-                      ? theme.colorScheme.surfaceVariant.withOpacity(0.3)
-                      : theme.colorScheme.surfaceVariant.withOpacity(0.5),
+                      ? theme.colorScheme.surfaceContainerHighest.withOpacity(0.3)
+                      : theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
                   child: Center(
                     child: Icon(
                       Icons.restaurant_menu,

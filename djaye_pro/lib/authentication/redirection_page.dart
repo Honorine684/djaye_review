@@ -6,6 +6,7 @@ import 'package:djaye_pro/components/welcome_page.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class Redirectionpage extends StatefulWidget {
   const Redirectionpage({super.key});
@@ -18,6 +19,7 @@ class _RedirectionpageState extends State<Redirectionpage> {
   bool _minDelayElapsed = false;
   bool? _showOnboarding;
   bool _initialChecksComplete = false;
+  bool _hasCheckedRole = false;
 
   @override
   void initState() {
@@ -26,14 +28,12 @@ class _RedirectionpageState extends State<Redirectionpage> {
   }
 
   Future<void> _initializeApp() async {
-    // Charger les préférences et vérifier l'état en parallèle
     final prefs = await SharedPreferences.getInstance();
     final isFirstLaunch = prefs.getBool('first_launch') ?? true;
-    
-    // Attendre le délai minimum ET la vérification de l'état d'authentification
+
     await Future.wait([
       Future.delayed(const Duration(seconds: 3)),
-      Auth().authStateChange.first, // Attendre le premier événement du stream
+      Auth().authStateChange.first,
     ]);
 
     if (mounted) {
@@ -58,12 +58,10 @@ class _RedirectionpageState extends State<Redirectionpage> {
     return StreamBuilder(
       stream: Auth().authStateChange,
       builder: (context, snapshot) {
-        // Toujours montrer le loading pendant la vérification
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const LoadingScreen();
         }
 
-        // Logique de redirection
         if (_showOnboarding == true) {
           return OnboardingPage(
             onCompleted: () async {
@@ -75,7 +73,53 @@ class _RedirectionpageState extends State<Redirectionpage> {
             },
           );
         } else if (snapshot.hasData) {
-          return const MainScreen();
+          final user = Auth().currentUser;
+          if (user != null) {
+            return StreamBuilder<DocumentSnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(user.uid)
+                  .snapshots(),
+              builder: (context, userSnapshot) {
+                if (userSnapshot.connectionState == ConnectionState.waiting) {
+                  return const LoadingScreen();
+                }
+
+                if (!userSnapshot.hasData || !userSnapshot.data!.exists) {
+                  Auth().logout();
+                  return const ConnexionPage();
+                }
+
+                final userData = userSnapshot.data!.data() as Map<String, dynamic>;
+                final role = userData['role'] as String?;
+
+                if (role == 'partenaire') {
+                  return const MainScreen();
+                } else {
+                  if (!_hasCheckedRole) {
+                    _hasCheckedRole = true;
+
+                    Auth().logout();
+
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!mounted) return;
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Accès réservé aux partenaires'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    });
+                  }
+
+                  return const ConnexionPage();
+                }
+              },
+            );
+          } else {
+            return const ConnexionPage();
+          }
         } else {
           return const ConnexionPage();
         }

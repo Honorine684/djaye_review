@@ -50,7 +50,6 @@ class MaFichePage extends StatelessWidget {
             
             const SizedBox(height: 30),
             
-            // Section d'accès rapide
             Text(
               'Accès rapide',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -86,44 +85,8 @@ class MaFichePage extends StatelessWidget {
                 ),
               ],
             ),
-            
-            const SizedBox(height: 30),
-            
-            Text(
-              'Dernières modifications',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 15),
-            
-            Expanded(
-              child: ListView(
-                children: [
-                  _buildModificationItem(
-                    context,
-                    title: 'Plage de Fidjrossè',
-                    date: 'Aujourd\'hui, 10:45',
-                    type: 'Lieu',
-                    action: 'Mis à jour',
-                  ),
-                  _buildModificationItem(
-                    context,
-                    title: 'Festival Vodoun',
-                    date: 'Hier, 16:30',
-                    type: 'Événement',
-                    action: 'Créé',
-                  ),
-                  _buildModificationItem(
-                    context,
-                    title: 'Jardin des Plantes',
-                    date: '12/06/2023',
-                    type: 'Lieu',
-                    action: 'Photo ajoutée',
-                  ),
-                ],
-              ),
-            ),
+                        
+
           ],
         ),
       ),
@@ -179,41 +142,5 @@ class MaFichePage extends StatelessWidget {
     );
   }
 
-  Widget _buildModificationItem(
-    BuildContext context, {
-    required String title,
-    required String date,
-    required String type,
-    required String action,
-  }) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      elevation: 1,
-      child: ListTile(
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: type == 'Lieu' 
-                ? Colors.blue.withOpacity(0.2) 
-                : Colors.green.withOpacity(0.2),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            type == 'Lieu' ? Icons.place : Icons.event,
-            color: type == 'Lieu' ? Colors.blue : Colors.green,
-          ),
-        ),
-        title: Text(title),
-        subtitle: Text(date),
-        trailing: Chip(
-          label: Text(action),
-          backgroundColor: Colors.grey[200],
-          labelStyle: const TextStyle(fontSize: 12),
-        ),
-        onTap: () {
-          // Navigation vers le détail de l'élément
-        },
-      ),
-    );
-  }
+  
 }

@@ -2,10 +2,12 @@ import 'package:djaye_pro/chats/discussions.dart';
 import 'package:djaye_pro/pages/dashboard_page.dart';
 import 'package:djaye_pro/pages/vue_ensemble.dart';
 import 'package:djaye_pro/profil/page_profil.dart';
+import 'package:djaye_pro/ticket/ticket_scan.dart';
 import 'package:flutter/material.dart';
 import 'package:stylish_bottom_bar/stylish_bottom_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:djaye_pro/providers/theme_provider.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -15,10 +17,44 @@ class MainScreen extends StatefulWidget {
 }
 
 class MainScreenState extends State<MainScreen> {
-
   int selected = 0;
   bool heart = false;
   final controller = PageController();
+  String currentEventId = ''; 
+  bool isLoading = true; 
+
+  @override
+  void initState() {
+    super.initState();
+    fetchCurrentEventId();
+  }
+
+  Future<void> fetchCurrentEventId() async {
+    try {
+      final eventDoc = await FirebaseFirestore.instance
+          .collection('evenements')
+          .limit(1)
+          .get();
+
+      if (eventDoc.docs.isNotEmpty) {
+        setState(() {
+          currentEventId = eventDoc.docs.first.id;
+          isLoading = false;
+        });
+      } else {
+        setState(() {
+          currentEventId = '';
+          isLoading = false;
+        });
+        debugPrint('Aucun événement actif trouvé');
+      }
+    } catch (e) {
+      setState(() {
+        isLoading = false;
+      });
+      debugPrint('Erreur lors de la récupération de l\'événement: $e');
+    }
+  }
 
   @override
   void dispose() {
@@ -49,24 +85,9 @@ class MainScreenState extends State<MainScreen> {
             child: StylishBottomBar(
               backgroundColor: theme.colorScheme.surface,
               option: AnimatedBarOptions(
-                // iconSize: 32,
-                // barAnimation: BarAnimation.liquid,
                 iconStyle: IconStyle.animated,
-                // opacity: 0.3,
               ),
-              // option: DotBarOptions(
-              //   dotStyle: DotStyle.tile,
-              //   gradient: const LinearGradient(
-              //     colors: [
-              //       Colors.deepPurple,
-              //       Colors.pink,
-              //     ],
-              //     begin: Alignment.topLeft,
-              //     end: Alignment.bottomRight,
-              //   ),
-              // ),
               items: [
-
                 BottomBarItem(
                   icon: Icon(Icons.house_outlined, color: theme.colorScheme.onSurface.withOpacity(0.7)),
                   selectedIcon: Icon(Icons.house_rounded, color: theme.colorScheme.primary),
@@ -127,12 +148,21 @@ class MainScreenState extends State<MainScreen> {
           ),
           floatingActionButton: FloatingActionButton(
             onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => EventScannerScreen(),
+                ),
+              );
+
               setState(() {
                 heart = !heart;
               });
             },
             backgroundColor: theme.colorScheme.surface,
-            foregroundColor: theme.colorScheme.primary,
+            foregroundColor: isLoading || currentEventId.isEmpty
+                ? theme.colorScheme.onSurface.withOpacity(0.5) 
+                : theme.colorScheme.primary,
             child: Icon(
               heart ? Icons.qr_code_scanner_outlined : Icons.qr_code,
               size: 30,

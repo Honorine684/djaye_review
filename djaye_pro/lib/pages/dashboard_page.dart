@@ -2,16 +2,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/add_event/add_event.dart';
 import 'package:djaye_pro/add_lieu/add_lieu.dart';
 import 'package:djaye_pro/components/notification_badge.dart';
-import 'package:djaye_pro/pages/commandes_historique_page.dart';
 import 'package:djaye_pro/pages/ma_fiche_page.dart';
 import 'package:djaye_pro/notifications/notification_page.dart';
+import 'package:djaye_pro/pages/revenu.dart';
 import 'package:djaye_pro/pages/statistiques_page.dart';
 import 'package:djaye_pro/promotions/build_promotion.dart';
 import 'package:djaye_pro/promotions/see_promotion.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:icons_plus/icons_plus.dart';
-import 'package:intl/intl.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart'; 
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -188,31 +187,7 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
           children: [
             _buildDashboardTab(isSmallScreen, isMediumScreen, greeting),
             StatistiquesPage(),
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.monetization_on,
-                    size: 100,
-                    color: Colors.grey[400],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Aperçu des revenus',
-                    style: TextStyle(
-                      fontSize: 20,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ElevatedButton(
-                    onPressed: () {},
-                    child: const Text('Voir le détail'),
-                  ),
-                ],
-              ),
-            ),
+            PartnerWalletPage()
           ],
         ),
         floatingActionButton: SpeedDial(
@@ -338,7 +313,6 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
     return RefreshIndicator(
       onRefresh: () async {
         await Future.delayed(const Duration(seconds: 1));
-        // Vous pouvez ajouter ici la logique pour rafraîchir les données
       },
       child: SafeArea(
         child: LayoutBuilder(
@@ -398,13 +372,13 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
 
                   SizedBox(height: isSmallScreen ? 16 : 24),
                   
-                  // Graphique des vues (remplace le widget de commande en cours)
                   _buildViewsStatsSection(isSmallScreen),
 
                   SizedBox(height: isSmallScreen ? 24 : 32),
                   _buildPromotionSection(isSmallScreen),
                   const SizedBox(height: 24),
                   _buildEventsSection(isSmallScreen),
+                  
                   const SizedBox(height: 100), 
                 ],
               ),
