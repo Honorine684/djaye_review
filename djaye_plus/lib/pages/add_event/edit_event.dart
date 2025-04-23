@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/components/date_time_picker.dart';
 import 'package:djaye_plus/components/location_picker.dart';
 import 'package:djaye_plus/components/photo_upload.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
@@ -189,6 +190,13 @@ Future<void> _loadEventData() async {
 }
 
  void _submitForm() async {
+       User? currentUser = FirebaseAuth.instance.currentUser;
+      
+      if (currentUser == null) {
+        print("Aucun utilisateur connecté");
+        return;
+      }
+
     print("Début de la mise à jour du lieu");
     print("Tentative de chargement du document avec ID: ${widget.eventId}");
 
@@ -260,17 +268,24 @@ Future<void> _loadEventData() async {
         'images': imageUrls,
       };
 
-      print("Mise à jour du lieu dans Firestore");
+      print("Mise à jour de l'evenement dans Firestore");
       await FirebaseFirestore.instance
     .collection('evenements')
     .doc(widget.eventId)
     .update(updateData);
       print("Tentative de chargement du document avec ID: ${widget.eventId}");
 
-
-      print("Lieu mis à jour avec succès");
+  
+      print("Evenement mis à jour avec succès");
+            await ActivityService().addActivity(
+  elementId: widget.eventId,
+  elementName: _nomController.text,
+  actionType: 'update',
+  elementType: 'evenement',
+  userId: currentUser.uid,
+);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Lieu mis à jour avec succès!'),
+        content: Text('Evenement mis à jour avec succès!'),
         backgroundColor: Colors.green,
       ));
 

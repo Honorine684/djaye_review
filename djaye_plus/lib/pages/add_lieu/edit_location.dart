@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/components/photo_upload.dart';
 import 'package:djaye_plus/components/pick_availableHours.dart';
 import 'package:djaye_plus/components/pick_maps.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
@@ -275,6 +276,13 @@ class EditLocationScreenState extends State<EditLocationScreen>
   }
 
   void _submitForm() async {
+     User? currentUser = FirebaseAuth.instance.currentUser;
+      
+      if (currentUser == null) {
+        print("Aucun utilisateur connecté");
+        return;
+      }
+
     print("Début de la mise à jour du lieu");
 
     if (_isUploading) {
@@ -355,6 +363,13 @@ class EditLocationScreenState extends State<EditLocationScreen>
 
       print("Mise à jour du lieu dans Firestore");
       await PlaceService().updateLieu(widget.locationId, updateData);
+      await ActivityService().addActivity(
+  elementId: widget.locationId,
+  elementName: _nomController.text,
+  actionType: 'update',
+  elementType: 'lieu',
+  userId: currentUser.uid,
+);
 
       print("Lieu mis à jour avec succès");
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(

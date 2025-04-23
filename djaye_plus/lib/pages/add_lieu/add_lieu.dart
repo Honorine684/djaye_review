@@ -199,7 +199,13 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
         formData['imageCouverture'],
         formData['horaires'],
       );
-
+      await ActivityService().addActivity(
+  elementId: lieuRef.id,
+  elementName: formData['nom'],
+  actionType: 'create',
+  elementType: 'lieu',
+  userId: currentUser.uid,
+);
       _handleSuccess(lieuRef.id);
     } catch (e) {
       _handleError(e);

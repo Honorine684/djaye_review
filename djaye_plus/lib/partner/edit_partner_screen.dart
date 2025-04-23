@@ -669,7 +669,6 @@ L'équipe djaye
             else
               DropdownButtonFormField<String>(
                 value: _selectedPlaceId,
-               //  readOnly: _isEditMode, 
                 decoration: const InputDecoration(
                   labelText: 'Sélectionnez un lieu',
                   border: OutlineInputBorder(),
@@ -725,7 +724,6 @@ L'équipe djaye
             ),
             const SizedBox(height: 20),
             
-            // Dates
             TextFormField(
               controller: _startDateController,
               decoration: const InputDecoration(

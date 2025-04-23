@@ -8,18 +8,11 @@ class LoadingScreen extends StatefulWidget {
 }
 
 class _LoadingScreenState extends State<LoadingScreen> {
-  bool _minDelayElapsed = false;
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() {
-          _minDelayElapsed = true;
-        });
-      }
-    });
+   
   }
 
   @override
@@ -78,30 +71,27 @@ class _LoadingScreenState extends State<LoadingScreen> {
               ),
             ),
             const SizedBox(height: 30),
-            AnimatedOpacity(
-              opacity: _minDelayElapsed ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 500),
-              child: Column(
-                children: const [
-                  Text(
-                    "Chargement...",
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: Colors.black,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  SizedBox(height: 10),
-                  Text(
-                    "Veuillez patienter",
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.black,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            Column(
+  children: const [
+    Text(
+      "Chargement...",
+      style: TextStyle(
+        fontSize: 18,
+        color: Colors.grey,
+        fontWeight: FontWeight.w500,
+      ),
+    ),
+    SizedBox(height: 10),
+    Text(
+      "Veuillez patienter",
+      style: TextStyle(
+        fontSize: 14,
+        color: Colors.grey,
+      ),
+    ),
+  ],
+),
+
           ],
         ),
       ),

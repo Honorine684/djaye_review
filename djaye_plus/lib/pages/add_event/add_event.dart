@@ -180,7 +180,13 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
         formData['tags'],
         formData['imageCouverture'],
       );
-      
+        await ActivityService().addActivity(
+  elementId: eventRef.id,
+  elementName: formData['nom'],
+  actionType: 'create',
+  elementType: 'evenement',
+  userId: currentUser.uid,
+);
       _handleSuccess(eventRef.id);
     } catch (e) {
       _handleError(e);

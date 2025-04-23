@@ -576,7 +576,6 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                     ),
                   ),
                   
-                  // Afficher le badge de partenaire uniquement si isPartner est true
                   if (isPartner)
                     Positioned(
                       bottom: 12,
@@ -616,7 +615,6 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                       ),
                     ),
                   
-                  // Badge "Sans partenaire" pour les événements qui ne sont pas partenaires
                   if (!isPartner)
                     Positioned(
                       bottom: 12,
@@ -776,7 +774,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                         icon: Icon(Icons.delete, size: 18),
                         label: Text('Supprimer'),
                         onPressed: () {
-                          _showDeleteConfirmationDialog(id);
+                          _showDeleteConfirmationDialog(id,nom);
                         },
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.red,
@@ -930,7 +928,6 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
             label: Text('Réessayer'),
             onPressed: () {
               setState(() {
-                // Refresh the state to trigger a rebuild
               });
             },
             style: ElevatedButton.styleFrom(
@@ -946,17 +943,14 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
 
 void _viewEventDetails(String eventId) async {
   try {
-    // Récupérer le document de l'événement depuis Firestore
     DocumentSnapshot eventDoc = await FirebaseFirestore.instance
         .collection('evenements')
         .doc(eventId)
         .get();
 
     if (eventDoc.exists) {
-      // Convertir les données en Map<String, dynamic>
       Map<String, dynamic> eventData = eventDoc.data() as Map<String, dynamic>;
       
-      // Ajouter l'ID à l'objet eventData
       eventData['id'] = eventDoc.id;
 
       Navigator.push(
@@ -965,7 +959,6 @@ void _viewEventDetails(String eventId) async {
           builder: (context) => EventDetailsPage(event: eventData),
         ),
       ).then((_) {
-        // Rafraîchir l'affichage après retour
         if (mounted) {
           setState(() {
             _animController.reset();
@@ -986,73 +979,89 @@ void _viewEventDetails(String eventId) async {
 }
 
 
-  void _showDeleteConfirmationDialog(String eventId) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text('Confirmer la suppression'),
-          content: Text('Êtes-vous sûr de vouloir supprimer cet événement ? Cette action est irréversible.'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text('Annuler'),
-            ),
-            TextButton(
-              onPressed: () async {
-                Navigator.of(context).pop();
-                try {
-                  await _eventService.deleteEvent(eventId);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Événement supprimé avec succès'),
-                      backgroundColor: Colors.green,
-                      behavior: SnackBarBehavior.floating,
-                      margin: EdgeInsets.only(
-                        bottom: MediaQuery.of(context).size.height - 100,
-                        left: 20,
-                        right: 20,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  );
-                } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Erreur lors de la suppression: ${e.toString()}'),
-                      backgroundColor: Colors.red,
-                      behavior: SnackBarBehavior.floating,
-                      margin: EdgeInsets.only(
-                        bottom: MediaQuery.of(context).size.height - 100,
-                        left: 20,
-                        right: 20,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  );
-                }
-              },
-              child: Text(
-                'Supprimer',
-                style: TextStyle(color: Colors.red),
-              ),
-            ),
-          ],
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          backgroundColor: Theme.of(context).dialogBackgroundColor,
-          elevation: 10,
-        );
-      },
-    );
+ void _showDeleteConfirmationDialog(String eventId, String nom) {
+  User? currentUser = FirebaseAuth.instance.currentUser;
+
+  if (currentUser == null) {
+    print("Aucun utilisateur connecté");
+    return;
   }
+
+  final parentContext = context;
+
+  showDialog(
+    context: parentContext,
+    builder: (BuildContext context) {
+      return AlertDialog(
+        title: const Text('Confirmer la suppression'),
+        content: const Text(
+          'Êtes-vous sûr de vouloir supprimer cet événement ? Cette action est irréversible.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.of(context).pop(); 
+
+              try {
+                await _eventService.deleteEvent(eventId);
+
+                await ActivityService().addActivity(
+                  elementId: eventId,
+                  elementName: nom,
+                  actionType: 'delete',
+                  elementType: 'evenement',
+                  userId: currentUser.uid,
+                );
+
+                ScaffoldMessenger.of(parentContext).showSnackBar(
+  SnackBar(
+    content: Text('Événement supprimé avec succès'),
+    backgroundColor: Colors.green,
+    behavior: SnackBarBehavior.floating,
+    margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+    ),
+  ),
+);
+
+              } catch (e) {
+                ScaffoldMessenger.of(parentContext).showSnackBar(
+  SnackBar(
+    content: Text('Erreur lors de la suppression: ${e.toString()}'),
+    backgroundColor: Colors.red,
+    behavior: SnackBarBehavior.floating,
+    margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+    ),
+  ),
+);
+
+              }
+            },
+            child: const Text(
+              'Supprimer',
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        backgroundColor: Theme.of(parentContext).dialogBackgroundColor,
+        elevation: 10,
+      );
+    },
+  );
+}
+
 }
 
 

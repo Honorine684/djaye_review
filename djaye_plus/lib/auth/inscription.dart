@@ -1,5 +1,5 @@
 import 'package:djaye_plus/auth/connexion.dart';
-import 'package:djaye_plus/main.dart';
+import 'package:djaye_plus/widgets/navbar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -211,7 +211,7 @@ class _SignupState extends State<Signup> {
                                   Navigator.pushReplacement(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => const MainApp(),
+                                      builder: (context) => const MainScreen(),
                                     ),
                                   );
                                 }

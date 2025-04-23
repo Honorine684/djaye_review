@@ -3,7 +3,7 @@ import 'package:djaye_plus/auth/connexion.dart';
 import 'package:djaye_plus/components/loading_screen.dart';
 import 'package:djaye_plus/components/onboarding.dart';
 import 'package:djaye_plus/components/splah_screen.dart';
-import 'package:djaye_plus/main.dart';
+import 'package:djaye_plus/widgets/navbar.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -88,13 +88,12 @@ class _RedirectionpageState extends State<Redirectionpage> {
                 final role = userData['role'] as String?;
 
                 if (role == 'admin') {
-                  return const MainApp();
+                  return const MainScreen();
                 } else {
                   if (!_hasCheckedRole) {
   _hasCheckedRole = true;
   Future.microtask(() async {
     await Auth().logout();
-
     Future.delayed(Duration.zero, () {
       if (mounted && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -1,5 +1,5 @@
 import 'package:djaye_plus/auth/inscription.dart';
-import 'package:djaye_plus/main.dart';
+import 'package:djaye_plus/widgets/navbar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -120,7 +120,7 @@ class _ConnexionpageState extends State<ConnexionPage> {
                                      if (!mounted) return; 
                                 Navigator.pushReplacement(
           context, 
-          MaterialPageRoute(builder: (context) => const MainApp())
+          MaterialPageRoute(builder: (context) => const MainScreen())
         );
                               } on FirebaseAuthException catch (e) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -181,7 +181,7 @@ class _ConnexionpageState extends State<ConnexionPage> {
 
         Navigator.pushReplacement(
           context, 
-          MaterialPageRoute(builder: (context) => const MainApp())
+          MaterialPageRoute(builder: (context) => const MainScreen())
         );
       } catch (e) {
         print("voici le probleme $e");

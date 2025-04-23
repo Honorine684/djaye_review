@@ -14,21 +14,12 @@ class ChatServices extends ChangeNotifier {
 
   Future<void> sendMessage(String receiverId, String message) async {
     final String currentUserId = _firebaseAuth.currentUser!.uid;
-    String currentUserName = _firebaseAuth.currentUser!.displayName ?? '';
     final userDoc = await _fireStore.collection("users").doc(currentUserId).get();
     if (userDoc.exists && userDoc.data()!.containsKey('nom')) {
-      currentUserName = "${userDoc.data()!['nom']} ${userDoc.data()!['prenom']}";
     }
 
     final DateTime dateTime = DateTime.now();
 
-    MessagesModel newMessage = MessagesModel(
-      senderId: currentUserId,
-      senderName: currentUserName,
-      receiverId: receiverId,
-      messageText: message,
-      createdAt: dateTime,
-    );
 
     List<String> ids = [currentUserId, receiverId];
     ids.sort();
@@ -53,14 +44,6 @@ class ChatServices extends ChangeNotifier {
     }
 
     
-    final messageRef = await _fireStore
-        .collection("chat_rooms")
-        .doc(chatRoomId)
-        .collection("messages")
-        .add({
-          ...newMessage.toMap(),
-          'readBy': [currentUserId], 
-        });
         
     await _fireStore.collection("chat_rooms").doc(chatRoomId).update({
       'lastMessage': {

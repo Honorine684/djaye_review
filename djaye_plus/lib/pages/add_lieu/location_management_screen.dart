@@ -84,7 +84,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
             icon: Icon(Icons.add, color: theme.appBarTheme.foregroundColor),
             onPressed: () {
               Navigator.push(context, MaterialPageRoute(builder: (context) => const Addlieu())).then((_) {
-                // Actualiser la liste quand on revient de la page d'ajout
                 setState(() {});
               });
             }
@@ -93,7 +92,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
       ),
       body: Column(
         children: [
-          // Section de recherche et de filtres
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -155,7 +153,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
             ),
           ),
           
-          // Liste des lieux
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
               stream: _getLocationsStream(),
@@ -170,7 +167,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
 
                 final lieux = snapshot.data?.docs ?? [];
                 
-                // Filtrer les résultats basés sur la recherche
                 final filteredLieux = _searchQuery.isEmpty 
                     ? lieux 
                     : lieux.where((doc) {
@@ -208,7 +204,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
                       final createdBy = lieu['createdBy'] as String?;
                       final currentUser = FirebaseAuth.instance.currentUser;
                       
-                      // Détermine si l'utilisateur peut modifier ce lieu
                       final canEdit = _isAdmin || (currentUser != null && createdBy == currentUser.uid);
                       
                       return _buildLocationCard(
@@ -220,7 +215,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
                         isPartner: isPartner,
                         imageUrl: lieu['photoCouverture'] ?? '',
                         onEdit: canEdit ? () => _editLocation(locationId) : null,
-                        onDelete: canEdit ? () => _deleteLocation(locationId) : null,
+                        onDelete: canEdit ? () => _deleteLocation(locationId,lieu['nom']) : null,
                       );
                     },
                   ),
@@ -233,7 +228,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           Navigator.push(context, MaterialPageRoute(builder: (context) => const Addlieu())).then((_) {
-            // Actualiser la liste quand on revient de la page d'ajout
             setState(() {});
           });
         },
@@ -451,7 +445,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image avec badge
             Stack(
               children: [
                 if (imageUrl.isNotEmpty)
@@ -549,7 +542,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
               ],
             ),
             
-            // Informations
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -590,7 +582,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
                   
                   const SizedBox(height: 16),
                   
-                  // Actions - Ne montrer que si l'utilisateur peut modifier ou supprimer
                   if (onEdit != null || onDelete != null)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -701,7 +692,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
                   context,
                   MaterialPageRoute(builder: (context) => const Addlieu()),
                 ).then((_) {
-                  // Actualiser la liste quand on revient de la page d'ajout
                   setState(() {});
                 });
               }
@@ -762,8 +752,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
   
   void _editLocation(String id) async {
     try {
-      // Si admin, permettre de modifier n'importe quel lieu
-      // Sinon, vérifier si l'utilisateur est propriétaire du lieu
+    
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) return;
 
@@ -774,7 +763,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
       );
 
       final doc = await _firestore.collection('lieux').doc(id).get();
-      Navigator.of(context).pop(); // Fermer le dialogue de chargement
+      Navigator.of(context).pop(); 
 
       if (doc.exists) {
         if (_isAdmin || doc.data()?['createdBy'] == currentUser.uid) {
@@ -782,7 +771,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
             context, 
             MaterialPageRoute(builder: (_) => EditLocationScreen(locationId: id))
           ).then((_) {
-            // Actualiser la liste quand on revient de la page de modification
             setState(() {});
           });
         } else {
@@ -802,7 +790,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
         );
       }
     } catch (e) {
-      Navigator.of(context).pop(); // Fermer le dialogue de chargement en cas d'erreur
+      Navigator.of(context).pop(); 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Erreur: ${e.toString()}'),
@@ -851,74 +839,88 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
     }
   }
   
-  void _deleteLocation(String id) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Confirmer la suppression"),
-        content: const Text("Êtes-vous sûr de vouloir supprimer ce lieu? Cette action est irréversible"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Annuler"),
-            ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              
-              try {
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (context) => const Center(child: CircularProgressIndicator()),
-                );
-                
-                // Supprimer le lieu de Firestore
-                await _firestore.collection('lieux').doc(id).delete();
-                
-                Navigator.of(context).pop(); // Fermer le dialogue de chargement
-                
-                // Afficher un message de succès
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Lieu supprimé avec succès'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-                
-                // Actualiser la liste
-                setState(() {});
-              } catch (e) {
-                Navigator.of(context).pop(); // Fermer le dialogue de chargement
-                
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Erreur lors de la suppression: ${e.toString()}'),
-                    backgroundColor: Colors.red,
-                  ),
-                );
-              }
-            },
-            child: const Text("Supprimer", style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
+void _deleteLocation(String id, String nom) {
+  User? currentUser = FirebaseAuth.instance.currentUser;
+  if (currentUser == null) {
+    print("Aucun utilisateur connecté");
+    return;
   }
+
+  final parentContext = context;
+
+  showDialog(
+    context: parentContext,
+    builder: (context) => AlertDialog(
+      title: const Text("Confirmer la suppression"),
+      content: const Text("Êtes-vous sûr de vouloir supprimer ce lieu ? Cette action est irréversible"),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text("Annuler"),
+        ),
+        TextButton(
+          onPressed: () async {
+            Navigator.pop(context);
+
+            BuildContext? loadingContext;
+
+            try {
+              showDialog(
+                context: parentContext,
+                barrierDismissible: false,
+                builder: (context) {
+                  loadingContext = context;
+                  return const Center(child: CircularProgressIndicator());
+                },
+              );
+
+              await _firestore.collection('lieux').doc(id).delete();
+
+              if (loadingContext != null && Navigator.canPop(loadingContext!)) {
+                Navigator.pop(loadingContext!);
+              }
+
+              await ActivityService().addActivity(
+                elementId: id,
+                elementName: nom,
+                actionType: 'delete',
+                elementType: 'lieu',
+                userId: currentUser.uid,
+              );
+
+              ScaffoldMessenger.of(parentContext).showSnackBar(
+                const SnackBar(
+                  content: Text('Lieu supprimé avec succès'),
+                  backgroundColor: Colors.green,
+                ),
+              );
+
+              setState(() {});
+            } catch (e) {
+              if (loadingContext != null && Navigator.canPop(loadingContext!)) {
+                Navigator.pop(loadingContext!);
+              }
+
+              ScaffoldMessenger.of(parentContext).showSnackBar(
+                SnackBar(
+                  content: Text('Erreur lors de la suppression: ${e.toString()}'),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
+          },
+          child: const Text("Supprimer", style: TextStyle(color: Colors.red)),
+        ),
+      ],
+    ),
+  );
+}
+
   
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Vérifier le statut admin lorsque les dépendances changent (par exemple après une connexion)
     _checkAdminStatus();
   }
   
-  // Méthode pour rafraîchir les données
-  Future<void> _refreshData() async {
-    setState(() {
-      _animController.reset();
-      _animController.forward();
-    });
-    return Future.delayed(const Duration(milliseconds: 500));
-  }
 }
