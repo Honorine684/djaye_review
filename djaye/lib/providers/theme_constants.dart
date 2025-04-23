@@ -25,6 +25,8 @@ class DjayeColors {
   static const Color darkText = Color(0xFF1D1D1D);
   static const Color lightText = Colors.white;
   static const Color secondaryText = Color(0xFF757575);
+
+
 }
 
 // Thèmes de l'application

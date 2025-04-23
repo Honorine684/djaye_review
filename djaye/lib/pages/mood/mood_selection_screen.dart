@@ -53,8 +53,13 @@ class _MoodSelectionScreenState extends State<MoodSelectionScreen> with SingleTi
   }
 
   void _navigateToHome() {
-    Navigator.of(context).pushReplacement(
+    /* Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (context) => MainApp()),
+    ); */
+
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => MainApp()),
+      (route) => false, // delete all 
     );
   }
 
@@ -113,7 +118,7 @@ class _MoodSelectionScreenState extends State<MoodSelectionScreen> with SingleTi
                       child: FadeTransition(
                         opacity: _animationController,
                         child: Text(
-                          'Votre humeur nous aide à vous suggérer des lieux adaptés',
+                          'Votre humeur nous aide à vous suggérer des expériences adaptées',
                           style: TextStyle(
                             fontSize: 16,
                             color: Colors.white.withOpacity(0.9),

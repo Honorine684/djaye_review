@@ -123,6 +123,8 @@ class EtapeCard extends StatelessWidget {
   }
   
   Widget _buildEtapeDetails(BuildContext context) {
+  final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -154,7 +156,7 @@ class EtapeCard extends StatelessWidget {
             fontSize: 16,
             color: isActive
                 ? DjayeColors.primary
-                : Colors.black87,
+                : (isDarkMode ? DjayeColors.lightText : DjayeColors.darkText),
           ),
         ),
         SizedBox(height: 2),

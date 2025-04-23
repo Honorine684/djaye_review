@@ -45,6 +45,11 @@ app.*.map.json
 /android/app/release
 /.env
 /lib/test
+<<<<<<< HEAD
 # Fichiers d'environnement (sécurité)
 .env
+=======
+/lib/g_d_nuit
+/assets/keys/
+>>>>>>> be07c68ec902cee9a6893918ed630b137814ed73
 
