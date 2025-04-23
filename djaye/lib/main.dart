@@ -145,8 +145,8 @@ class _MainAppState extends State<MainApp> {
     _screens = [
       HomeScreen(),
       // UserHomePage(),
-      MesTicketsScreen(),
-      // ParcoursScreen(parcours: _testParcours), 
+      // MesTicketsScreen(),
+      ParcoursScreen(parcours: _testParcours), 
       // DailyBalanceScreen(),
       CommunityScreen(),
       // NotificationsScreen(),

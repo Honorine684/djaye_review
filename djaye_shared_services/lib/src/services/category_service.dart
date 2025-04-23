@@ -311,4 +311,203 @@ class CategoryService {
     print('Erreur lors de l\'initialisation des catégories: $e');
   }
 }
+
+Future<void> initializeCategories2() async {
+  try {
+    final bool isEmpty = await isCategoryCollectionEmpty();
+
+    if (isEmpty) {
+      print('Initialisation des catégories...');
+
+      final List<Categorie> categories = [
+        // Catégories de type "place"
+        Categorie(
+          idCategorie: "",
+          nom: "Restaurant",
+          type: "place",
+          description: "Lieux où profiter de la gastronomie locale et internationale",
+          order: 1,
+          image: "restaurant.png",
+          couleur: "#FF5E7A", // Rose-rouge vif - harmonieux avec 🍽️
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Café",
+          type: "place",
+          description: "Endroits conviviaux pour prendre un café et une collation",
+          order: 2,
+          image: "cafe.png",
+          couleur: "#795548", // Marron café - parfait avec ☕
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Bar & Lounge",
+          type: "place",
+          description: "Endroits pour se détendre et prendre un verre",
+          order: 3,
+          image: "bar.png",
+          couleur: "#5B86E5", // Bleu-violet - s'associe bien avec 🍻
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Plage",
+          type: "place",
+          description: "Plages et bords de mer pour se relaxer",
+          order: 4,
+          image: "beach.png",
+          couleur: "#00C9FF", // Bleu turquoise - rappelle l'eau/mer pour 🏖️
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Musée",
+          type: "place",
+          description: "Lieux d'exposition d'objets d'art et de culture",
+          order: 5,
+          image: "museum.png",
+          couleur: "#B721FF", // Violet - élégant pour 🏛️
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Boutique",
+          type: "place",
+          description: "Magasins pour faire du shopping",
+          order: 6,
+          image: "shop.png",
+          couleur: "#FF6B81", // Rose - joyeux pour 🛍️
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Parc",
+          type: "place",
+          description: "Espaces verts pour se promener et se détendre",
+          order: 7,
+          image: "park.png",
+          couleur: "#56AB2F", // Vert vif - naturel pour 🌳
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Hôtel",
+          type: "place",
+          description: "Lieux d'hébergement pour les voyageurs",
+          order: 8,
+          image: "hotel.png",
+          couleur: "#FF9945", // Orange doré - chaleureux pour 🏨
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Cinéma",
+          type: "place",
+          description: "Salles de projection de films",
+          order: 9,
+          image: "cinema.png",
+          couleur: "#E91E63", // Rose foncé - ambiance cinéma pour 🎬
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Spa",
+          type: "place",
+          description: "Lieux de détente et de bien-être",
+          order: 10,
+          image: "spa.png",
+          couleur: "#9C27B0", // Violet relaxant pour 💆
+        ),
+
+        // Catégories de type "event"
+        Categorie(
+          idCategorie: "",
+          nom: "Concert",
+          type: "event",
+          description: "Performances musicales live",
+          order: 11,
+          image: "concert.png",
+          couleur: "#FF4081", // Rose vif - énergique pour 🎵
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Exposition",
+          type: "event",
+          description: "Expositions d'art et culturelles",
+          order: 12,
+          image: "exhibition.png",
+          couleur: "#21D4FD", // Bleu clair - artistique pour 🎨
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Festival",
+          type: "event",
+          description: "Célébrations et festivals culturels",
+          order: 13,
+          image: "festival.png",
+          couleur: "#FFC837", // Jaune-orange - festif pour 🎪
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Marché",
+          type: "event",
+          description: "Marchés temporaires et marchés de producteurs",
+          order: 14,
+          image: "market.png",
+          couleur: "#FF5722", // Orange-rouge - dynamique pour 🛒
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Atelier",
+          type: "event",
+          description: "Ateliers et cours pratiques",
+          order: 15,
+          image: "workshop.png",
+          couleur: "#8D6E63", // Marron - artisanal pour 🔨
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Spectacle",
+          type: "event",
+          description: "Performances théâtrales et spectacles vivants",
+          order: 16,
+          image: "show.png",
+          couleur: "#7C4DFF", // Violet indigo - théâtral pour 🎭
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Sport",
+          type: "event",
+          description: "Événements sportifs et activités physiques",
+          order: 17,
+          image: "sport.png",
+          couleur: "#43A047", // Vert terrain - sportif pour ⚽
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Soirée",
+          type: "event",
+          description: "Événements nocturnes et fêtes",
+          order: 18, 
+          image: "party.png",
+          couleur: "#9C27B0", // Violet - festif pour 🎉
+        ),
+        Categorie(
+          idCategorie: "",
+          nom: "Gastronomie",
+          type: "event",
+          description: "Événements culinaires et dégustations",
+          order: 19,
+          image: "gastronomy.png",
+          couleur: "#FF9800", // Orange - gourmand pour 🍲
+        ),
+      ];
+
+      final result = await addMultipleCategories(categories);
+
+      if (result) {
+        print('Catégories initialisées avec succès!');
+      } else {
+        print('Erreur lors de l\'initialisation des catégories.');
+      }
+    } else {
+      print('Les catégories sont déjà initialisées.');
+    }
+  } catch (e) {
+    print('Erreur lors de l\'initialisation des catégories: $e');
+  }
+}
 }

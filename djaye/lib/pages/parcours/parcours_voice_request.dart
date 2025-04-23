@@ -72,7 +72,7 @@ class _ParcoursVoiceRequestWidgetState extends State<ParcoursVoiceRequestWidget>
         _isListening = false;
       });
       
-      // Lorsque la reconnaissance s'arrête, si on a du texte, on le transmet
+      
       if (_recognizedText.isNotEmpty && widget.onRequestComplete != null) {
         widget.onRequestComplete!(_recognizedText);
       }
@@ -137,7 +137,7 @@ class _ParcoursVoiceRequestWidgetState extends State<ParcoursVoiceRequestWidget>
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Titre et explication
+        
         Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
@@ -163,7 +163,7 @@ class _ParcoursVoiceRequestWidgetState extends State<ParcoursVoiceRequestWidget>
           ),
         ),
         
-        // Bouton de microphone animé
+        
         GestureDetector(
           onTap: _isListening ? _stopListening : _startListening,
           child: AnimatedContainer(
@@ -180,7 +180,7 @@ class _ParcoursVoiceRequestWidgetState extends State<ParcoursVoiceRequestWidget>
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // Cercle pulsant
+                
                 if (_isListening)
                   AnimatedBuilder(
                     animation: _pulseController,
@@ -196,7 +196,7 @@ class _ParcoursVoiceRequestWidgetState extends State<ParcoursVoiceRequestWidget>
                     },
                   ),
                 
-                // Cercle intérieur
+                
                 Container(
                   width: 120,
                   height: 120,
@@ -235,7 +235,6 @@ class _ParcoursVoiceRequestWidgetState extends State<ParcoursVoiceRequestWidget>
           ),
         ),
         
-        // Texte de statut
         Padding(
           padding: const EdgeInsets.all(16.0),
           child: _isListening
@@ -263,7 +262,7 @@ class _ParcoursVoiceRequestWidgetState extends State<ParcoursVoiceRequestWidget>
                 ),
         ),
         
-        // Texte reconnu
+        
         if (_recognizedText.isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
@@ -309,7 +308,7 @@ class _ParcoursVoiceRequestWidgetState extends State<ParcoursVoiceRequestWidget>
                 curve: Curves.easeOutQuad,
               ),
         
-        // Ou configurez manuellement
+        
         Padding(
           padding: const EdgeInsets.all(16.0),
           child: TextButton.icon(
@@ -322,7 +321,7 @@ class _ParcoursVoiceRequestWidgetState extends State<ParcoursVoiceRequestWidget>
           ),
         ),
         
-        // Suggestions
+        
         Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(

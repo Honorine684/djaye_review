@@ -10,6 +10,8 @@ class EtapeCard extends StatelessWidget {
   final bool isActive;
   final VoidCallback onTap;
   final bool showFullDetails;
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
   
   const EtapeCard({
     Key? key,
@@ -18,6 +20,8 @@ class EtapeCard extends StatelessWidget {
     required this.isActive,
     required this.onTap,
     this.showFullDetails = false,
+    this.onMoveUp,
+    this.onMoveDown,
   }) : super(key: key);
   
   @override
@@ -62,8 +66,32 @@ class EtapeCard extends StatelessWidget {
                     SizedBox(width: 12),
                     
                     Expanded(
-                      child: _buildEtapeDetails(context),
+                      child: Row(
+                        children: [
+                          Expanded(child: _buildEtapeDetails(context)),
+                          
+                          if (onMoveUp != null || onMoveDown != null)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (onMoveUp != null)
+                                  _buildReorderButton(
+                                    icon: Icons.arrow_upward,
+                                    onPressed: onMoveUp,
+                                  ),
+                                SizedBox(width: 4),
+                                if (onMoveDown != null)
+                                  _buildReorderButton(
+                                    icon: Icons.arrow_downward,
+                                    onPressed: onMoveDown,
+                                  ),
+                              ],
+                            ),
+                        ],
+                      ),
                     ),
+                    
+                    SizedBox(width: 8),
                     
                     _buildEtapePrice(context),
                   ],
@@ -88,6 +116,39 @@ class EtapeCard extends StatelessWidget {
       end: Offset(1.02, 1.02),
       duration: 300.ms,
       curve: Curves.easeOutQuad
+    );
+  }
+  
+  Widget _buildReorderButton({
+    required IconData icon,
+    VoidCallback? onPressed,
+  }) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: onPressed != null 
+            ? DjayeColors.primary.withOpacity(0.1)
+            : Colors.grey.withOpacity(0.1),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: onPressed != null 
+              ? DjayeColors.primary.withOpacity(0.3)
+              : Colors.grey.withOpacity(0.3),
+          width: 1,
+        ),
+      ),
+      child: IconButton(
+        icon: Icon(
+          icon,
+          color: onPressed != null 
+              ? DjayeColors.primary
+              : Colors.grey.withOpacity(0.5),
+          size: 14,
+        ),
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+      ),
     );
   }
   
@@ -123,7 +184,7 @@ class EtapeCard extends StatelessWidget {
   }
   
   Widget _buildEtapeDetails(BuildContext context) {
-  final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -71,20 +71,20 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
     _loadCurrentMood();
     _initCategories();
     
-    // Si une requête initiale est fournie, la définir dans le contrôleur
+    //
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       _promptController.text = widget.initialQuery!;
       
-      // Analyser la requête pour définir les paramètres
+      
       _analyzeInitialQuery();
     }
   }
   
   void _analyzeInitialQuery() {
-    // Analyse basique de la requête pour remplir les paramètres
+    
     String query = _promptController.text.toLowerCase();
     
-    // Vérifier si un montant est mentionné
+    
     RegExp budgetRegex = RegExp(r'(\d+)\s*(fcfa|francs|f)');
     var budgetMatch = budgetRegex.firstMatch(query);
     if (budgetMatch != null) {
@@ -96,7 +96,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
       }
     }
     
-    // Vérifier si une ville est mentionnée
+    
     for (var ville in villes) {
       if (query.contains(ville.toLowerCase())) {
         setState(() {
@@ -106,7 +106,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
       }
     }
     
-    // Vérifier si des catégories sont mentionnées
+    
     for (var categorie in categoriesActivites) {
       if (query.contains(categorie.toLowerCase())) {
         setState(() {
@@ -193,10 +193,10 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
       _showPromptField = false;
     });
     
-    // Simulation d'un appel à une API pour générer un parcours
+    
     await Future.delayed(Duration(seconds: 3));
     
-    // Pour cette démo, on utilisera juste un parcours exemple
+    
     final parcours = ParcoursService().getParcoursExemples()[0];
     
     setState(() {
@@ -305,7 +305,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // En-tête avec texte explicatif
+              
               SlideTransition(
                 position: Tween<Offset>(
                   begin: Offset(0, -0.5),
@@ -336,7 +336,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
                         ),
                       ),
                       SizedBox(height: 12),
-                      // Exemple de prompt
+                      
                       Container(
                         padding: EdgeInsets.all(12),
                         decoration: BoxDecoration(
@@ -373,7 +373,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
                 ),
               ),
               
-              // Champ de requête vocale/texte
+              
               if (_showPromptField)
                 FadeTransition(
                   opacity: _animationController,
@@ -438,7 +438,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
                   ),
                 ),
               
-              // Sélection de critères
+              
               FadeTransition(
                 opacity: _animationController,
                 child: Padding(
@@ -446,7 +446,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Budget
+                      
                       _buildSectionTitle(
                         icon: Icons.account_balance_wallet,
                         title: 'Budget',
@@ -477,7 +477,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
                       ),
                       SizedBox(height: 20),
                       
-                      // Ville
+                      
                       _buildSectionTitle(
                         icon: Icons.location_city,
                         title: 'Ville',
@@ -515,7 +515,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
                       ),
                       SizedBox(height: 20),
                       
-                      // Catégories d'activités
+                      
                       _buildSectionTitle(
                         icon: Icons.category,
                         title: 'Activités souhaitées',
@@ -547,7 +547,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
                       ),
                       SizedBox(height: 30),
                       
-                      // Bouton de génération
+                      
                       Center(
                         child: ElevatedButton(
                           onPressed: _genererParcours,

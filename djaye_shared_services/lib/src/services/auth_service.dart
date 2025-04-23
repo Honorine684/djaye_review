@@ -268,4 +268,8 @@ class Auth {
       rethrow;
     }
   }
+
+  User? getCurrentUser() {
+    return _firebaseAuth.currentUser;
+  }
 }

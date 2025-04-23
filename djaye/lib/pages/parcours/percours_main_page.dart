@@ -41,7 +41,7 @@ class _ParcoursMainPageState extends State<ParcoursMainPage> with SingleTickerPr
   void _onVoiceRequestComplete(String request) {
     setState(() {
       _voiceRequest = request;
-      // Après un délai, rediriger vers la page de création avec le texte pré-rempli
+      
       Future.delayed(Duration(seconds: 1), () {
         if (mounted && _voiceRequest != null) {
           Navigator.push(
@@ -102,7 +102,7 @@ class _ParcoursMainPageState extends State<ParcoursMainPage> with SingleTickerPr
         body: TabBarView(
           controller: _tabController,
           children: [
-            // Onglet Parcours
+            
             ListView(
               children: [
                 ParcoursSuggestionsWidget(),
@@ -112,7 +112,7 @@ class _ParcoursMainPageState extends State<ParcoursMainPage> with SingleTickerPr
               ],
             ),
             
-            // Onglet Réservations
+            
             _buildReservationsTab(),
           ],
         ),
@@ -166,7 +166,7 @@ class _ParcoursMainPageState extends State<ParcoursMainPage> with SingleTickerPr
           ),
           SizedBox(height: 24),
           
-          // Barre de recherche
+          
           GestureDetector(
             onTap: () {
               Navigator.push(
@@ -373,7 +373,7 @@ class _ParcoursMainPageState extends State<ParcoursMainPage> with SingleTickerPr
     return SafeArea(
       child: Stack(
         children: [
-          // Fond avec gradient
+          
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -387,11 +387,11 @@ class _ParcoursMainPageState extends State<ParcoursMainPage> with SingleTickerPr
             ),
           ),
           
-          // Contenu
+          
           SingleChildScrollView(
             child: Column(
               children: [
-                // Bouton de fermeture
+                
                 Align(
                   alignment: Alignment.topRight,
                   child: Padding(
@@ -403,7 +403,7 @@ class _ParcoursMainPageState extends State<ParcoursMainPage> with SingleTickerPr
                   ),
                 ),
                 
-                // Widget de requête vocale
+                
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
                   child: ParcoursVoiceRequestWidget(

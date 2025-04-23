@@ -26,15 +26,12 @@ class _ParcoursSuggestionsWidgetState extends State<ParcoursSuggestionsWidget> {
     setState(() => _isLoading = true);
     
     try {
-      // Récuppération de l'humeur actuelle de l'utilisateur
       final mood = await MoodService.getCurrentMood();
       
-      // Récupération des parcours adaptés à cette humeur
       final parcoursService = ParcoursService();
       List<Parcours> parcours;
       
       if (mood != null) {
-        // Essayer de récupérer depuis Firebase
         parcours = await parcoursService.getParcoursRecommandes(mood);
         
         if (parcours.isEmpty) {
@@ -167,7 +164,6 @@ class _ParcoursSuggestionsWidgetState extends State<ParcoursSuggestionsWidget> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // En-tête coloré avec titre et mood
               Container(
                 padding: EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -234,7 +230,6 @@ class _ParcoursSuggestionsWidgetState extends State<ParcoursSuggestionsWidget> {
                 ),
               ),
               
-              // Infos clés du parcours
               Padding(
                 padding: const EdgeInsets.all(12.0),
                 child: Row(
@@ -259,7 +254,6 @@ class _ParcoursSuggestionsWidgetState extends State<ParcoursSuggestionsWidget> {
                 ),
               ),
               
-              // Liste des étapes (aperçu)
               Expanded(
                 child: ListView.builder(
                   padding: EdgeInsets.symmetric(horizontal: 12, vertical: 0),
