@@ -4,7 +4,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
-
 class MenuPreviewPage extends StatefulWidget {
   final String menuId;
   
@@ -81,32 +80,43 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
 
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF1E3A54),
-              Color(0xFF0D1B2A),
-            ],
-          ),
+          gradient: isDarkMode
+              ? LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFF1A1625),
+                    Color(0xFF0F0B16),
+                  ],
+                )
+              : LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFFF5F5F5),
+                    Color(0xFFE0E0E0),
+                  ],
+                ),
         ),
         child: isLoading
             ? Center(
                 child: CircularProgressIndicator(
-                  color: Colors.amber,
+                  color: theme.colorScheme.primary,
                 ),
               )
             : SafeArea(
                 child: Column(
                   children: [
-                    _buildHeader(),
-                    if (categories.isNotEmpty) _buildCategorySelector(),
+                    _buildHeader(theme),
+                    if (categories.isNotEmpty) _buildCategorySelector(theme),
                     Expanded(
-                      child: _buildMenuItems(),
+                      child: _buildMenuItems(theme),
                     ),
                   ],
                 ),
@@ -115,13 +125,13 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(ThemeData theme) {
     return Container(
       padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: Colors.amber.withOpacity(0.3),
+            color: theme.colorScheme.primary.withOpacity(0.3),
             width: 1,
           ),
         ),
@@ -134,7 +144,7 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
               fontFamily: 'Playfair Display',
               fontSize: 32,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: theme.colorScheme.onSurface,
               letterSpacing: 1.2,
             ),
             textAlign: TextAlign.center,
@@ -147,7 +157,7 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
                 fontFamily: 'Montserrat',
                 fontSize: 16,
                 fontStyle: FontStyle.italic,
-                color: Colors.amber.shade200,
+                color: theme.colorScheme.tertiary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -156,11 +166,11 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
     );
   }
 
-  Widget _buildCategorySelector() {
+  Widget _buildCategorySelector(ThemeData theme) {
     return Container(
       height: 60,
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.2),
+        color: theme.colorScheme.surface.withOpacity(0.2),
       ),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
@@ -180,9 +190,11 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
               padding: EdgeInsets.symmetric(horizontal: 20),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                color: isSelected ? Colors.amber : Colors.transparent,
+                color: isSelected ? theme.colorScheme.primary : Colors.transparent,
                 border: Border.all(
-                  color: isSelected ? Colors.amber : Colors.amber.withOpacity(0.6),
+                  color: isSelected 
+                      ? theme.colorScheme.primary 
+                      : theme.colorScheme.primary.withOpacity(0.6),
                   width: 1,
                 ),
               ),
@@ -193,7 +205,9 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
                     fontFamily: 'Montserrat',
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: isSelected ? Colors.black : Colors.white,
+                    color: isSelected 
+                        ? Colors.white 
+                        : theme.colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -204,47 +218,46 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
     );
   }
 
- Widget _buildMenuItems() {
-  if (menuItems.isEmpty) {
-    return Center(
-      child: Text(
-        'Aucun plat disponible dans ce menu',
-        style: TextStyle(color: Colors.white70),
-      ),
+  Widget _buildMenuItems(ThemeData theme) {
+    if (menuItems.isEmpty) {
+      return Center(
+        child: Text(
+          'Aucun plat disponible dans ce menu',
+          style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.7)),
+        ),
+      );
+    }
+
+    Map<String, List<MenuItem>> groupedItems = {};
+    for (var item in menuItems) {
+      groupedItems.putIfAbsent(item.category, () => []).add(item);
+    }
+
+    return ListView(
+      padding: EdgeInsets.all(16),
+      children: groupedItems.entries.map((entry) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              entry.key, 
+              style: TextStyle(
+                fontFamily: 'Playfair Display',
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            SizedBox(height: 12),
+            ...entry.value.map((item) => _buildMenuItem(item, theme)),
+            SizedBox(height: 24),
+          ],
+        );
+      }).toList(),
     );
   }
 
-  Map<String, List<MenuItem>> groupedItems = {};
-  for (var item in menuItems) {
-    groupedItems.putIfAbsent(item.category, () => []).add(item);
-  }
-
-  return ListView(
-    padding: EdgeInsets.all(16),
-    children: groupedItems.entries.map((entry) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            entry.key, 
-            style: TextStyle(
-              fontFamily: 'Playfair Display',
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.amber,
-            ),
-          ),
-          SizedBox(height: 12),
-          ...entry.value.map((item) => _buildMenuItem(item)),
-          SizedBox(height: 24),
-        ],
-      );
-    }).toList(),
-  );
-}
-
-
-  Widget _buildMenuItem(MenuItem item) {
+  Widget _buildMenuItem(MenuItem item, ThemeData theme) {
     final currencyFormat = NumberFormat.currency(
       locale: 'fr_FR',
       symbol: 'FCFA',
@@ -257,14 +270,14 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
       margin: EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        color: Colors.white.withOpacity(0.1),
+        color: theme.colorScheme.surfaceContainerHighest,
         border: Border.all(
-          color: Colors.amber.withOpacity(0.3),
+          color: theme.colorScheme.primary.withOpacity(0.3),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black26,
+            color: Colors.black.withOpacity(0.1),
             blurRadius: 10,
             offset: Offset(0, 4),
           ),
@@ -282,21 +295,21 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
               fit: BoxFit.cover,
               placeholder: (context, url) => Container(
                 height: 200,
-                color: Colors.black26,
+                color: theme.colorScheme.surface.withOpacity(0.2),
                 child: Center(
                   child: CircularProgressIndicator(
-                    color: Colors.amber,
+                    color: theme.colorScheme.primary,
                   ),
                 ),
               ),
               errorWidget: (context, url, error) => Container(
                 height: 200,
                 width: double.infinity,
-                color: Colors.black26,
+                color: theme.colorScheme.surface.withOpacity(0.2),
                 child: Icon(
                   Icons.restaurant,
                   size: 60,
-                  color: Colors.amber.withOpacity(0.7),
+                  color: theme.colorScheme.primary.withOpacity(0.7),
                 ),
               ),
             ),
@@ -316,7 +329,7 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
                           fontFamily: 'Playfair Display',
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -324,7 +337,7 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: Colors.amber,
+                        color: theme.colorScheme.primary,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
@@ -332,7 +345,7 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
                         style: TextStyle(
                           fontFamily: 'Montserrat',
                           fontWeight: FontWeight.bold,
-                          color: Colors.black,
+                          color: Colors.white,
                           fontSize: 14,
                         ),
                       ),
@@ -345,7 +358,7 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
                     item.description!,
                     style: TextStyle(
                       fontFamily: 'Montserrat',
-                      color: Colors.white70,
+                      color: theme.colorScheme.onSurface.withOpacity(0.7),
                       fontSize: 14,
                     ),
                   ),

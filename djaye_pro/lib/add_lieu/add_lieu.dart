@@ -13,7 +13,6 @@ import 'dart:io';
 class Addlieu extends StatefulWidget {
   const Addlieu({super.key});
   
-
   @override
   State<Addlieu> createState() {
     return AddlieuState();
@@ -30,8 +29,6 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
   AnimationController? _animationController;
   Animation<double>? _nextButtonAnimation;
   List<String> _tags = [];
-  
-  // Nouvelles propriétés pour stocker directement les images sélectionnées
   List<File> _selectedImages = [];
   int? _coverImageIndex;
   
@@ -157,15 +154,15 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
   }
 
   void _submitForm() async {
-  if (_isUploading) return;
-  
-  if (!_validateForm()) return;
-  
-  setState(() => _isUploading = true);
-
-  try {
-    User? currentUser = FirebaseAuth.instance.currentUser;
+    if (_isUploading) return;
     
+    if (!_validateForm()) return;
+    
+    setState(() => _isUploading = true);
+
+    try {
+      User? currentUser = FirebaseAuth.instance.currentUser;
+      
       if (currentUser == null) {
         print("Aucun utilisateur connecté");
         return;
@@ -176,40 +173,39 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
           .doc(currentUser.uid)
           .get();
           
-      // ignore: prefer_interpolation_to_compose_strings
       String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
-    final formData = await _prepareFormData();
-    
-    final lieuRef = await PlaceService().addlieu(
-      currentUser.uid,
-      adminNom,
-      formData['nom'],
-      formData['description'],
-      formData['categorieId'],
-      formData['categorieNom'],
-      formData['adresse'],
-      formData['ville'],
-      formData['latitude'],
-      formData['longitude'],
-      formData['prixEntree'],
-      formData['prixMinimum'],
-      formData['prixMaximum'],
-      formData['equipements'],
-      formData['images'],
-      formData['tags'],
-      formData['imageCouverture'],
-      formData['horaires'],
+      final formData = await _prepareFormData();
       
-    );
+      final lieuRef = await PlaceService().addlieu(
+        currentUser.uid,
+        adminNom,
+        formData['nom'],
+        formData['description'],
+        formData['categorieId'],
+        formData['categorieNom'],
+        formData['adresse'],
+        formData['ville'],
+        formData['latitude'],
+        formData['longitude'],
+        formData['prixEntree'],
+        formData['prixMinimum'],
+        formData['prixMaximum'],
+        formData['equipements'],
+        formData['images'],
+        formData['tags'],
+        formData['imageCouverture'],
+        formData['horaires'],
+      );
+      
       await PushNotificationMethode().envoyerNotificationCreationLieu(lieuRef.id, formData['nom'], FirebaseAuth.instance.currentUser!.uid);
 
-    _handleSuccess(lieuRef.id);
-  } catch (e) {
-    _handleError(e);
-  } finally {
-    if (mounted) setState(() => _isUploading = false);
+      _handleSuccess(lieuRef.id);
+    } catch (e) {
+      _handleError(e);
+    } finally {
+      if (mounted) setState(() => _isUploading = false);
+    }
   }
-}
 
   bool _validateForm() {
     if (_currentPage < 3 && 
@@ -245,7 +241,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
     return true;
   }
 
-Future<Map<String, dynamic>> _prepareFormData() async {
+  Future<Map<String, dynamic>> _prepareFormData() async {
     if (_selectedImages.isEmpty) {
       throw Exception("Veuillez ajouter au moins une image");
     }
@@ -281,7 +277,7 @@ Future<Map<String, dynamic>> _prepareFormData() async {
       'images': imageUrls,
       'imageCouverture': imageUrls[coverImageIndex],
       'horaires': _currentHoursManager?.getFormattedSchedule(context) ?? '',
-      'tags':_tags
+      'tags': _tags
     };
   }
   
@@ -317,108 +313,131 @@ Future<Map<String, dynamic>> _prepareFormData() async {
       )
     );
   }
-void _showConfirmationDialog() {
-  final commissionRate = 5.0; 
 
-  showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        title: Text("Conditions d'utilisation"),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                "En confirmant l'ajout de votre service, vous acceptez :",
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              SizedBox(height: 12),
-              _buildConditionItem("✓ Nos conditions générales d'utilisation"),
-              _buildConditionItem(
-                  "✓ Que votre service sera soumis à validation par notre équipe"),
-              _buildConditionItem(
-                  "✓ Un délai de traitement de 48h pour la publication"),
-              SizedBox(height: 12),
-              RichText(
-                text: TextSpan(
-                  style: TextStyle(color: Colors.black87),
-                  children: [
-                    TextSpan(
-                      text: "Commission de service : ",
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    TextSpan(
-                      text:
-                          "Pour chaque réservation effectuée via notre plateforme, une commission de $commissionRate% sera prélevée sur le montant total. "
-                          "Cette commission couvre les frais de service, de promotion et de gestion des paiements.",
-                    ),
-                  ],
+  void _showConfirmationDialog() {
+    final commissionRate = 5.0; 
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        final theme = Theme.of(context);
+        return AlertDialog(
+          backgroundColor: theme.colorScheme.surface,
+          title: Text(
+            "Conditions d'utilisation",
+            style: TextStyle(color: theme.colorScheme.onSurface),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  "En confirmant l'ajout de votre service, vous acceptez :",
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
-              ),
-              SizedBox(height: 16),
-              Text(
-                "Souhaitez-vous confirmer l'ajout de votre service avec ces conditions ?",
-                style: TextStyle(fontStyle: FontStyle.italic),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            child: Text("Annuler", style: TextStyle(color: Colors.grey)),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              foregroundColor: Colors.white,
-
+                SizedBox(height: 12),
+                _buildConditionItem("✓ Nos conditions générales d'utilisation", theme),
+                _buildConditionItem(
+                    "✓ Que votre service sera soumis à validation par notre équipe", theme),
+                _buildConditionItem(
+                    "✓ Un délai de traitement de 48h pour la publication", theme),
+                SizedBox(height: 12),
+                RichText(
+                  text: TextSpan(
+                    style: TextStyle(color: theme.colorScheme.onSurface),
+                    children: [
+                      TextSpan(
+                        text: "Commission de service : ",
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      TextSpan(
+                        text:
+                            "Pour chaque réservation effectuée via notre plateforme, une commission de $commissionRate% sera prélevée sur le montant total. "
+                            "Cette commission couvre les frais de service, de promotion et de gestion des paiements.",
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 16),
+                Text(
+                  "Souhaitez-vous confirmer l'ajout de votre service avec ces conditions ?",
+                  style: TextStyle(
+                    fontStyle: FontStyle.italic,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ],
             ),
-            child: Text("Confirmer"),
-            onPressed: () {
-              Navigator.of(context).pop();
-              _submitForm(); 
-            },
+          ),
+          actions: [
+            TextButton(
+              child: Text(
+                "Annuler", 
+                style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.7))
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.colorScheme.primary,
+                foregroundColor: theme.colorScheme.onPrimary,
+              ),
+              child: Text("Confirmer"),
+              onPressed: () {
+                Navigator.of(context).pop();
+                _submitForm(); 
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildConditionItem(String text, ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.check_circle, color: theme.colorScheme.primary, size: 20),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: theme.colorScheme.onSurface),
+            ),
           ),
         ],
-      );
-    },
-  );
-}
+      ),
+    );
+  }
 
-Widget _buildConditionItem(String text) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4.0),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(Icons.check_circle, color: Colors.green, size: 20),
-        SizedBox(width: 8),
-        Expanded(child: Text(text)),
-      ],
-    ),
-  );
-}
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.colorScheme.surface,
         elevation: 0,
         title: Text(
           'Ajouter un lieu',
           style: TextStyle(
-            color: Colors.black87,
+            color: theme.colorScheme.onSurface,
             fontWeight: FontWeight.bold,
           ),
         ),
         centerTitle: true,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, color: Colors.black87),
+          icon: Icon(Icons.arrow_back_ios, color: theme.colorScheme.onSurface),
           onPressed: () {
             if (_currentPage == 0) {
               Navigator.pop(context);
@@ -428,174 +447,166 @@ Widget _buildConditionItem(String text) {
           },
         ),
       ),
-            body: _isUploading
+      body: _isUploading
           ? Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CircularProgressIndicator(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: theme.colorScheme.primary,
                   ),
                   SizedBox(height: 16),
                   Text(
                     'Création du lieu en cours...',
-                    style: TextStyle(fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: theme.colorScheme.onSurface,
+                    ),
                   ),
                 ],
               ),
             )
           : Column(
-        children: [
-          // Indicateur de progression animé
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16.0),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 24.0),
-              child: Column(
-                children: [
-                  // Étapes textuelles
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildStepLabel('Informations', 0),
-                      _buildStepLabel('Localisation', 1),
-                      _buildStepLabel('Détails', 2),
-                      _buildStepLabel('Photos', 3),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  // Barre de progression
-                  SizedBox(
-                    height: 6,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        value: (_currentPage + 1) / _totalPages,
-                        backgroundColor: Colors.grey[300],
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Conteneur principal du formulaire
-          Expanded(
-            child: PageView(
-              controller: _pageController,
-              physics: NeverScrollableScrollPhysics(),
-              onPageChanged: (int page) {
-                setState(() {
-                  _currentPage = page;
-                });
-              },
               children: [
-                _buildInfosBaseForm(),
-                _buildLocalisationForm(),
-                _buildDetailsForm(),
-                _buildPhotosForm(),
-              ],
-            ),
-          ),
-
-          // Boutons de navigation
-          Container(
-            padding: EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  spreadRadius: 1,
-                  blurRadius: 10,
-                  offset: Offset(0, -3),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // Bouton de retour
-                _currentPage > 0
-                    ? TextButton.icon(
-                        icon: Icon(Icons.arrow_back),
-                        label: Text('Retour'),
-                        onPressed: _previousPage,
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.grey[700],
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 12),
-                        ),
-                      )
-                    : SizedBox(width: 100),
-
-                // Bouton suivant
-                ScaleTransition(
-                  scale: _nextButtonAnimation!,
-                  child: ElevatedButton(
-                    onPressed: _nextPage,
-                    style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      padding:
-                          EdgeInsets.symmetric(vertical: 12, horizontal: 32),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(50),
-                      ),
-                      elevation: 3,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16.0),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 24.0),
+                    child: Column(
                       children: [
-                        Text(
-                          _currentPage == _totalPages - 1
-                              ? 'Terminer'
-                              : 'Suivant',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _buildStepLabel('Informations', 0, theme),
+                            _buildStepLabel('Localisation', 1, theme),
+                            _buildStepLabel('Détails', 2, theme),
+                            _buildStepLabel('Photos', 3, theme),
+                          ],
                         ),
-                        SizedBox(width: 8),
-                        Icon(
-                          _currentPage == _totalPages - 1
-                              ? Icons.check_circle
-                              : Icons.arrow_forward,
-                          size: 20,
+                        SizedBox(height: 8),
+                        SizedBox(
+                          height: 6,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: LinearProgressIndicator(
+                              value: (_currentPage + 1) / _totalPages,
+                              backgroundColor: theme.colorScheme.surface.withOpacity(0.3),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                theme.colorScheme.primary,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
+                Expanded(
+                  child: PageView(
+                    controller: _pageController,
+                    physics: NeverScrollableScrollPhysics(),
+                    onPageChanged: (int page) {
+                      setState(() {
+                        _currentPage = page;
+                      });
+                    },
+                    children: [
+                      _buildInfosBaseForm(theme),
+                      _buildLocalisationForm(theme),
+                      _buildDetailsForm(theme),
+                      _buildPhotosForm(theme),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        spreadRadius: 1,
+                        blurRadius: 10,
+                        offset: Offset(0, -3),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _currentPage > 0
+                          ? TextButton.icon(
+                              icon: Icon(Icons.arrow_back),
+                              label: Text('Retour'),
+                              onPressed: _previousPage,
+                              style: TextButton.styleFrom(
+                                foregroundColor: theme.colorScheme.onSurface.withOpacity(0.7),
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 12),
+                              ),
+                            )
+                          : SizedBox(width: 100),
+                      ScaleTransition(
+                        scale: _nextButtonAnimation!,
+                        child: ElevatedButton(
+                          onPressed: _nextPage,
+                          style: ElevatedButton.styleFrom(
+                            foregroundColor: theme.colorScheme.onPrimary,
+                            backgroundColor: theme.colorScheme.primary,
+                            padding:
+                                EdgeInsets.symmetric(vertical: 12, horizontal: 32),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(50),
+                            ),
+                            elevation: 3,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _currentPage == _totalPages - 1
+                                    ? 'Terminer'
+                                    : 'Suivant',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Icon(
+                                _currentPage == _totalPages - 1
+                                    ? Icons.check_circle
+                                    : Icons.arrow_forward,
+                                size: 20,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 
-  Widget _buildStepLabel(String label, int step) {
+  Widget _buildStepLabel(String label, int step, ThemeData theme) {
     bool isActive = _currentPage >= step;
     bool isCurrent = _currentPage == step;
 
     return Column(
       children: [
-        // Indicateur d'étape (cercle)
         AnimatedContainer(
           duration: Duration(milliseconds: 300),
           height: 30,
           width: 30,
           decoration: BoxDecoration(
             color: isCurrent
-                ? Theme.of(context).colorScheme.primary
+                ? theme.colorScheme.primary
                 : isActive
-                    ? Theme.of(context).colorScheme.primary.withOpacity(0.7)
-                    : Colors.grey[300],
+                    ? theme.colorScheme.primary.withOpacity(0.7)
+                    : theme.colorScheme.surface.withOpacity(0.3),
             shape: BoxShape.circle,
           ),
           child: Center(
@@ -606,22 +617,21 @@ Widget _buildConditionItem(String text) {
                     : Text(
                         (step + 1).toString(),
                         style: TextStyle(
-                          color: Colors.grey[600],
+                          color: theme.colorScheme.onSurface.withOpacity(0.7),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
           ),
         ),
         SizedBox(height: 4),
-        // Texte de l'étape
         Text(
           label,
           style: TextStyle(
             color: isCurrent
-                ? Theme.of(context).colorScheme.primary
+                ? theme.colorScheme.primary
                 : isActive
-                    ? Colors.black87
-                    : Colors.grey,
+                    ? theme.colorScheme.onSurface
+                    : theme.colorScheme.onSurface.withOpacity(0.5),
             fontSize: 12,
             fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
           ),
@@ -630,7 +640,7 @@ Widget _buildConditionItem(String text) {
     );
   }
 
-  Widget _buildInfosBaseForm() {
+  Widget _buildInfosBaseForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[0],
@@ -642,20 +652,18 @@ Widget _buildConditionItem(String text) {
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: theme.colorScheme.onSurface,
               ),
             ),
             SizedBox(height: 8),
             Text(
               'Parlez-nous de ce lieu de loisir au Bénin',
               style: TextStyle(
-                color: Colors.grey[600],
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
                 fontSize: 14,
               ),
             ),
             SizedBox(height: 24),
-
-            // Nom du lieu
             TextFormField(
               controller: _nomController,
               decoration: InputDecoration(
@@ -664,11 +672,11 @@ Widget _buildConditionItem(String text) {
                 prefixIcon: Icon(Icons.place),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.colorScheme.outline),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -681,8 +689,6 @@ Widget _buildConditionItem(String text) {
               },
             ),
             SizedBox(height: 20),
-
-            // Description
             TextFormField(
               controller: _descriptionController,
               decoration: InputDecoration(
@@ -691,11 +697,11 @@ Widget _buildConditionItem(String text) {
                 prefixIcon: Icon(Icons.place),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.colorScheme.outline),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -709,24 +715,24 @@ Widget _buildConditionItem(String text) {
               },
             ),
             SizedBox(height: 20),
-
-            // Catégorie
             DropdownButtonFormField<Categorie>(
               decoration: InputDecoration(
                 labelText: 'Catégorie',
-                hintText: 'Sélectionnez une catégorie', // Ajout d'un hint
+                hintText: 'Sélectionnez une catégorie',
                 prefixIcon: Icon(Icons.category),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
               value: selectedCategory,
-              validator: (value) => value == null ? 'Ce champ est obligatoire' : null, // Validation
+              validator: (value) => value == null ? 'Ce champ est obligatoire' : null,
               items: [
                 DropdownMenuItem<Categorie>(
-                  value: null, // Ajout d'un item null
-                  child: Text('Sélectionnez une catégorie', style: TextStyle(color: Colors.grey)),
-                ),
+                  value: null,
+                  child: Text(
+                    'Sélectionnez une catégorie', 
+                    style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.5))
+                ),),
                 ...categories.map((categorie) {
                   return DropdownMenuItem<Categorie>(
                     value: categorie,
@@ -745,7 +751,7 @@ Widget _buildConditionItem(String text) {
     );
   }
 
-  Widget _buildLocalisationForm() {
+  Widget _buildLocalisationForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[1], 
@@ -757,20 +763,18 @@ Widget _buildConditionItem(String text) {
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: theme.colorScheme.onSurface,
               ),
             ),
             SizedBox(height: 8),
             Text(
               'Où se trouve ce lieu de loisir ?',
               style: TextStyle(
-                color: Colors.grey[600],
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
                 fontSize: 14,
               ),
             ),
             SizedBox(height: 24),
-
-            // Adresse
             TextFormField(
               controller: _adresseController,
               decoration: InputDecoration(
@@ -778,11 +782,11 @@ Widget _buildConditionItem(String text) {
                 prefixIcon: Icon(Icons.location_on),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.colorScheme.outline),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -790,8 +794,6 @@ Widget _buildConditionItem(String text) {
               readOnly: true,
             ),
             SizedBox(height: 20),
-
-            // Ville
             TextFormField(
               controller: _villeController,
               decoration: InputDecoration(
@@ -799,11 +801,11 @@ Widget _buildConditionItem(String text) {
                 prefixIcon: Icon(Icons.location_city),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.colorScheme.outline),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -811,11 +813,10 @@ Widget _buildConditionItem(String text) {
               readOnly: true,
             ),
             SizedBox(height: 20),
-
             Container(
               height: 200,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: theme.colorScheme.surface.withOpacity(0.3),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(
@@ -845,22 +846,27 @@ Widget _buildConditionItem(String text) {
                             );
                           });
                       },
-                      icon: Icon(Icons.map, size: 48, color: Color(0xFFE94D97))),
+                      icon: Icon(
+                        Icons.map, 
+                        size: 48, 
+                        color: theme.colorScheme.primary
+                      ),
+                    ),
                     SizedBox(height: 8),
                     Text(
                       'Carte interactive',
-                      style: TextStyle(color: Colors.grey[600]),
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurface.withOpacity(0.6)
+                      ),
                     ),
                     SizedBox(height: 16),
                     OutlinedButton.icon(
                       icon: Icon(Icons.my_location),
                       label: Text('Utiliser ma position'),
-                      onPressed: () {
-                      },
+                      onPressed: () {},
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.primary,
-                        side: BorderSide(
-                            color: Theme.of(context).colorScheme.primary),
+                        foregroundColor: theme.colorScheme.primary,
+                        side: BorderSide(color: theme.colorScheme.primary),
                       ),
                     ),
                   ],
@@ -870,61 +876,79 @@ Widget _buildConditionItem(String text) {
             SizedBox(height: 20),
           ],
         ),
-      ));
+      )
+    );
   }
 
- Widget _buildDetailsForm() {
-  final bool showPriceRange = _shouldShowPriceRange();
-  
-  return AnimatedCard(
-    child: Form(
-      key: _formPageKeys[2],
-      child: ListView(
-        padding: EdgeInsets.all(16),
-        children: [
-          Text(
-            'Détails du lieu',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Partagez plus d\'informations sur ce lieu',
-            style: TextStyle(color: Colors.grey[600], fontSize: 14),
-          ),
-          SizedBox(height: 24),
-
-          showPriceRange 
-              ? _buildPriceRangeSection() 
-              : _buildSinglePriceSection(),
-
-          Text('Équipements disponibles', style: TextStyle(fontWeight: FontWeight.bold)),
-          SizedBox(height: 12),
-          _buildFacilitiesChips(),
-          SizedBox(height: 20),
-          
-          Pickavailablehours(
-            initialHours: _currentHoursManager,
-            onHoursChanged: (manager) {
-              if (mounted) setState(() => _currentHoursManager = manager);
-            },
-          ),
-        SizedBox(height: 20),
-          Text('Tags du lieu', style: TextStyle(fontWeight: FontWeight.bold)),
-          SizedBox(height: 12),
-          TagSelectionWidget(
-            initialSelectedTags: _tags,
-            onTagsChanged: (selectedTags) {
-              setState(() {
-                _tags = selectedTags;
-              });
-            },
-          ),
-        ],
+  Widget _buildDetailsForm(ThemeData theme) {
+    final bool showPriceRange = _shouldShowPriceRange();
+    
+    return AnimatedCard(
+      child: Form(
+        key: _formPageKeys[2],
+        child: ListView(
+          padding: EdgeInsets.all(16),
+          children: [
+            Text(
+              'Détails du lieu',
+              style: TextStyle(
+                fontSize: 22, 
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Partagez plus d\'informations sur ce lieu',
+              style: TextStyle(
+                color: theme.colorScheme.onSurface.withOpacity(0.6), 
+                fontSize: 14
+              ),
+            ),
+            SizedBox(height: 24),
+            showPriceRange 
+                ? _buildPriceRangeSection(theme) 
+                : _buildSinglePriceSection(theme),
+            Text(
+              'Équipements disponibles', 
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              )
+            ),
+            SizedBox(height: 12),
+            _buildFacilitiesChips(theme),
+            SizedBox(height: 20),
+            Pickavailablehours(
+              initialHours: _currentHoursManager,
+              onHoursChanged: (manager) {
+                if (mounted) setState(() => _currentHoursManager = manager);
+              },
+            ),
+            SizedBox(height: 20),
+            Text(
+              'Tags du lieu', 
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              )
+            ),
+            SizedBox(height: 12),
+            TagSelectionWidget(
+              initialSelectedTags: _tags,
+              onTagsChanged: (selectedTags) {
+                setState(() {
+                  _tags = selectedTags;
+                });
+              },
+            ),
+          ],
+        ),
       ),
-    ),
-  );
-}
-Widget _buildPriceRangeSection() {
+    );
+  }
+
+  Widget _buildPriceRangeSection(ThemeData theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -933,6 +957,7 @@ Widget _buildPriceRangeSection() {
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 16,
+            color: theme.colorScheme.onSurface,
           ),
         ),
         SizedBox(height: 12),
@@ -940,12 +965,14 @@ Widget _buildPriceRangeSection() {
           value: _prixMinimum,
           label: 'Prix minimum: ${_prixMinimum.toStringAsFixed(0)} FCFA',
           onChanged: (value) => setState(() => _prixMinimum = value),
+          theme: theme,
         ),
         SizedBox(height: 16),
         _buildPriceSlider(
           value: _prixMaximum,
           label: 'Prix maximum: ${_prixMaximum.toStringAsFixed(0)} FCFA',
           onChanged: (value) => setState(() => _prixMaximum = value),
+          theme: theme,
         ),
         SizedBox(height: 8),
         if (_prixMinimum > _prixMaximum)
@@ -954,7 +981,7 @@ Widget _buildPriceRangeSection() {
             child: Text(
               'Le prix minimum doit être inférieur au maximum',
               style: TextStyle(
-                color: Colors.red,
+                color: theme.colorScheme.error,
                 fontSize: 12,
               ),
             ),
@@ -962,7 +989,8 @@ Widget _buildPriceRangeSection() {
       ],
     );
   }
-  Widget _buildSinglePriceSection() {
+
+  Widget _buildSinglePriceSection(ThemeData theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -971,6 +999,7 @@ Widget _buildPriceRangeSection() {
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 16,
+            color: theme.colorScheme.onSurface,
           ),
         ),
         SizedBox(height: 12),
@@ -979,6 +1008,7 @@ Widget _buildPriceRangeSection() {
           label: 'Montant: ${_prixEntree.toStringAsFixed(0)} FCFA',
           onChanged: (value) => setState(() => _prixEntree = value),
           showCurrency: true,
+          theme: theme,
         ),
         if (_prixEntree == 0)
           Padding(
@@ -986,7 +1016,7 @@ Widget _buildPriceRangeSection() {
             child: Text(
               'Mettre 0 pour indiquer que l\'entrée est gratuite',
               style: TextStyle(
-                color: Color(0xFFE94D97),
+                color: theme.colorScheme.primary,
                 fontSize: 12,
                 fontStyle: FontStyle.italic,
               ),
@@ -1001,6 +1031,7 @@ Widget _buildPriceRangeSection() {
     String? label,
     required ValueChanged<double> onChanged,
     bool showCurrency = false,
+    required ThemeData theme,
   }) {
     final displayValue = showCurrency 
         ? '${value.toStringAsFixed(0)} FCFA' 
@@ -1014,18 +1045,18 @@ Widget _buildPriceRangeSection() {
             label,
             style: TextStyle(
               fontSize: 14,
-              color: Colors.grey[700],
+              color: theme.colorScheme.onSurface.withOpacity(0.7),
             ),
           ),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            activeTrackColor: Theme.of(context).primaryColor,
-            inactiveTrackColor: Colors.grey[300],
+            activeTrackColor: theme.colorScheme.primary,
+            inactiveTrackColor: theme.colorScheme.surface.withOpacity(0.3),
             thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
             overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
             valueIndicatorShape: PaddleSliderValueIndicatorShape(),
             valueIndicatorTextStyle: TextStyle(
-              color: Colors.white,
+              color: theme.colorScheme.onPrimary,
               fontSize: 12,
             ),
           ),
@@ -1042,27 +1073,34 @@ Widget _buildPriceRangeSection() {
     );
   }
 
-  Widget _buildFacilitiesChips() {
+  Widget _buildFacilitiesChips(ThemeData theme) {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: facilitiesOptions.map((facility) {
         final isSelected = _facilities.contains(facility);
         return FilterChip(
-          label: Text(facility),
+          label: Text(
+            facility,
+            style: TextStyle(
+              color: isSelected 
+                  ? theme.colorScheme.primary 
+                  : theme.colorScheme.onSurface,
+            ),
+          ),
           selected: isSelected,
           onSelected: (selected) => setState(() {
             selected ? _facilities.add(facility) : _facilities.remove(facility);
           }),
-          selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-          checkmarkColor: Theme.of(context).colorScheme.primary,
+          selectedColor: theme.colorScheme.primary.withOpacity(0.2),
+          checkmarkColor: theme.colorScheme.primary,
           avatar: isSelected ? Icon(Icons.check, size: 16) : null,
         );
       }).toList(),
     );
   }
 
-  Widget _buildPhotosForm() {
+  Widget _buildPhotosForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[3],
@@ -1078,7 +1116,6 @@ Widget _buildPriceRangeSection() {
       ),
     );
   }
-
 }
 
 class AnimatedCard extends StatelessWidget {
@@ -1107,6 +1144,7 @@ class AnimatedCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
         ),
         margin: EdgeInsets.all(16),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: child,
       ),
     );
