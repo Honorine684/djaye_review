@@ -1,4 +1,3 @@
-import 'package:djaye/pages/splash/onboarding_screen.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:flutter/material.dart';
 

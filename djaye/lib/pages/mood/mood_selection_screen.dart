@@ -118,7 +118,7 @@ class _MoodSelectionScreenState extends State<MoodSelectionScreen> with SingleTi
                       child: FadeTransition(
                         opacity: _animationController,
                         child: Text(
-                          'Votre humeur nous aide à vous suggérer des lieux adaptés',
+                          'Votre humeur nous aide à vous suggérer des expériences adaptées',
                           style: TextStyle(
                             fontSize: 16,
                             color: Colors.white.withOpacity(0.9),

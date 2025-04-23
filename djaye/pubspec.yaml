@@ -65,6 +65,14 @@ dependencies:
   uuid: ^4.5.1
   glass_kit: ^4.0.1
   smooth_page_indicator: ^1.2.1
+  carousel_slider: ^5.0.0
+  image_picker: ^1.0.4     # Pour sélectionner l'image du ticket depuis la galerie
+  qr_flutter: ^4.1.0       # Pour générer un QR code fictif
+  path_provider: ^2.1.5    # (optionnel) Pour sauvegarder la maquette localement
+  screenshot: ^1.3.0 
+  pdf: ^3.11.3
+  url_launcher: ^6.3.1
+  cloud_firestore: ^5.6.5
   
 dev_dependencies:
   flutter_test:

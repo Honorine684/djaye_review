@@ -12,6 +12,14 @@ class PlaceService {
     return categoriePlace;
   }
 
+  Stream<QuerySnapshot> getfewCategoriePlace(){
+    final categoriePlace = categorie.
+    where('type',isEqualTo: 'place').
+    limit(8).
+    snapshots();
+    return categoriePlace;
+  }
+
   Future<DocumentReference<Object?>> addlieu(
     String partenaireId,
     String partenaireNom,

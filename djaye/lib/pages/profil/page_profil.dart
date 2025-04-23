@@ -2,12 +2,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/components/theme_toggle_icon.dart';
 import 'package:djaye/pages/auth/redirection_page.dart';
 import 'package:djaye/pages/profil/edit_profil.dart';
+import 'package:djaye/pages/wallet/wallet_screen.dart'; // Nouveau import
+import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye/providers/theme_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'package:intl/intl.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -24,7 +27,7 @@ class ProfilePageState extends State<ProfilePage> {
   String email = '';
   String photoUrl = '';
   String phone = '';
-  String website = '';
+  double solde = 0.0; // Ajout du solde
   String location = '';
 
   @override
@@ -53,13 +56,19 @@ class ProfilePageState extends State<ProfilePage> {
           email = currentUser.email ?? '';
           photoUrl = userDoc.get('photo') ?? '';
           phone = userDoc.get('phone') ?? 'Non renseigné';
-          website = userDoc.get('website') ?? 'Non renseigné';
+          // Récupération du solde de l'utilisateur
+          solde = (userDoc.get('solde') ?? 0).toDouble();
           location = userDoc.get('location') ?? 'Non renseigné';
         });
       }
     } catch (e) {
       print("Erreur lors de la récupération de l'user: $e");
     }
+  }
+
+  String _formatAmount(double amount) {
+    final formatter = NumberFormat("#,###", "fr_FR");
+    return formatter.format(amount);
   }
 
   @override
@@ -111,11 +120,150 @@ class ProfilePageState extends State<ProfilePage> {
                   height: 20,
                 ),
                 _buildProfileHeader(context),
+                _buildWalletCard(context), // Nouvelle section portefeuille
                 _buildPersonalInfo(context),
                 _buildUtilities(context),
                 const SizedBox(height: 120),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Nouvelle méthode pour créer la carte de portefeuille
+  Widget _buildWalletCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
+
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => WalletScreen()),
+          ).then((_) => _loadUserData());
+        },
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                DjayeColors.primary,
+                DjayeColors.secondary,
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: DjayeColors.primary.withOpacity(0.3),
+                blurRadius: 15,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Mon solde',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.wallet,
+                          color: Colors.white,
+                          size: 16,
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'Djaye Wallet',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Text(
+                '${_formatAmount(solde)} FCFA',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  OutlinedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => WalletScreen()),
+                      ).then((_) => _loadUserData());
+                    },
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: Colors.white),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    ),
+                    child: const Text(
+                      'Historique',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => WalletScreen(initialTab: 1),
+                        ),
+                      ).then((_) => _loadUserData());
+                    },
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Recharger'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: DjayeColors.primary,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -250,14 +398,12 @@ class ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 15),
           const SizedBox(height: 5),
-          _buildInfoItem(context, Icons.phone_outlined, 'Telephone', phone,
-              isBeginning: true),
-          const SizedBox(height: 5),
-          _buildInfoItem(context, Icons.language_outlined, 'Website', website),
+          _buildInfoItem(context, Icons.phone_outlined, 'Téléphone', phone,
+              isBeginning: true, isEnd: false),
           const SizedBox(height: 5),
           _buildInfoItem(
               context, Icons.location_on_outlined, 'Adresse', location,
-              isEnd: true),
+              isBeginning: false, isEnd: true),
           const SizedBox(height: 30),
         ],
       ),
@@ -400,21 +546,24 @@ class ProfilePageState extends State<ProfilePage> {
               title: 'Log-Out', onTap: () {
             showDialog(
               context: context,
-              builder: (context) => AlertDialog(
+              builder: (dialogContext) => AlertDialog(
                 title: Text('Confirmation'),
                 content: Text('Êtes-vous sûr de vouloir vous déconnecter?'),
                 actions: [
                   TextButton(
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () => Navigator.pop(dialogContext),
                     child: Text('Annuler'),
                   ),
                   TextButton(
-                    onPressed: () {
-                      Auth().logout();
-                      Navigator.of(context).pop();
+                    onPressed: () async {
+                      // Fermez d'abord le dialogue
+                      Navigator.pop(dialogContext);
+                      // Puis déconnectez-vous
+                      await Auth().logout();
+                      // Utilisez pushAndRemoveUntil pour retourner à la page de redirection
+                      // et effacer toute la pile de navigation
                       Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(
-                            builder: (context) => RedirectionPage()),
+                        MaterialPageRoute(builder: (context) => RedirectionPage()),
                         (route) => false,
                       );
                     },
@@ -525,7 +674,7 @@ class ProfilePageState extends State<ProfilePage> {
 
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
@@ -604,7 +753,7 @@ class ProfilePageState extends State<ProfilePage> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => Navigator.pop(dialogContext),
                   child: const Text('Annuler'),
                 ),
                 ElevatedButton(
@@ -639,7 +788,7 @@ class ProfilePageState extends State<ProfilePage> {
                         await user.reauthenticateWithCredential(cred);
                         await user.updatePassword(newPasswordController.text);
 
-                        Navigator.pop(context);
+                        Navigator.pop(dialogContext);
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Mot de passe changé avec succès'),

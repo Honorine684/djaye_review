@@ -1,15 +1,16 @@
 import 'package:djaye/firebase_options.dart';
 import 'package:djaye/pages/auth/redirection_page.dart';
 import 'package:djaye/pages/community/community_screen.dart';
-import 'package:djaye/pages/map/mabox_page.dart';
+import 'package:djaye/pages/home/home.dart';
+import 'package:djaye/pages/home/modern_home_page.dart';
 import 'package:djaye/pages/mood/mood_selection_screen.dart';
-import 'package:djaye/pages/notification/notification_screen.dart';
 import 'package:djaye/pages/parcours/parcours_creation_page.dart';
 import 'package:djaye/pages/parcours/parcours_screen.dart';
 import 'package:djaye/pages/profil/page_profil.dart';
+import 'package:djaye/pages/tickets/mes_tickets.dart';
 import 'package:djaye/pages/voice/voice_search_widget.dart';
 import 'package:djaye/providers/theme_provider.dart';
-import 'package:djaye/test/items/user_home_page.dart';
+import 'package:djaye/test/mar/test.dart';
 import 'package:djaye/widgets/nav/nav.dart';
 import 'package:djaye/utils/mood_emojis.dart';
 import 'package:flutter/material.dart';
@@ -53,6 +54,7 @@ class MyApp extends StatelessWidget {
         return MaterialApp(
           title: 'Djaye',
           home: RedirectionPage(), 
+          // home: MainApp(), 
           debugShowCheckedModeBanner: false,
           theme: themeProvider.getTheme(),
         );
@@ -141,10 +143,17 @@ class _MainAppState extends State<MainApp> {
     _testParcours = createTestParcours(); 
     
     _screens = [
-      UserHomePage(),
-      ParcoursScreen(parcours: _testParcours), 
-      NotificationsScreen(),
+      HomeScreen(),
+      // UserHomePage(),
+      MesTicketsScreen(),
+      // ParcoursScreen(parcours: _testParcours), 
+      // DailyBalanceScreen(),
+      CommunityScreen(),
+      // NotificationsScreen(),
       ProfilePage(),
+      // TicketEditorPage(),
+      // ModernHomePage(),
+      // EmojiCategoryExample()
     ];
   }
 
