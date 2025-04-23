@@ -30,18 +30,31 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
   bool _isInitialized = false;
   late AnimationController _animationController;
   
-  
+  //
   final IOS9SiriWaveformController _siriWaveController = IOS9SiriWaveformController();
   
-  // Timer pour l'arrêt automatique
+  
   Timer? _autoStopTimer;
   
-  // Variable pour suivre la dernière activité vocale
+  
   DateTime? _lastVoiceActivity;
+
+  
+  final double _soundThreshold = 10.0;
+  
+  
+  final double _amplificationFactor = 1.5;
+  
+  
+  bool _activeVoiceDetected = false;
+
+  
+  double _pulseScale = 1.0;
+  Timer? _pulseTimer;
 
   final List<String> _suggestions = [
     "J'ai 5000 FCFA pour une sortie à Cotonou",
-    "Je veux visiter les musées de Porto-Novo",
+    "Je veux visiter les musées de Cotonou",
     "Propose-moi une journée à la plage",
     "Où manger bien pour 3000 FCFA ?",
     "Je cherche des activités gratuites ce soir",
@@ -52,15 +65,16 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
     super.initState();
     _animationController = AnimationController(
       vsync: this,
-      duration: Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 800),
     );
     _animationController.forward();
     
-    // Configuration initiale du contrôleur Siri Wave
-    _siriWaveController.amplitude = 0.1;
-    _siriWaveController.speed = 0.2;
     
-    // Personnalisation des couleurs (optionnel)
+    
+    _siriWaveController.amplitude = 0.001;
+    _siriWaveController.speed = 0.15;
+    
+    
     _siriWaveController.color1 = DjayeColors.primary;
     _siriWaveController.color2 = DjayeColors.secondary;
     _siriWaveController.color3 = DjayeColors.tertiary;
@@ -73,6 +87,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
     _speech.stop();
     _animationController.dispose();
     _autoStopTimer?.cancel();
+    _pulseTimer?.cancel();
     super.dispose();
   }
 
@@ -87,7 +102,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
         _isInitialized = available;
       });
       if (available) {
-        // Démarrer l'écoute automatiquement dès que le widget est affiché
+        //
         _startListening();
       }
     }
@@ -98,18 +113,23 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
       setState(() {
         _isListening = status == 'listening';
         
-        // Ajuster l'amplitude des ondes en fonction de l'état d'écoute
+        
         if (_isListening) {
-          _siriWaveController.amplitude = 0.5;
-        } else {
-          _siriWaveController.amplitude = 0.01;
           
-          // Annuler le timer d'auto-stop si l'écoute s'arrête
+          _siriWaveController.amplitude = 0.02;
+          _startPulseAnimation();
+        } else {
+          
+          _siriWaveController.amplitude = 0.001;
+          _stopPulseAnimation();
+          _activeVoiceDetected = false;
+          
+          
           _autoStopTimer?.cancel();
           
-          // Lorsque la reconnaissance s'arrête, si on a du texte, on le transmet
+          
           if (_recognizedText.isNotEmpty && widget.onSearchComplete != null) {
-            Future.delayed(Duration(milliseconds: 500), () {
+            Future.delayed(const Duration(milliseconds: 500), () {
               widget.onSearchComplete!(_recognizedText);
             });
           }
@@ -122,9 +142,11 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
     if (mounted) {
       setState(() {
         _isListening = false;
-        _siriWaveController.amplitude = 0.01;
+        _siriWaveController.amplitude = 0.001;
+        _activeVoiceDetected = false;
+        _stopPulseAnimation();
         
-        // Annuler le timer d'auto-stop en cas d'erreur
+        
         _autoStopTimer?.cancel();
       });
 
@@ -134,18 +156,39 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
     }
   }
 
-  // Surveiller l'inactivité vocale
+  
+  void _startPulseAnimation() {
+    _pulseTimer?.cancel();
+    _pulseTimer = Timer.periodic(const Duration(milliseconds: 1000), (timer) {
+      if (mounted && _isListening) {
+        setState(() {
+          _pulseScale = _pulseScale == 1.0 ? 1.05 : 1.0;
+        });
+      }
+    });
+  }
+
+  void _stopPulseAnimation() {
+    _pulseTimer?.cancel();
+    if (mounted) {
+      setState(() {
+        _pulseScale = 1.0;
+      });
+    }
+  }
+
+  
   void _setupAutoStopTimer() {
-    // Annuler tout timer existant
+    
     _autoStopTimer?.cancel();
     
-    // Démarrer un nouveau timer
-    _autoStopTimer = Timer.periodic(Duration(seconds: 1), (timer) {
+    
+    _autoStopTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_lastVoiceActivity != null) {
-        // Calculer le temps écoulé depuis la dernière activité vocale
+        
         final inactivityDuration = DateTime.now().difference(_lastVoiceActivity!).inSeconds;
         
-        // Si l'inactivité dépasse le seuil, arrêter l'écoute
+        
         if (inactivityDuration >= widget.autoStopAfterSeconds) {
           _stopListening();
           timer.cancel();
@@ -164,49 +207,62 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
         _recognizedText = '';
         _isListening = true;
         _lastVoiceActivity = DateTime.now();
+        _activeVoiceDetected = false;
       });
       
-      // Configurer le timer d'arrêt automatique
+      
       _setupAutoStopTimer();
+      
+      
+      _startPulseAnimation();
 
       await _speech.listen(
         onResult: (result) {
-          // Mettre à jour le texte reconnu
+          
           setState(() {
             _recognizedText = result.recognizedWords;
             
-            // Si de nouveaux mots sont détectés, mettre à jour le timestamp d'activité
+            
             if (result.recognizedWords.isNotEmpty) {
               _lastVoiceActivity = DateTime.now();
               
-              // Modulation l'amplitude de l'onde en fonction de la confiance ou du niveau sonore
-              // Utilisons la valeur de confiance pour les résultats non finaux pour simuler un effet d'amplitude
-              double soundLevel = _speech.lastSoundLevel ?? 0;
-              double normalizedLevel = (soundLevel / 100).clamp(0.1, 1.0);
               
-              // Rendre l'amplitude plus dynamique en fonction du niveau sonore
-              _siriWaveController.amplitude = normalizedLevel + 0.2;
-              
-              // Pour les résultats finaux, réduire l'amplitude
               if (result.finalResult) {
-                _siriWaveController.amplitude = 0.1;
+                _siriWaveController.amplitude = 0.05;
+                _activeVoiceDetected = false;
               }
             }
           });
         },
         onSoundLevelChange: (level) {
           if (mounted && _isListening) {
-            // Normalisation le niveau sonore entre 0 et 1
-            double normalizedLevel = (level / 100).clamp(0.1, 1.0);
-            _siriWaveController.amplitude = normalizedLevel + 0.2;
             
-            // Mettre à jour le timestamp d'activité vocale
-            _lastVoiceActivity = DateTime.now();
+            bool isVoiceActive = level > _soundThreshold;
+            
+            if (isVoiceActive) {
+              
+              double normalizedLevel = (level / 100).clamp(0.05, 1.0);
+              
+              
+              double amplifiedLevel = (normalizedLevel * _amplificationFactor).clamp(0.05, 1.0);
+              
+              setState(() {
+                _siriWaveController.amplitude = amplifiedLevel;
+                _activeVoiceDetected = true;
+                _lastVoiceActivity = DateTime.now();
+              });
+            } else if (_activeVoiceDetected) {
+              
+              setState(() {
+                _siriWaveController.amplitude = 0.02;
+                _activeVoiceDetected = false;
+              });
+            }
           }
         },
         localeId: 'fr_FR',
-        listenFor: Duration(seconds: 30),
-        pauseFor: Duration(seconds: 3),
+        listenFor: const Duration(seconds: 30),
+        pauseFor: const Duration(seconds: 3),
         listenMode: stt.ListenMode.confirmation,
       );
     }
@@ -217,9 +273,11 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
       _speech.stop();
       setState(() {
         _isListening = false;
-        _siriWaveController.amplitude = 0.01;
+        _siriWaveController.amplitude = 0.001;
+        _activeVoiceDetected = false;
+        _stopPulseAnimation();
         
-        // Annuler le timer d'auto-stop
+        
         _autoStopTimer?.cancel();
       });
     }
@@ -240,7 +298,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
       color: Colors.transparent,
       child: Stack(
         children: [
-          // Fond semi-transparent
+          
           GestureDetector(
             onTap: () {
               widget.onClose?.call();
@@ -250,11 +308,11 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
             ),
           ),
 
-          // Contenu de la recherche vocale
+          
           Center(
             child: SlideTransition(
               position: Tween<Offset>(
-                begin: Offset(0, 0.5),
+                begin: const Offset(0, 0.5),
                 end: Offset.zero,
               ).animate(CurvedAnimation(
                 parent: _animationController,
@@ -263,8 +321,8 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
               child: FadeTransition(
                 opacity: _animationController,
                 child: Container(
-                  margin: EdgeInsets.symmetric(horizontal: 24),
-                  padding: EdgeInsets.all(20),
+                  margin: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     color: Theme.of(context).scaffoldBackgroundColor,
                     borderRadius: BorderRadius.circular(24),
@@ -288,7 +346,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
                         _isListening 
                             ? 'Parlez clairement, l\'enregistrement s\'arrêtera après ${widget.autoStopAfterSeconds} secondes d\'inactivité'
@@ -299,10 +357,23 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      SizedBox(height: 30),
+                      const SizedBox(height: 30),
 
-                      Container(
+                      
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
                         height: 120,
+                        width: MediaQuery.of(context).size.width * 0.7,
+                        transform: Matrix4.identity()..scale(_pulseScale),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(60),
+                          border: Border.all(
+                            color: _activeVoiceDetected 
+                                ? DjayeColors.primary.withOpacity(0.5)
+                                : Colors.transparent,
+                            width: 2,
+                          ),
+                        ),
                         child: SiriWaveform.ios9(
                           controller: _siriWaveController,
                           options: IOS9SiriWaveformOptions(
@@ -312,12 +383,28 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
                         ),
                       ),
 
-                      // Affichage du texte reconnu
+                      
                       AnimatedContainer(
-                        duration: Duration(milliseconds: 300),
+                        duration: const Duration(milliseconds: 300),
+                        height: 6,
+                        width: 40,
+                        margin: const EdgeInsets.only(top: 10),
+                        decoration: BoxDecoration(
+                          color: _isListening 
+                              ? (_activeVoiceDetected
+                                  ? DjayeColors.primary
+                                  : DjayeColors.primary.withOpacity(0.3))
+                              : Colors.grey.withOpacity(0.3),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+
+                      
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
                         height: _recognizedText.isNotEmpty ? null : 0,
-                        margin: EdgeInsets.symmetric(vertical: 20),
-                        padding: EdgeInsets.all(16),
+                        margin: const EdgeInsets.symmetric(vertical: 20),
+                        padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: DjayeColors.lightBackground,
                           borderRadius: BorderRadius.circular(12),
@@ -351,12 +438,12 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
                             heroTag: "cancel_voice",
                             backgroundColor: Colors.grey[300],
                             onPressed: widget.onClose as void Function()?,
-                            child: Icon(
+                            child: const Icon(
                               Icons.close,
                               color: Colors.black87,
                             ),
                           ),
-                          SizedBox(width: 20),
+                          const SizedBox(width: 20),
                           FloatingActionButton(
                             heroTag: "toggle_voice",
                             backgroundColor: _isListening
@@ -372,7 +459,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
                           ),
                         ],
                       ),
-                      SizedBox(height: 20),
+                      const SizedBox(height: 20),
 
                       // Suggestions
                       Wrap(
