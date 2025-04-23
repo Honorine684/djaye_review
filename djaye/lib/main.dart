@@ -1,12 +1,7 @@
 import 'package:djaye/firebase_options.dart';
-<<<<<<< HEAD
-
-=======
 import 'package:djaye/pages/auth/redirection_page.dart';
 import 'package:djaye/pages/community/community_screen.dart';
 import 'package:djaye/pages/home/home.dart';
-import 'package:djaye/pages/home/modern_home_page.dart';
->>>>>>> be07c68ec902cee9a6893918ed630b137814ed73
 import 'package:djaye/pages/mood/mood_selection_screen.dart';
 import 'package:djaye/pages/parcours/parcours_creation_page.dart';
 import 'package:djaye/pages/parcours/parcours_screen.dart';
@@ -14,10 +9,6 @@ import 'package:djaye/pages/profil/page_profil.dart';
 import 'package:djaye/pages/tickets/mes_tickets.dart';
 import 'package:djaye/pages/voice/voice_search_widget.dart';
 import 'package:djaye/providers/theme_provider.dart';
-<<<<<<< HEAD
-=======
-import 'package:djaye/test/mar/test.dart';
->>>>>>> be07c68ec902cee9a6893918ed630b137814ed73
 import 'package:djaye/widgets/nav/nav.dart';
 import 'package:djaye/utils/mood_emojis.dart';
 import 'package:flutter/material.dart';
@@ -43,7 +34,7 @@ Future<void> main() async {
     providers: [
       ChangeNotifierProvider(create: (_) => ThemeProvider()),
     ],
-    child: DjayeApp(),
+    child: MyApp(),
   ));
 }
 
@@ -53,9 +44,7 @@ Future<void> setup() async{
   MapboxOptions.setAccessToken(dotenv.env["MAPBOX_ACCESS_TOKEN"]!);
 }
 
-class DjayeApp extends StatelessWidget {
-  const DjayeApp({Key? key}) : super(key: key);
-
+class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Consumer<ThemeProvider>(
@@ -152,14 +141,6 @@ class _MainAppState extends State<MainApp> {
     _testParcours = createTestParcours(); 
     
     _screens = [
-<<<<<<< HEAD
-
-      ParcoursScreen(parcours: _testParcours), 
-      ParcoursScreen(parcours: _testParcours), 
-      ParcoursScreen(parcours: _testParcours), 
-      ParcoursScreen(parcours: _testParcours), 
-
-=======
       HomeScreen(),
       // UserHomePage(),
       MesTicketsScreen(),
@@ -171,7 +152,6 @@ class _MainAppState extends State<MainApp> {
       // TicketEditorPage(),
       // ModernHomePage(),
       // EmojiCategoryExample()
->>>>>>> be07c68ec902cee9a6893918ed630b137814ed73
     ];
   }
 
