@@ -62,6 +62,6 @@ Application mobile développée en **Flutter** avec backend **Firebase**, destin
 
 1. **Cloner le repo** :
    ```bash
-   git clone https://github.com/ton-utilisateur/ton-projet.git
-   cd ton-projet
+   git clone git@github.com:ebenezer-ngblogni/BossFinal.git
+   cd djaye_plus
 

@@ -38,7 +38,8 @@ class EventService {
     {
       String etat = "partenaire",
       bool visibilite = true,
-      String disponibiliteTicket = "non disponible"
+      String disponibiliteTicket = "non disponible",
+      int views = 0
     }
   ) async {
     try {
@@ -64,6 +65,7 @@ class EventService {
         'photoCouverture': photoCouverture,
         'etat': etat,
         'visibilite':visibilite,
+        'views':views,
         'disponibiliteTicket':disponibiliteTicket,
         'createdAt': FieldValue.serverTimestamp(),
       });
