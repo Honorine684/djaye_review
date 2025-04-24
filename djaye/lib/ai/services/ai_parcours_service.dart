@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/ai/services/tags_data_complete.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:djaye/ai/services/ai_service.dart'; // Ajustez le chemin selon votre structure
+import 'package:djaye/ai/services/ai_service.dart'; 
 import 'package:flutter/material.dart';
 
 class AIParcoursService {
@@ -9,31 +9,31 @@ class AIParcoursService {
   final PlaceService _placeService = PlaceService();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   
-  /// Génère un parcours personnalisé basé sur une requête vocale
+  
   Future<Map<String, dynamic>> generateParcoursFromVoiceQuery(String voiceQuery) async {
     try {
-      // 1. Analyser la requête vocale
+      
       final queryAnalysis = await _aiService.analyzeUserRequest(voiceQuery);
       
       if (queryAnalysis.containsKey('error')) {
         print('Erreur lors de l\'analyse de la requête: ${queryAnalysis['error']}');
       }
       
-      // 2. Récupérer les paramètres
+      
       final double budget = (queryAnalysis['budget'] as num).toDouble();
       final String location = queryAnalysis['location'] ?? 'Cotonou';
       
-      // 3. Déterminer l'humeur
+      
       String mood = queryAnalysis['mood'] ?? '';
       if (mood.isEmpty) {
-        // Utiliser l'humeur actuelle de l'utilisateur ou une valeur par défaut
+        
         mood = await MoodService.getCurrentMood() ?? 'Joyeux';
       }
       
-      // 4. Récupérer les lieux correspondants
+      
       List<Map<String, dynamic>> availablePlaces = [];
       
-      // 4.1 Récupérer les lieux par tags d'humeur
+      
       final List<String> moodTags = TagsData.getTagsForMood(mood);
       if (moodTags.isNotEmpty) {
         final placeDocs = await _placeService.getLieuxByTags(moodTags, limit: 15);
@@ -47,11 +47,11 @@ class AIParcoursService {
         }
       }
       
-      // 4.2 Si un type d'activité est spécifié, ajouter des lieux de ce type
+      
       final activityType = queryAnalysis['activity_type'];
       if (activityType != null && activityType.isNotEmpty) {
         try {
-          // Chercher la catégorie correspondante
+          
           final categorySnapshot = await _firestore
               .collection('categories')
               .where('nom', isEqualTo: activityType)
@@ -61,7 +61,7 @@ class AIParcoursService {
           if (categorySnapshot.docs.isNotEmpty) {
             final categoryId = categorySnapshot.docs.first.id;
             
-            // Récupérer les lieux de cette catégorie
+            
             final placeSnapshot = await _firestore
                 .collection('lieux')
                 .where('categorieId', isEqualTo: categoryId)
@@ -71,7 +71,7 @@ class AIParcoursService {
             
             for (var doc in placeSnapshot.docs) {
               final data = doc.data();
-              // Vérifier si ce lieu n'est pas déjà dans la liste
+              
               if (!availablePlaces.any((place) => place['id'] == doc.id)) {
                 availablePlaces.add({
                   'id': doc.id,
@@ -86,7 +86,7 @@ class AIParcoursService {
         }
       }
       
-      // 4.3 Ajouter des événements si disponibles
+      
       try {
         final eventSnapshot = await _firestore
             .collection('evenements')
@@ -107,7 +107,7 @@ class AIParcoursService {
         print('Erreur lors de la récupération des événements: $e');
       }
       
-      // 5. Si nous avons trop peu de lieux, ajouter des lieux populaires
+      
       if (availablePlaces.length < 8) {
         try {
           final popularPlacesSnapshot = await _firestore
@@ -120,7 +120,7 @@ class AIParcoursService {
           
           for (var doc in popularPlacesSnapshot.docs) {
             final data = doc.data();
-            // Vérifier si ce lieu n'est pas déjà dans la liste
+            
             if (!availablePlaces.any((place) => place['id'] == doc.id)) {
               availablePlaces.add({
                 'id': doc.id,
@@ -134,7 +134,7 @@ class AIParcoursService {
         }
       }
       
-      // Si nous n'avons trouvé aucun lieu, c'est un problème
+      
       if (availablePlaces.isEmpty) {
         return {
           'success': false,
@@ -142,7 +142,7 @@ class AIParcoursService {
         };
       }
       
-      // 6. Générer le parcours avec l'IA
+      
       final aiResult = await _aiService.generateParcours(
         query: voiceQuery,
         mood: mood,
@@ -159,7 +159,7 @@ class AIParcoursService {
         };
       }
       
-      // 7. Transformer le résultat en un objet Parcours
+      
       final parcoursData = aiResult['parcours'];
       
       List<ParcoursEtape> etapes = [];
@@ -172,7 +172,7 @@ class AIParcoursService {
         String description = etapeData['raison'] ?? '';
         double prix = etapeData['prix'] != null ? (etapeData['prix'] as num).toDouble() : 0.0;
         
-        // Récupérer les détails complets du lieu si possible
+        
         Map<String, dynamic>? lieuDetails;
         try {
           lieuDetails = await _placeService.getLieuById(id);
@@ -180,7 +180,7 @@ class AIParcoursService {
           print('Lieu non trouvé: $id');
         }
         
-        // Mettre à jour le budget total
+        
         totalBudget += prix;
         
         etapes.add(ParcoursEtape(
@@ -199,7 +199,7 @@ class AIParcoursService {
         ));
       }
       
-      // 8. Créer l'objet Parcours complet
+      
       final parcours = Parcours(
         id: 'ai-generated-${DateTime.now().millisecondsSinceEpoch}',
         titre: parcoursData['titre'] ?? 'Parcours personnalisé',
@@ -227,7 +227,7 @@ class AIParcoursService {
     }
   }
   
-  // Déterminer l'icône appropriée pour une catégorie
+  
   IconData? _getIconForCategory(String category) {
     if (category.isEmpty) return Icons.place;
     
@@ -265,31 +265,31 @@ class AIParcoursService {
     }
   }
   
-  // Obtenir la couleur correspondant à une humeur
+  
   Color _getMoodColor(String mood) {
     switch (mood.toLowerCase()) {
       case 'joyeux':
-        return Color(0xFFFFD700); // Or
+        return Color(0xFFFFD700); 
       case 'énergique':
-        return Color(0xFFFF4500); // Orange-rouge
+        return Color(0xFFFF4500); 
       case 'calme':
-        return Color(0xFF6495ED); // Bleu clair
+        return Color(0xFF6495ED); 
       case 'curieux':
-        return Color(0xFF9370DB); // Violet
+        return Color(0xFF9370DB); 
       case 'fatigué':
-        return Color(0xFF778899); // Gris-bleu
+        return Color(0xFF778899); 
       case 'festif':
-        return Color(0xFFFF69B4); // Rose
+        return Color(0xFFFF69B4); 
       case 'gourmand':
-        return Color(0xFFC71585); // Magenta
+        return Color(0xFFC71585); 
       case 'stressé':
-        return Color(0xFF708090); // Gris ardoise
+        return Color(0xFF708090); 
       case 'romantique':
-        return Color(0xFFE53935); // Rouge
+        return Color(0xFFE53935); 
       case 'aventureux':
-        return Color(0xFF43A047); // Vert
+        return Color(0xFF43A047); 
       default:
-        return Color(0xFF6C4BFB); // Violet Djaye (par défaut)
+        return Color(0xFF6C4BFB); 
     }
   }
 }

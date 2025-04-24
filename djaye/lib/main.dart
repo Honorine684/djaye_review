@@ -4,6 +4,7 @@ import 'package:djaye/pages/community/community_screen.dart';
 import 'package:djaye/pages/home/home.dart';
 import 'package:djaye/pages/home/modern_home_page.dart';
 import 'package:djaye/pages/mood/mood_selection_screen.dart';
+import 'package:djaye/pages/parcours/new/saved_parcours_screen.dart';
 import 'package:djaye/pages/parcours/parcours_creation_page.dart';
 import 'package:djaye/pages/parcours/parcours_screen.dart';
 import 'package:djaye/pages/profil/page_profil.dart';
@@ -151,9 +152,7 @@ class _MainAppState extends State<MainApp> {
       CommunityScreen(),
       // NotificationsScreen(),
       ProfilePage(),
-      // TicketEditorPage(),
-      // ModernHomePage(),
-      // EmojiCategoryExample()
+      // SavedParcoursScreen(),
     ];
   }
 

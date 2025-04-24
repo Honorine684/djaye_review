@@ -25,7 +25,8 @@ import 'package:uuid/uuid.dart';
 class PageDetailEvenement extends StatefulWidget {
   final String evenementId;
 
-  const PageDetailEvenement({Key? key, required this.evenementId}) : super(key: key);
+  const PageDetailEvenement({Key? key, required this.evenementId})
+      : super(key: key);
 
   @override
   State<PageDetailEvenement> createState() => _PageDetailEvenementState();
@@ -37,678 +38,12 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
   final TextEditingController _prenomController = TextEditingController();
   final TextEditingController _nomController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
-  
+
   MapboxMap? _mapboxMap;
   Map<String, dynamic>? donneesEvenement;
   bool estEnChargement = true;
-
-  void _reserverEvent() async {
-    if (donneesEvenement == null) return;
-    
-    try {
-      // Si l'événement est payant
-      if (donneesEvenement!['prixEntree'] > 0) {
-        // Afficher la modale de sélection de méthode de paiement
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(25.0)),
-          ),
-          builder: (BuildContext context) {
-            return Container(
-              padding: const EdgeInsets.all(20),
-              height: MediaQuery.of(context).size.height * 0.7,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Confirmer votre réservation',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  
-                  Text(
-                    'Événement: ${donneesEvenement!['nom']}',
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                  Text(
-                    'Prix: ${donneesEvenement!['prixEntree'].toStringAsFixed(2)} FCFA',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
-                    ),
-                  ),
-                  
-                  const SizedBox(height: 20),
-                  
-                  // Formulaire pour les données personnelles
-                  TextField(
-                    decoration: InputDecoration(
-                      labelText: 'Prénom',
-                      border: OutlineInputBorder(),
-                    ),
-                    controller: _prenomController,
-                  ),
-                  
-                  const SizedBox(height: 10),
-                  
-                  TextField(
-                    decoration: InputDecoration(
-                      labelText: 'Nom',
-                      border: OutlineInputBorder(),
-                    ),
-                    controller: _nomController,
-                  ),
-                  
-                  const SizedBox(height: 10),
-                  
-                  TextField(
-                    decoration: InputDecoration(
-                      labelText: 'Email',
-                      border: OutlineInputBorder(),
-                    ),
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                  ),
-                  
-                  const SizedBox(height: 20),
-                  
-                  const Text(
-                    'Choisissez votre méthode de paiement:',
-                    style: TextStyle(fontSize: 16),
-                  ),
-                  const SizedBox(height: 15),
-                  
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _buildPaymentOptionWithAction('solde', Icons.account_balance_wallet, 'Solde', (methode) async {
-                        Navigator.pop(context);
-                        await _processPayment(methode);
-                      }),
-                      _buildPaymentOptionWithAction('card', Icons.credit_card, 'Carte', (methode) async {
-                        Navigator.pop(context);
-                        await _processPayment(methode);
-                      }),
-                      _buildPaymentOptionWithAction('mobile', FontAwesome.mobile_solid, 'Mobile', (methode) async {
-                        Navigator.pop(context);
-                        await _processPayment(methode);
-                      }),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      } else {
-        // Pour un événement gratuit
-        showDialog(
-          context: context,
-          builder: (BuildContext context) {
-            return AlertDialog(
-              title: const Text('Confirmation de réservation'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Vous êtes sur le point de réserver une place pour l\'événement "${donneesEvenement!['nom']}". Confirmer?'
-                  ),
-                  const SizedBox(height: 20),
-                  
-                  TextField(
-                    decoration: InputDecoration(
-                      labelText: 'Prénom',
-                      border: OutlineInputBorder(),
-                    ),
-                    controller: _prenomController,
-                  ),
-                  
-                  const SizedBox(height: 10),
-                  
-                  TextField(
-                    decoration: InputDecoration(
-                      labelText: 'Nom',
-                      border: OutlineInputBorder(),
-                    ),
-                    controller: _nomController,
-                  ),
-                  
-                  const SizedBox(height: 10),
-                  
-                  TextField(
-                    decoration: InputDecoration(
-                      labelText: 'Email',
-                      border: OutlineInputBorder(),
-                    ),
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
-                  child: const Text('Annuler'),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    Navigator.of(context).pop();
-                    await _processPayment('gratuit');
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.purple,
-                  ),
-                  child: const Text('Confirmer'),
-                ),
-              ],
-            );
-          },
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur: ${e.toString()}')),
-      );
-    }
-  }
-
-  // Traiter le paiement et créer la réservation
-  Future<void> _processPayment(String methodePaiement) async {
-    try {
-      // Afficher indicateur de chargement
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (BuildContext context) {
-          return Center(
-            child: CircularProgressIndicator(),
-          );
-        },
-      );
-      
-      // Vérifier les champs
-      if (_prenomController.text.isEmpty || 
-          _nomController.text.isEmpty || 
-          _emailController.text.isEmpty) {
-        Navigator.of(context).pop(); // Fermer le dialogue de chargement
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Veuillez remplir tous les champs')),
-        );
-        return;
-      }
-      
-      // Vérifier le format de l'email
-      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(_emailController.text)) {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Format d\'email invalide')),
-        );
-        return;
-      }
-      
-      // Récupérer l'ID de l'utilisateur
-      final userId = FirebaseAuth.instance.currentUser?.uid;
-      if (userId == null) {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Vous devez être connecté pour réserver')),
-        );
-        return;
-      }
-      
-      // Obtenir le type de ticket
-      final ticketDoc = await FirebaseFirestore.instance
-          .collection('tickets')
-          .where('eventId', isEqualTo: widget.evenementId)
-          .limit(1)
-          .get();
-          
-      if (ticketDoc.docs.isEmpty) {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Aucun ticket disponible pour cet événement')),
-        );
-        return;
-      }
-      
-      final ticketTypeId = ticketDoc.docs.first.id;
-      final ticketData = ticketDoc.docs.first.data();
-      
-      // Vérifier la disponibilité
-      final int quantite = ticketData['quantity'] ?? 0; 
-      if (quantite <= 0) {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Plus de tickets disponibles pour cet événement')),
-        );
-        return;
-      }
-      
-      // Créer un ID pour la réservation et le ticket
-      final reservationId = FirebaseFirestore.instance.collection('reservations').doc().id;
-      final ticketId = Uuid().v4();
-      
-      // Créer les données pour le code QR
-      final qrCodeData = {
-        'ticketId': ticketId,
-        'eventId': widget.evenementId,
-        'ticketTypeId': ticketTypeId,
-        'userId': userId,
-        'reservationId': reservationId,
-        'timestamp': DateTime.now().millisecondsSinceEpoch
-      };
-      
-      // Encoder les données en JSON pour le QR code
-      final qrCodeString = jsonEncode(qrCodeData);
-      
-      // Créer l'ID de transaction
-      final transactionId = FirebaseFirestore.instance.collection('transactions').doc().id;
-      
-      // Démarrer une transaction Firestore
-      await FirebaseFirestore.instance.runTransaction((transaction) async {
-        // Décrémenter la quantité de tickets disponibles
-        transaction.update(
-          FirebaseFirestore.instance.collection('tickets').doc(ticketTypeId),
-          {'quantity': FieldValue.increment(-1)}
-        );
-        
-        // Si paiement par solde, décrémenter le solde de l'utilisateur
-        if (methodePaiement == 'solde') {
-          final userRef = FirebaseFirestore.instance.collection('users').doc(userId);
-          final userDoc = await transaction.get(userRef);
-          
-          if (!userDoc.exists) {
-            throw Exception('Utilisateur non trouvé');
-          }
-          
-          final soldeUtilisateur = (userDoc.data()!['solde'] ?? 0).toDouble();
-          final double prixEntree = donneesEvenement!['prixEntree'] ?? 0.0;
-          if (soldeUtilisateur < prixEntree) {
-            throw Exception('Solde insuffisant');
-          }
-          
-          transaction.update(
-            userRef,
-            {'solde': FieldValue.increment(-donneesEvenement!['prixEntree'])}
-          );
-        }
-        
-        // Créer la réservation
-        transaction.set(
-          FirebaseFirestore.instance.collection('reservations').doc(reservationId),
-          {
-            'userId': userId,
-            'eventId': widget.evenementId,
-            'ticketTypeId': ticketTypeId,
-            'ticketId': ticketId,
-            'qrCode': qrCodeString,
-            'dateReservation': FieldValue.serverTimestamp(),
-            'dateUtilisation': null,
-            'status': methodePaiement == 'solde' || methodePaiement == 'gratuit' ? 'paid' : 'reserved',
-            'transactionId': transactionId,
-            'ticketData': {
-              'nom': ticketData['nom'] ?? 'Standard',
-              'type': ticketData['type'] ?? 'Standard',
-              'prix': donneesEvenement!['prixEntree'],
-              'description': ticketData['description'] ?? '',
-              'avantages': ticketData['avantages'] ?? [],
-            },
-            'personneInfo': {
-              'nom': _nomController.text.trim(),
-              'prenom': _prenomController.text.trim(),
-              'email': _emailController.text.trim()
-            }
-          }
-        );
-        
-        // Créer la transaction
-        transaction.set(
-          FirebaseFirestore.instance.collection('transactions').doc(transactionId),
-          {
-            'userId': userId,
-            'amount': donneesEvenement!['prixEntree'],
-            'type': 'Achat ticket',
-            'date': DateTime.now().toIso8601String(),
-            'reference': 'TICKET-${widget.evenementId.substring(0, 4)}-${ticketId.substring(0, 8)}',
-            'status': methodePaiement == 'solde' || methodePaiement == 'gratuit' ? 'Réussi' : 'En attente',
-            'method': methodePaiement,
-            'description': 'Achat d\'un ticket pour l\'événement ${donneesEvenement!['nom']}',
-            'eventId': widget.evenementId,
-            'reservationId': reservationId
-          }
-        );
-      });
-      
-      
-      Navigator.of(context).pop();
-      
-      
-      if (methodePaiement == 'solde' || methodePaiement == 'gratuit') {
-        
-        _showSuccessTicketDialog(reservationId, ticketId, qrCodeString);
-      } else {
-        
-        final paymentResult = await _redirectToPaymentGateway(
-          methodePaiement,
-          reservationId,
-          donneesEvenement!['prixEntree'],
-        );
-        
-        if (paymentResult['success']) {
-          
-          await FirebaseFirestore.instance
-              .collection('reservations')
-              .doc(reservationId)
-              .update({'status': 'paid'});
-              
-          await FirebaseFirestore.instance
-              .collection('transactions')
-              .doc(transactionId)
-              .update({'status': 'Réussi'});
-              
-          _showSuccessTicketDialog(reservationId, ticketId, qrCodeString);
-        } else {
-          
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Le paiement a échoué: ${paymentResult['message']}')),
-          );
-        }
-      }
-    } catch (e) {
-      
-      if (Navigator.of(context).canPop()) {
-        Navigator.of(context).pop();
-      }
-      
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors de la réservation: ${e.toString()}')),
-      );
-    }
-  }
-
-  
-  Future<Map<String, dynamic>> _redirectToPaymentGateway(
-    String paymentMethod,
-    String reservationId,
-    double amount,
-  ) async {
-    
-    
-    
-    await Future.delayed(Duration(seconds: 2));
-    
-    
-    return {
-      'success': true,
-      'transactionId': 'pay_${DateTime.now().millisecondsSinceEpoch}',
-      'message': 'Paiement réussi'
-    };
-  }
-
-  
-  Future<File> _genererTicketPDF(String reservationId) async {
-    
-    final reservationDoc = await FirebaseFirestore.instance
-        .collection('reservations')
-        .doc(reservationId)
-        .get();
-        
-    if (!reservationDoc.exists) {
-      throw Exception('Réservation non trouvée');
-    }
-    
-    final reservationData = reservationDoc.data()!;
-    
-    
-    final eventDoc = await FirebaseFirestore.instance
-        .collection('evenements')
-        .doc(reservationData['eventId'])
-        .get();
-        
-    if (!eventDoc.exists) {
-      throw Exception('Événement non trouvé');
-    }
-    
-    final eventData = eventDoc.data()!;
-    
-    
-    final pdf = pw.Document();
-    
-    
-    pdf.addPage(
-      pw.Page(
-        build: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.center,
-            children: [
-              pw.Text('TICKET D\'ENTRÉE', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
-              pw.SizedBox(height: 20),
-              
-              
-              pw.Text(eventData['nom'], style: pw.TextStyle(fontSize: 20)),
-              pw.SizedBox(height: 10),
-              pw.Text('Date: ${DateFormat('dd/MM/yyyy à HH:mm').format((eventData['dateDebut'] as Timestamp).toDate())}'),
-              pw.SizedBox(height: 5),
-              pw.Text('Lieu: ${eventData['lieuNom']}'),
-              pw.SizedBox(height: 5),
-              pw.Text('Adresse: ${eventData['adresse']}, ${eventData['ville']}'),
-              
-              pw.SizedBox(height: 20),
-              pw.Divider(),
-              pw.SizedBox(height: 20),
-              
-              
-              pw.Text('TYPE DE TICKET: ${reservationData['ticketData']['nom']}', 
-                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-              pw.SizedBox(height: 5),
-              pw.Text('Prix: ${reservationData['ticketData']['price']} FCFA'),
-              
-              pw.SizedBox(height: 10),
-              pw.Text('Nom: ${reservationData['personneInfo']['prenom']} ${reservationData['personneInfo']['nom']}'),
-              
-              pw.SizedBox(height: 30),
-              
-              
-              pw.Container(
-                width: 200,
-                height: 200,
-                decoration: pw.BoxDecoration(
-                  border: pw.Border.all(color: PdfColors.black, width: 1),
-                ),
-                child: pw.Center(
-                  child: pw.Text('QR Code ici'),
-                ),
-              ),
-              
-              pw.SizedBox(height: 10),
-              pw.Text('Ticket ID: ${reservationData['ticketId'].substring(0, 8)}...'),
-              
-              pw.SizedBox(height: 20),
-              pw.Text('Ce ticket est personnel et non remboursable.', 
-                  style: pw.TextStyle(fontStyle: pw.FontStyle.italic)),
-            ],
-          );
-        },
-      ),
-    );
-    
-    
-    final directory = await getTemporaryDirectory();
-    final filePath = '${directory.path}/${reservationData['ticketId']}.pdf';
-    final file = File(filePath);
-    await file.writeAsBytes(await pdf.save());
-    
-    return file;
-  }
-
-  
-  void _showSuccessTicketDialog(String reservationId, String ticketId, String qrCodeData) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: Container(
-            padding: EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.check,
-                    color: Colors.green,
-                    size: 50,
-                  ),
-                ),
-                SizedBox(height: 20),
-                
-                
-                Text(
-                  'Réservation confirmée !',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 10),
-                
-                Text(
-                  'Votre ticket a été réservé avec succès.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16),
-                ),
-                SizedBox(height: 20),
-                
-                
-                Container(
-                  width: 200,
-                  height: 200,
-                  child: QrImageView(
-                    data: qrCodeData,
-                    version: QrVersions.auto,
-                    size: 200,
-                  ),
-                ),
-                SizedBox(height: 20),
-                
-                Text(
-                  'ID du ticket: ${ticketId.substring(0, 8)}...',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                SizedBox(height: 10),
-                
-                Text(
-                  'Un email de confirmation avec votre ticket a été envoyé à votre adresse email.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                ),
-                SizedBox(height: 30),
-                
-                
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        try {
-                          
-                          final pdfFile = await _genererTicketPDF(reservationId);
-                          final pdfPath = pdfFile.path;
-                          
-                          if (await canLaunch('file://$pdfPath')) {
-                            await launch('file://$pdfPath');
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Impossible d\'ouvrir le PDF')),
-                            );
-                          }
-                        } catch (e) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Erreur: ${e.toString()}')),
-                          );
-                        }
-                      },
-                      icon: Icon(Icons.download),
-                      label: Text('Télécharger', style: TextStyle(fontSize: 10),),
-                    ),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        Navigator.push(context, MaterialPageRoute(builder: (context) => MesTicketsScreen()));
-                      },
-                      icon: Icon(Icons.confirmation_number, color: Colors.white,),
-                      label: Text('Mes tickets', style: TextStyle(fontSize: 10)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).primaryColor,
-                        foregroundColor: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    
-    // Envoyer également le ticket par email
-    _envoyerTicketParEmail(reservationId);
-  }
-
-
-  // Widget d'option de paiement
-  /* Widget _buildPaymentOption(IconData icon, String label) {
-    return InkWell(
-      onTap: () {
-        // Ici tu ajouteras la logique de paiement réelle
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Paiement par $label en cours de développement'),
-            backgroundColor: Colors.blue,
-          ),
-        );
-        Navigator.pop(context);
-      },
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Icon(icon, size: 30, color: Colors.purple),
-          ),
-          const SizedBox(height: 8),
-          Text(label),
-        ],
-      ),
-    );
-  } */
-
- /*  MapboxMap? _mapboxMap;
-  
-  Map<String, dynamic>? donneesEvenement;
-  bool estEnChargement = true; */
+  List<Map<String, dynamic>> tickets = [];
+  Map<String, dynamic>? selectedTicket;
 
   @override
   void initState() {
@@ -728,8 +63,28 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
   Future<void> _chargerDonneesEvenement() async {
     try {
       final donnees = await _serviceEvenement.getEventById(widget.evenementId);
+
+      
+      final ticketsSnapshot = await FirebaseFirestore.instance
+          .collection('tickets')
+          .where('eventId', isEqualTo: widget.evenementId)
+          .get();
+
+      List<Map<String, dynamic>> ticketsList = [];
+      for (var doc in ticketsSnapshot.docs) {
+        ticketsList.add({...doc.data(), 'id': doc.id});
+      }
+
+      
+      ticketsList.sort((a, b) => (a['price'] ?? 0).compareTo(b['price'] ?? 0));
+
       setState(() {
         donneesEvenement = donnees;
+        tickets = ticketsList;
+        
+        if (ticketsList.isNotEmpty) {
+          selectedTicket = ticketsList.first;
+        }
         estEnChargement = false;
       });
     } catch (e) {
@@ -750,7 +105,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
             .collection('users')
             .doc(user.uid)
             .get();
-            
+
         if (userDoc.exists) {
           final userData = userDoc.data();
           setState(() {
@@ -765,13 +120,765 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     }
   }
 
+  void _reserverEvent() async {
+    if (donneesEvenement == null) return;
+
+    try {
+      
+      if (tickets.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Aucun ticket disponible pour cet événement')),
+        );
+        return;
+      }
+
+      
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(25.0)),
+        ),
+        builder: (BuildContext context) {
+          return StatefulBuilder(
+            builder: (context, setState) {
+              return Container(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+                height: MediaQuery.of(context).size.height * 0.9,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Confirmer votre réservation',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    Text(
+                      'Événement: ${donneesEvenement!['nom']}',
+                      style: const TextStyle(fontSize: 16),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    
+                    const Text(
+                      'Choisissez votre type de ticket:',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 10),
+
+                    Container(
+                      height: 88,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: tickets.length,
+                        itemBuilder: (context, index) {
+                          final ticket = tickets[index];
+                          final isSelected =
+                              selectedTicket?['id'] == ticket['id'];
+
+                          return GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                selectedTicket = ticket;
+                              });
+                            },
+                            child: Container(
+                              width: 150,
+                              margin: EdgeInsets.only(right: 10),
+                              padding: EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Theme.of(context)
+                                        .primaryColor
+                                        .withOpacity(0.2)
+                                    : Colors.grey[200],
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? Theme.of(context).primaryColor
+                                      : Colors.grey[300]!,
+                                  width: isSelected ? 2 : 1,
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    ticket['nom'],
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: isSelected
+                                          ? Theme.of(context).primaryColor
+                                          : Colors.black,
+                                    ),
+                                  ),
+                                  SizedBox(height: 5),
+                                  Text(
+                                    '${NumberFormat.currency(locale: 'fr_FR', symbol: '', decimalDigits: 0).format(ticket['price'])} FCFA',
+                                    style: TextStyle(
+                                      color: Colors.green[700],
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    ticket['quantity'] > 0
+                                        ? '${ticket['quantity']} restants'
+                                        : 'Épuisé',
+                                    style: TextStyle(
+                                      color: ticket['quantity'] > 0
+                                          ? Colors.grey[600]
+                                          : Colors.red,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    
+                    if (selectedTicket != null) ...[
+                      Container(
+                        padding: EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.grey[100],
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Détails du ticket',
+                              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
+                            ),
+                            SizedBox(height: 5),
+                            Text(selectedTicket!['description'] ??
+                                'Aucune description', style: TextStyle(color: Colors.black),),
+                            SizedBox(height: 5),
+                            if ((selectedTicket!['avantages'] as List)
+                                .isNotEmpty) ...[
+                              Text('Avantages:',
+                                  style:
+                                      TextStyle(fontWeight: FontWeight.bold, color: Colors.black)),
+                              ...List.generate(
+                                  (selectedTicket!['avantages'] as List).length,
+                                  (idx) => Padding(
+                                        padding:
+                                            const EdgeInsets.only(left: 10),
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.check,
+                                                size: 14, color: Colors.green),
+                                            SizedBox(width: 5),
+                                            Expanded(
+                                                child: Text(
+                                                    selectedTicket!['avantages']
+                                                        [idx], style: TextStyle( color: Colors.black))),
+                                          ],
+                                        ),
+                                      )),
+                            ],
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: 20),
+                    ],
+
+                    
+                    TextField(
+                      decoration: InputDecoration(
+                        labelText: 'Prénom',
+                        border: OutlineInputBorder(),
+                      ),
+                      controller: _prenomController,
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    TextField(
+                      decoration: InputDecoration(
+                        labelText: 'Nom',
+                        border: OutlineInputBorder(),
+                      ),
+                      controller: _nomController,
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    TextField(
+                      decoration: InputDecoration(
+                        labelText: 'Email',
+                        border: OutlineInputBorder(),
+                      ),
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    if (selectedTicket != null &&
+                        selectedTicket!['price'] > 0) ...[
+                      const Text(
+                        'Choisissez votre méthode de paiement:',
+                        style: TextStyle(fontSize: 16),
+                      ),
+                      const SizedBox(height: 15),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          _buildPaymentOptionWithAction(
+                              'solde', Icons.account_balance_wallet, 'Solde',
+                              (methode) async {
+                            Navigator.pop(context);
+                            await _processPayment(methode);
+                          }),
+                          _buildPaymentOptionWithAction(
+                              'card', Icons.credit_card, 'Carte',
+                              (methode) async {
+                            Navigator.pop(context);
+                            await _processPayment(methode);
+                          }),
+                          _buildPaymentOptionWithAction(
+                              'mobile', FontAwesome.mobile_solid, 'Mobile',
+                              (methode) async {
+                            Navigator.pop(context);
+                            await _processPayment(methode);
+                          }),
+                        ],
+                      ),
+                    ] else ...[
+                      
+                      Center(
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            Navigator.pop(context);
+                            await _processPayment('gratuit');
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Theme.of(context).primaryColor,
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 40, vertical: 15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: Text('Confirmer ma réservation gratuite'),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur: ${e.toString()}')),
+      );
+    }
+  }
+
+  
+  Future<void> _processPayment(String methodePaiement) async {
+    try {
+      
+      if (selectedTicket == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Veuillez sélectionner un ticket')),
+        );
+        return;
+      }
+
+      
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return Center(
+            child: CircularProgressIndicator(),
+          );
+        },
+      );
+
+      
+      if (_prenomController.text.isEmpty ||
+          _nomController.text.isEmpty ||
+          _emailController.text.isEmpty) {
+        Navigator.of(context).pop(); 
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Veuillez remplir tous les champs')),
+        );
+        return;
+      }
+
+      
+      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+          .hasMatch(_emailController.text)) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Format d\'email invalide')),
+        );
+        return;
+      }
+
+      
+      final userId = FirebaseAuth.instance.currentUser?.uid;
+      if (userId == null) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Vous devez être connecté pour réserver')),
+        );
+        return;
+      }
+
+      final String ticketTypeId = selectedTicket!['id'];
+      final int quantite = selectedTicket!['quantity'] ?? 0;
+
+      
+      if (quantite <= 0) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Plus de tickets disponibles pour ce type')),
+        );
+        return;
+      }
+
+      
+      final reservationId =
+          FirebaseFirestore.instance.collection('reservations').doc().id;
+      final ticketId = Uuid().v4();
+
+      
+      final qrCodeData = {
+        'ticketId': ticketId,
+        'eventId': widget.evenementId,
+        'ticketTypeId': ticketTypeId,
+        'userId': userId,
+        'reservationId': reservationId,
+        'timestamp': DateTime.now().millisecondsSinceEpoch
+      };
+
+      
+      final qrCodeString = jsonEncode(qrCodeData);
+
+      
+      final transactionId =
+          FirebaseFirestore.instance.collection('transactions').doc().id;
+
+      
+      
+      double ticketPrice = selectedTicket!['price'] ?? 0.0;
+      if (methodePaiement == 'solde') {
+        final userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(userId)
+            .get();
+
+        if (!userDoc.exists) {
+          Navigator.of(context).pop();
+          throw Exception('Utilisateur non trouvé');
+        }
+
+        final soldeUtilisateur = (userDoc.data()!['solde'] ?? 0).toDouble();
+        if (soldeUtilisateur < ticketPrice) {
+          Navigator.of(context).pop();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Solde insuffisant pour acheter ce ticket')),
+          );
+          return;
+        }
+      }
+
+      
+      await FirebaseFirestore.instance
+          .collection('tickets')
+          .doc(ticketTypeId)
+          .update({'quantity': FieldValue.increment(-1)});
+
+      final String partenaireId = donneesEvenement!['partenaireId'];
+      if (partenaireId.isNotEmpty) {
+        
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(partenaireId)
+            .update({'solde': FieldValue.increment(ticketPrice)});
+
+        
+        final partnerTransactionId =
+            FirebaseFirestore.instance.collection('transactions').doc().id;
+        await FirebaseFirestore.instance
+            .collection('transactions')
+            .doc(partnerTransactionId)
+            .set({
+          'userId': partenaireId,
+          'amount': ticketPrice,
+          'type': 'Vente de ticket',
+          'date': DateTime.now().toIso8601String(),
+          'reference':
+              'VENTE-${widget.evenementId.substring(0, 4)}-${ticketId.substring(0, 8)}',
+          'status': 'Réussi',
+          'method': 'Solde Djaye',
+          'description':
+              'Vente d\'un ticket ${selectedTicket!['nom']} pour l\'événement ${donneesEvenement!['nom']}',
+          'eventId': widget.evenementId,
+          'clientId': userId,
+          'reservationId': reservationId
+        });
+      }
+
+      
+      if (methodePaiement == 'solde') {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(userId)
+            .update({'solde': FieldValue.increment(-ticketPrice)});
+      }
+
+      
+      await FirebaseFirestore.instance
+          .collection('reservations')
+          .doc(reservationId)
+          .set({
+        'userId': userId,
+        'eventId': widget.evenementId,
+        'ticketTypeId': ticketTypeId,
+        'ticketId': ticketId,
+        'qrCode': qrCodeString,
+        'dateReservation': FieldValue.serverTimestamp(),
+        'dateUtilisation': null,
+        'status': methodePaiement == 'solde' || methodePaiement == 'gratuit'
+            ? 'paid'
+            : 'reserved',
+        'transactionId': transactionId,
+        'ticketData': {
+          'nom': selectedTicket!['nom'] ?? 'Standard',
+          'type': selectedTicket!['type'] ?? 'Standard',
+          'prix': selectedTicket!['price'] ?? 0,
+          'description': selectedTicket!['description'] ?? '',
+          'avantages': selectedTicket!['avantages'] ?? [],
+        },
+        'personneInfo': {
+          'nom': _nomController.text.trim(),
+          'prenom': _prenomController.text.trim(),
+          'email': _emailController.text.trim()
+        }
+      });
+
+      
+      await FirebaseFirestore.instance
+          .collection('transactions')
+          .doc(transactionId)
+          .set({
+        'userId': userId,
+        'amount': -selectedTicket!['price'] ?? 0,
+        'type': 'Achat ticket',
+        'date': DateTime.now().toIso8601String(),
+        'reference':
+            'TICKET-${widget.evenementId.substring(0, 4)}-${ticketId.substring(0, 8)}',
+        'status': methodePaiement == 'solde' || methodePaiement == 'gratuit'
+            ? 'Réussi'
+            : 'En attente',
+        'method': methodePaiement,
+        'description':
+            'Achat d\'un ticket ${selectedTicket!['nom']} pour l\'événement ${donneesEvenement!['nom']}',
+        'eventId': widget.evenementId,
+        'reservationId': reservationId
+      });
+
+      Navigator.of(context).pop(); 
+
+      if (methodePaiement == 'solde' || methodePaiement == 'gratuit') {
+        _showSuccessTicketDialog(reservationId, ticketId, qrCodeString);
+      } else {
+        final paymentResult = await _redirectToPaymentGateway(
+          methodePaiement,
+          reservationId,
+          selectedTicket!['price'] ?? 0,
+        );
+
+        if (paymentResult['success']) {
+          await FirebaseFirestore.instance
+              .collection('reservations')
+              .doc(reservationId)
+              .update({'status': 'paid'});
+
+          await FirebaseFirestore.instance
+              .collection('transactions')
+              .doc(transactionId)
+              .update({'status': 'Réussi'});
+
+          _showSuccessTicketDialog(reservationId, ticketId, qrCodeString);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+                content:
+                    Text('Le paiement a échoué: ${paymentResult['message']}')),
+          );
+        }
+      }
+    } catch (e) {
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text('Erreur lors de la réservation: ${e.toString()}')),
+      );
+    }
+  }
+
+  Future<Map<String, dynamic>> _redirectToPaymentGateway(
+    String paymentMethod,
+    String reservationId,
+    double amount,
+  ) async {
+    
+    await Future.delayed(Duration(seconds: 2));
+
+    return {
+      'success': true,
+      'transactionId': 'pay_${DateTime.now().millisecondsSinceEpoch}',
+      'message': 'Paiement réussi'
+    };
+  }
+
+  Future<File> _genererTicketPDF(String reservationId) async {
+    final reservationDoc = await FirebaseFirestore.instance
+        .collection('reservations')
+        .doc(reservationId)
+        .get();
+
+    if (!reservationDoc.exists) {
+      throw Exception('Réservation non trouvée');
+    }
+
+    final reservationData = reservationDoc.data()!;
+
+    final eventDoc = await FirebaseFirestore.instance
+        .collection('evenements')
+        .doc(reservationData['eventId'])
+        .get();
+
+    if (!eventDoc.exists) {
+      throw Exception('Événement non trouvé');
+    }
+
+    final eventData = eventDoc.data()!;
+
+    final pdf = pw.Document();
+
+    pdf.addPage(
+      pw.Page(
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.center,
+            children: [
+              pw.Text('TICKET D\'ENTRÉE',
+                  style: pw.TextStyle(
+                      fontSize: 24, fontWeight: pw.FontWeight.bold)),
+              pw.SizedBox(height: 20),
+              pw.Text(eventData['nom'], style: pw.TextStyle(fontSize: 20)),
+              pw.SizedBox(height: 10),
+              pw.Text(
+                  'Date: ${DateFormat('dd/MM/yyyy à HH:mm').format((eventData['dateDebut'] as Timestamp).toDate())}'),
+              pw.SizedBox(height: 5),
+              pw.Text('Lieu: ${eventData['lieuNom']}'),
+              pw.SizedBox(height: 5),
+              pw.Text(
+                  'Adresse: ${eventData['adresse']}, ${eventData['ville']}'),
+              pw.SizedBox(height: 20),
+              pw.Divider(),
+              pw.SizedBox(height: 20),
+              pw.Text('TYPE DE TICKET: ${reservationData['ticketData']['nom']}',
+                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+              pw.SizedBox(height: 5),
+              pw.Text('Prix: ${reservationData['ticketData']['prix']} FCFA'),
+              pw.SizedBox(height: 10),
+              pw.Text(
+                  'Nom: ${reservationData['personneInfo']['prenom']} ${reservationData['personneInfo']['nom']}'),
+              pw.SizedBox(height: 30),
+              pw.Container(
+                width: 200,
+                height: 200,
+                decoration: pw.BoxDecoration(
+                  border: pw.Border.all(color: PdfColors.black, width: 1),
+                ),
+                child: pw.Center(
+                  child: pw.Text('QR Code ici'),
+                ),
+              ),
+              pw.SizedBox(height: 10),
+              pw.Text(
+                  'Ticket ID: ${reservationData['ticketId'].substring(0, 8)}...'),
+              pw.SizedBox(height: 20),
+              pw.Text('Ce ticket est personnel et non remboursable.',
+                  style: pw.TextStyle(fontStyle: pw.FontStyle.italic)),
+            ],
+          );
+        },
+      ),
+    );
+
+    final directory = await getTemporaryDirectory();
+    final filePath = '${directory.path}/${reservationData['ticketId']}.pdf';
+    final file = File(filePath);
+    await file.writeAsBytes(await pdf.save());
+
+    return file;
+  }
+
+  void _showSuccessTicketDialog(
+      String reservationId, String ticketId, String qrCodeData) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Dialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: Container(
+            padding: EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: Colors.green.withOpacity(0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.check,
+                    color: Colors.green,
+                    size: 50,
+                  ),
+                ),
+                SizedBox(height: 20),
+                Text(
+                  'Réservation confirmée !',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'Votre ticket a été réservé avec succès.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16),
+                ),
+                SizedBox(height: 20),
+                Container(
+                  width: 200,
+                  height: 200,
+                  child: QrImageView(
+                    data: qrCodeData,
+                    version: QrVersions.auto,
+                    size: 200,
+                  ),
+                ),
+                SizedBox(height: 20),
+                Text(
+                  'ID du ticket: ${ticketId.substring(0, 8)}...',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'Un email de confirmation avec votre ticket a été envoyé à votre adresse email.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                ),
+                SizedBox(height: 30),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        try {
+                          final pdfFile =
+                              await _genererTicketPDF(reservationId);
+                          final pdfPath = pdfFile.path;
+
+                          if (await canLaunch('file://$pdfPath')) {
+                            await launch('file://$pdfPath');
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                  content: Text('Impossible d\'ouvrir le PDF')),
+                            );
+                          }
+                        } catch (e) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Erreur: ${e.toString()}')),
+                          );
+                        }
+                      },
+                      icon: Icon(Icons.download),
+                      label: Text(
+                        'Télécharger',
+                        style: TextStyle(fontSize: 10),
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (context) => MesTicketsScreen()));
+                      },
+                      icon: Icon(
+                        Icons.confirmation_number,
+                        color: Colors.white,
+                      ),
+                      label:
+                          Text('Mes tickets', style: TextStyle(fontSize: 10)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Theme.of(context).primaryColor,
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    // Envoyer également le ticket par email
+    _envoyerTicketParEmail(reservationId);
+  }
+
   void _ouvrirCarte() async {
     if (donneesEvenement == null) return;
-    
+
     final double latitude = donneesEvenement!['latitude'];
     final double longitude = donneesEvenement!['longitude'];
-    final String url = 'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude';
-    
+    final String url =
+        'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude';
+
     if (await canLaunch(url)) {
       await launch(url);
     } else {
@@ -788,19 +895,18 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
           .collection('reservations')
           .doc(reservationId)
           .get();
-          
+
       if (!reservationDoc.exists) {
         throw Exception('Réservation non trouvée');
       }
-      
+
       final reservationData = reservationDoc.data()!;
       final email = reservationData['personneInfo']['email'];
-      
-      //
+
+      // Simulation d'envoi d'email
       print('Email envoyé à: $email avec le ticket en pièce jointe');
-      
-      
-      
+
+      // Pour une implémentation réelle, vous utiliseriez Firebase Functions
       /*
       await FirebaseFunctions.instance.httpsCallable('sendTicketEmail').call({
         'email': email,
@@ -815,7 +921,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     }
   }
 
-  
   Widget _buildPaymentOptionWithAction(
     String methodId,
     IconData icon,
@@ -824,36 +929,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
   ) {
     return InkWell(
       onTap: () => onSelected(methodId),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Icon(icon, size: 30, color: Colors.purple),
-          ),
-          const SizedBox(height: 8),
-          Text(label),
-        ],
-      ),
-    );
-  }
-
-  
-  Widget _buildPaymentOption(IconData icon, String label) {
-    return InkWell(
-      onTap: () {
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Paiement par $label en cours de développement'),
-            backgroundColor: Colors.blue,
-          ),
-        );
-        Navigator.pop(context);
-      },
       child: Column(
         children: [
           Container(
@@ -895,19 +970,23 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
       );
     }
 
-    
     final formatDate = DateFormat('dd MMMM yyyy à HH:mm', 'fr_FR');
-    final dateDebut = formatDate.format((donneesEvenement!['dateDebut'] as Timestamp).toDate());
-    final dateFin = formatDate.format((donneesEvenement!['dateFin'] as Timestamp).toDate());
-    
-    
-    final prix = donneesEvenement!['prixEntree'] > 0 
-        ? '${donneesEvenement!['prixEntree'].toStringAsFixed(2)} Fcfa' 
+    final dateDebut = formatDate
+        .format((donneesEvenement!['dateDebut'] as Timestamp).toDate());
+    final dateFin =
+        formatDate.format((donneesEvenement!['dateFin'] as Timestamp).toDate());
+
+    // Trouver le prix minimum parmi les tickets disponibles
+    double prixMinimum = tickets.isEmpty
+        ? (donneesEvenement!['prixEntree'] ?? 0.0)
+        : tickets.first['price'] ?? 0.0;
+
+    final String prix = prixMinimum > 0
+        ? '${NumberFormat.currency(locale: 'fr_FR', symbol: '', decimalDigits: 0).format(prixMinimum)} FCFA'
         : 'Gratuit';
-    
-    
+
     final List images = donneesEvenement!['images'] as List;
-    
+
     return Scaffold(
       body: Stack(
         children: [
@@ -949,7 +1028,8 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                           borderRadius: BorderRadius.circular(30),
                         ),
                         child: IconButton(
-                          icon: const Icon(Icons.arrow_back, color: Colors.white),
+                          icon:
+                              const Icon(Icons.arrow_back, color: Colors.white),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ),
@@ -969,10 +1049,13 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                             borderRadius: BorderRadius.circular(30),
                           ),
                           child: IconButton(
-                            icon: const Icon(Icons.favorite_border, color: Colors.white),
+                            icon: const Icon(Icons.favorite_border,
+                                color: Colors.white),
                             onPressed: () {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Événement ajouté aux favoris')),
+                                const SnackBar(
+                                    content:
+                                        Text('Événement ajouté aux favoris')),
                               );
                             },
                           ),
@@ -995,7 +1078,8 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                             icon: const Icon(Icons.share, color: Colors.white),
                             onPressed: () {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Partage de l\'événement')),
+                                const SnackBar(
+                                    content: Text('Partage de l\'événement')),
                               );
                             },
                           ),
@@ -1011,12 +1095,12 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      
                       Row(
                         children: [
                           Chip(
                             label: Text(donneesEvenement!['categorieNom']),
-                            backgroundColor: Theme.of(context).primaryColor.withOpacity(0.2),
+                            backgroundColor:
+                                Theme.of(context).primaryColor.withOpacity(0.2),
                           ),
                           const Spacer(),
                           Text(
@@ -1029,20 +1113,19 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      
-                      
+
                       _buildDateTimeCard(dateDebut, dateFin),
                       const SizedBox(height: 16),
-                      
-                      
+
                       _buildLocationCard(),
                       const SizedBox(height: 16),
-                      
-                      
+
                       _buildPriceCard(prix),
                       const SizedBox(height: 16),
-                      
-                      
+
+                      // Afficher les types de tickets disponibles
+                      if (tickets.isNotEmpty) _buildTicketsSection(),
+
                       const Text(
                         'Description',
                         style: TextStyle(
@@ -1056,12 +1139,10 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                         style: const TextStyle(fontSize: 16),
                       ),
                       const SizedBox(height: 24),
-                      
-                      
+
                       if ((donneesEvenement!['equipements'] as List).isNotEmpty)
                         _buildEquipmentsList(),
-                      
-                      
+
                       if (images.length > 1) ...[
                         const Text(
                           'Galerie photos',
@@ -1073,15 +1154,13 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                         const SizedBox(height: 16),
                         CarouselImages(images: images),
                       ],
-                      
-                      
+
                       const SizedBox(height: 24),
                       ShareButtons(
                         evenementId: widget.evenementId,
                         nom: donneesEvenement!['nom'],
                       ),
-                      
-                      
+
                       const SizedBox(height: 80),
                     ],
                   ),
@@ -1089,8 +1168,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
               ),
             ],
           ),
-          
-          
           Positioned(
             bottom: 0,
             left: 0,
@@ -1110,7 +1187,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
               child: SafeArea(
                 top: false,
                 child: ElevatedButton(
-                  onPressed: _reserverEvent,
+                  onPressed: tickets.isEmpty ? null : _reserverEvent,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).primaryColor,
                     foregroundColor: Colors.white,
@@ -1118,11 +1195,14 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),
+                    disabledBackgroundColor: Colors.grey,
                   ),
                   child: Text(
-                    donneesEvenement!['prixEntree'] > 0
-                        ? 'Acheter un ticket - ${donneesEvenement!['prixEntree'].toStringAsFixed(2)} Fcfa'
-                        : 'Réserver gratuitement',
+                    tickets.isEmpty
+                        ? 'Aucun ticket disponible'
+                        : prixMinimum > 0
+                            ? 'Acheter un ticket - À partir de $prix'
+                            : 'Réserver gratuitement',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -1134,6 +1214,94 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildTicketsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Types de tickets disponibles',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          height: 120,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: tickets.length,
+            itemBuilder: (context, index) {
+              final ticket = tickets[index];
+              return Container(
+                width: 180,
+                margin: EdgeInsets.only(right: 10, bottom: 10),
+                padding: EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(15),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 5,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                  border: Border.all(color: Colors.grey.withOpacity(0.2)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      ticket['nom'],
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    Text(
+                      ticket['description'] ?? '',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[600],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${NumberFormat.currency(locale: 'fr_FR', symbol: '', decimalDigits: 0).format(ticket['price'])} FCFA',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.green[700],
+                          ),
+                        ),
+                        Text(
+                          '${ticket['quantity']} restant${ticket['quantity'] > 1 ? 's' : ''}',
+                          style: TextStyle(
+                            overflow: TextOverflow.ellipsis,
+                            fontSize: 12,
+                            color: ticket['quantity'] > 0
+                                ? Colors.grey[600]
+                                : Colors.red,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 
@@ -1211,7 +1379,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
               ],
             ),
             const SizedBox(height: 16),
-
             const Text(
               'Localisation sur la carte',
               style: TextStyle(
@@ -1219,9 +1386,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-
             const SizedBox(height: 8),
-
             SizedBox(
               height: 220,
               child: ClipRRect(
@@ -1241,35 +1406,33 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                         zoom: 14.0,
                       ),
                       onMapCreated: (mapboxMap) async {
-                        
                         setState(() {
                           _mapboxMap = mapboxMap;
                         });
-                        
-                        
-                        Future.delayed(const Duration(milliseconds: 500), () async {
-                          final pointManager = await mapboxMap.annotations.createPointAnnotationManager();
-                          
-                          
+
+                        Future.delayed(const Duration(milliseconds: 500),
+                            () async {
+                          final pointManager = await mapboxMap.annotations
+                              .createPointAnnotationManager();
+
                           final pointGeometry = Point(
                             coordinates: Position(
                               donneesEvenement!['longitude'].toDouble(),
                               donneesEvenement!['latitude'].toDouble(),
                             ),
                           );
-                          
-                          
+
                           await pointManager.create(PointAnnotationOptions(
                             geometry: pointGeometry,
                             iconSize: 1.0,
-                            iconOffset: [0.0, -15.0], 
+                            iconOffset: [0.0, -15.0],
                           ));
-                          
-                          
-                          final circleManager = await mapboxMap.annotations.createCircleAnnotationManager();
+
+                          final circleManager = await mapboxMap.annotations
+                              .createCircleAnnotationManager();
                           circleManager.create(CircleAnnotationOptions(
                             geometry: pointGeometry,
-                            circleColor: 0xFFFF5722, 
+                            circleColor: 0xFFFF5722,
                             circleRadius: 8.0,
                             circleStrokeWidth: 2.0,
                             circleStrokeColor: Color(0xFFFFFFFF).value,
@@ -1279,7 +1442,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                       },
                     ),
 
-                    // Boutons de zoom
+                    //
                     Positioned(
                       right: 8,
                       bottom: 8,
@@ -1291,7 +1454,9 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                             backgroundColor: Colors.purpleAccent,
                             onPressed: () {
                               if (_mapboxMap != null) {
-                                _mapboxMap!.getCameraState().then((cameraState) {
+                                _mapboxMap!
+                                    .getCameraState()
+                                    .then((cameraState) {
                                   final zoom = cameraState.zoom + 1;
                                   _mapboxMap!.flyTo(
                                     CameraOptions(zoom: zoom),
@@ -1309,7 +1474,9 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                             backgroundColor: Colors.pinkAccent,
                             onPressed: () {
                               if (_mapboxMap != null) {
-                                _mapboxMap!.getCameraState().then((cameraState) {
+                                _mapboxMap!
+                                    .getCameraState()
+                                    .then((cameraState) {
                                   final zoom = cameraState.zoom - 1;
                                   _mapboxMap!.flyTo(
                                     CameraOptions(zoom: zoom),
@@ -1318,13 +1485,14 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                                 });
                               }
                             },
-                            child: const Icon(Icons.remove, color: Colors.white),
+                            child:
+                                const Icon(Icons.remove, color: Colors.white),
                           ),
                         ],
                       ),
                     ),
 
-                    // Bouton pour ouvrir dans Google Maps
+                    
                     Positioned(
                       left: 8,
                       bottom: 8,
@@ -1333,7 +1501,8 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                         mini: true,
                         backgroundColor: Colors.blueAccent,
                         onPressed: _ouvrirCarte,
-                        child: const Icon(Icons.navigation, color: Colors.white),
+                        child:
+                            const Icon(Icons.navigation, color: Colors.white),
                       ),
                     ),
                   ],
@@ -1356,7 +1525,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
             const Icon(Icons.euro, color: Colors.green),
             const SizedBox(width: 8),
             Text(
-              'Tarif: $prix',
+              'À partir de: $prix',
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -1385,10 +1554,14 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: (donneesEvenement!['equipements'] as List).map((equipement) {
+          children:
+              (donneesEvenement!['equipements'] as List).map((equipement) {
             return Chip(
               avatar: const Icon(Icons.check, size: 16),
-              label: Text(equipement, style: TextStyle(color: isDark? Colors.black : Colors.black),),
+              label: Text(
+                equipement,
+                style: TextStyle(color: isDark ? Colors.black : Colors.black),
+              ),
               backgroundColor: Colors.grey[200],
             );
           }).toList(),

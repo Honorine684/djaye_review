@@ -32,30 +32,30 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
   bool _isInitialized = false;
   late AnimationController _animationController;
   
-  // Service AI pour générer des parcours
+  
   final AIParcoursService _aiParcoursService = AIParcoursService();
   bool _isGeneratingParcours = false;
   String _generationStatus = '';
   
-  // Contrôleur pour l'animation Siri Wave
+  
   final IOS9SiriWaveformController _siriWaveController = IOS9SiriWaveformController();
   
-  // Timer pour l'arrêt automatique
+  
   Timer? _autoStopTimer;
   
-  // Variable pour suivre la dernière activité vocale
+  
   DateTime? _lastVoiceActivity;
 
-  // Seuil minimum de niveau sonore pour considérer qu'il y a du son
+  
   final double _soundThreshold = 10.0;
   
-  // Valeur pour amplifier la réaction aux sons
+  
   final double _amplificationFactor = 1.5;
   
-  // Indicateur visuel d'activité vocale
+  
   bool _activeVoiceDetected = false;
 
-  // Variables pour l'animation pulsante d'état actif
+  
   double _pulseScale = 1.0;
   Timer? _pulseTimer;
 
@@ -76,12 +76,12 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
     );
     _animationController.forward();
     
-    // Configuration initiale du contrôleur Siri Wave
-    // Amplitude presque nulle au repos pour éviter les vagues quand il n'y a pas de son
+    
+    
     _siriWaveController.amplitude = 0.001;
     _siriWaveController.speed = 0.15;
     
-    // Personnalisation des couleurs
+    
     _siriWaveController.color1 = DjayeColors.primary;
     _siriWaveController.color2 = DjayeColors.secondary;
     _siriWaveController.color3 = DjayeColors.tertiary;
@@ -109,7 +109,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
         _isInitialized = available;
       });
       if (available) {
-        // Démarrer l'écoute automatiquement dès que le widget est affiché
+        
         _startListening();
       }
     }
@@ -120,21 +120,21 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
       setState(() {
         _isListening = status == 'listening';
         
-        // Ajuster l'amplitude des ondes en fonction de l'état d'écoute
+        
         if (_isListening) {
-          // Amplitude très faible mais pas nulle quand on écoute mais qu'il n'y a pas de son
+          
           _siriWaveController.amplitude = 0.02;
           _startPulseAnimation();
         } else {
-          // Amplitude nulle quand on n'écoute pas
+          
           _siriWaveController.amplitude = 0.001;
           _stopPulseAnimation();
           _activeVoiceDetected = false;
           
-          // Annuler le timer d'auto-stop si l'écoute s'arrête
+          
           _autoStopTimer?.cancel();
           
-          // Lorsque la reconnaissance s'arrête, si on a du texte, on le transmet
+          
           if (_recognizedText.isNotEmpty) {
             Future.delayed(const Duration(milliseconds: 500), () {
               _processVoiceQuery(_recognizedText);
@@ -153,7 +153,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
         _activeVoiceDetected = false;
         _stopPulseAnimation();
         
-        // Annuler le timer d'auto-stop en cas d'erreur
+        
         _autoStopTimer?.cancel();
       });
 
@@ -163,7 +163,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
     }
   }
 
-  // Animation pulsante pour indiquer l'activité d'écoute
+  
   void _startPulseAnimation() {
     _pulseTimer?.cancel();
     _pulseTimer = Timer.periodic(const Duration(milliseconds: 1000), (timer) {
@@ -184,18 +184,18 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
     }
   }
 
-  // Surveiller l'inactivité vocale
+  
   void _setupAutoStopTimer() {
-    // Annuler tout timer existant
+    
     _autoStopTimer?.cancel();
     
-    // Démarrer un nouveau timer
+    
     _autoStopTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_lastVoiceActivity != null) {
-        // Calculer le temps écoulé depuis la dernière activité vocale
+        
         final inactivityDuration = DateTime.now().difference(_lastVoiceActivity!).inSeconds;
         
-        // Si l'inactivité dépasse le seuil, arrêter l'écoute
+        
         if (inactivityDuration >= widget.autoStopAfterSeconds) {
           _stopListening();
           timer.cancel();
@@ -217,23 +217,23 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
         _activeVoiceDetected = false;
       });
       
-      // Configurer le timer d'arrêt automatique
+      
       _setupAutoStopTimer();
       
-      // Démarrer l'animation pulsante
+      
       _startPulseAnimation();
 
       await _speech.listen(
         onResult: (result) {
-          // Mettre à jour le texte reconnu
+          
           setState(() {
             _recognizedText = result.recognizedWords;
             
-            // Si de nouveaux mots sont détectés, mettre à jour le timestamp d'activité
+            
             if (result.recognizedWords.isNotEmpty) {
               _lastVoiceActivity = DateTime.now();
               
-              // Pour les résultats finaux, réduire l'amplitude mais pas complètement
+              
               if (result.finalResult) {
                 _siriWaveController.amplitude = 0.05;
                 _activeVoiceDetected = false;
@@ -243,14 +243,14 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
         },
         onSoundLevelChange: (level) {
           if (mounted && _isListening) {
-            // Vérifier si le niveau sonore dépasse le seuil minimal
+            
             bool isVoiceActive = level > _soundThreshold;
             
             if (isVoiceActive) {
-              // Normalisation du niveau sonore entre 0 et 1, avec amplification
+              
               double normalizedLevel = (level / 100).clamp(0.05, 1.0);
               
-              // Amplifier la réponse pour une réaction plus visible
+              
               double amplifiedLevel = (normalizedLevel * _amplificationFactor).clamp(0.05, 1.0);
               
               setState(() {
@@ -259,7 +259,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
                 _lastVoiceActivity = DateTime.now();
               });
             } else if (_activeVoiceDetected) {
-              // Si la voix s'arrête, réduire progressivement l'amplitude
+              
               setState(() {
                 _siriWaveController.amplitude = 0.02;
                 _activeVoiceDetected = false;
@@ -284,17 +284,17 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
         _activeVoiceDetected = false;
         _stopPulseAnimation();
         
-        // Annuler le timer d'auto-stop
+        
         _autoStopTimer?.cancel();
       });
     }
   }
 
-  // Nouvelle méthode pour traiter la requête vocale et générer un parcours
+  
   Future<void> _processVoiceQuery(String query) async {
     if (query.isEmpty) return;
     
-    // Arrêter l'écoute si elle est toujours active
+    
     if (_isListening) {
       _stopListening();
     }
@@ -305,21 +305,21 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
     });
     
     try {
-      // Délai pour montrer la phase d'analyse
+      
       await Future.delayed(const Duration(seconds: 1));
       
       setState(() {
         _generationStatus = 'Recherche des lieux adaptés...';
       });
       
-      // Délai pour montrer la phase de recherche
+      
       await Future.delayed(const Duration(seconds: 1));
       
       setState(() {
         _generationStatus = 'Création de votre parcours personnalisé...';
       });
       
-      // Appel au service d'IA pour générer le parcours
+      
       final result = await _aiParcoursService.generateParcoursFromVoiceQuery(query);
       
       if (mounted) {
@@ -329,10 +329,10 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
         });
         
         if (result['success'] == true) {
-          // Fermer la boîte de dialogue
+          
           widget.onClose?.call();
           
-          // Naviguer vers l'écran du parcours
+          
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -342,7 +342,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
             ),
           );
         } else {
-          // En cas d'échec, afficher un message d'erreur
+          
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(result['message'] ?? 'Erreur lors de la génération du parcours'),
@@ -350,7 +350,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
             ),
           );
           
-          // Appeler la fonction de callback originale si elle existe
+          
           if (widget.onSearchComplete != null) {
             widget.onSearchComplete!(query);
           }
@@ -372,7 +372,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
           ),
         );
         
-        // Appeler la fonction de callback originale en cas d'erreur
+        
         if (widget.onSearchComplete != null) {
           widget.onSearchComplete!(query);
         }
@@ -395,7 +395,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
       color: Colors.transparent,
       child: Stack(
         children: [
-          // Fond semi-transparent
+          
           GestureDetector(
             onTap: () {
               widget.onClose?.call();
@@ -405,7 +405,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
             ),
           ),
 
-          // Contenu de la recherche vocale
+          
           Center(
             child: SlideTransition(
               position: Tween<Offset>(
@@ -458,12 +458,12 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
                       ),
                       const SizedBox(height: 30),
 
-                      // Siri Wave ou indicateur de chargement
+                      
                       _isGeneratingParcours
                           ? _buildGenerationStatus()
                           : _buildWaveAnimation(),
 
-                      // Affichage du texte reconnu
+                      
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 300),
                         height: _recognizedText.isNotEmpty ? null : 0,
@@ -494,7 +494,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
                         ),
                       ),
 
-                      // Boutons d'action
+                      
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -531,7 +531,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
                       ),
                       const SizedBox(height: 20),
 
-                      // Suggestions
+                      
                       if (!_isGeneratingParcours)
                         Wrap(
                           spacing: 8,
@@ -552,11 +552,11 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
     );
   }
 
-  // Widget d'animation des vagues
+  
   Widget _buildWaveAnimation() {
     return Column(
       children: [
-        // Animation Siri Wave
+        
         AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           height: 120,
@@ -580,7 +580,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
           ),
         ),
 
-        // Indicateur visuel d'état (écoute active/inactive)
+        
         AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           height: 6,
@@ -599,7 +599,7 @@ class _VoiceSearchOverlayState extends State<VoiceSearchOverlay>
     );
   }
 
-  // Widget pour l'état de génération du parcours
+  
   Widget _buildGenerationStatus() {
     return Column(
       children: [

@@ -23,7 +23,7 @@ class _MoodSelectionDialogState extends State<MoodSelectionDialog>
   String? selectedMood;
   late AnimationController _animationController;
   
-  // Utilisation de la liste des humeurs depuis MoodUtils
+  
   final List<Map<String, dynamic>> moods = MoodUtils.getAllMoods();
 
   @override
@@ -48,7 +48,7 @@ class _MoodSelectionDialogState extends State<MoodSelectionDialog>
       selectedMood = mood;
     });
     
-    // Notification au parent après un court délai pour l'effet visuel
+    
     Future.delayed(Duration(milliseconds: 300), () {
       widget.onMoodSelected(mood);
       Navigator.of(context).pop();
@@ -61,7 +61,7 @@ class _MoodSelectionDialogState extends State<MoodSelectionDialog>
       color: Colors.transparent,
       child: Stack(
         children: [
-          // Fond semi-transparent pour fermer en cliquant à l'extérieur
+          
           GestureDetector(
             onTap: () => Navigator.of(context).pop(),
             child: Container(
@@ -69,7 +69,7 @@ class _MoodSelectionDialogState extends State<MoodSelectionDialog>
             ),
           ),
           
-          // Contenu du dialogue
+          
           Center(
             child: SlideTransition(
               position: Tween<Offset>(
@@ -118,7 +118,7 @@ class _MoodSelectionDialogState extends State<MoodSelectionDialog>
                       ),
                       SizedBox(height: 24),
                       
-                      // Grille d'humeurs
+                      
                       Container(
                         height: MediaQuery.of(context).size.height * 0.4,
                         child: GridView.builder(
@@ -147,7 +147,7 @@ class _MoodSelectionDialogState extends State<MoodSelectionDialog>
                       
                       SizedBox(height: 16),
                       
-                      // Bouton pour fermer sans sélection
+                      
                       TextButton(
                         onPressed: () => Navigator.of(context).pop(),
                         style: TextButton.styleFrom(

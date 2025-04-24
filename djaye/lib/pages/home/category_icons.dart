@@ -7,7 +7,7 @@ class CategoryIconsExample extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Définition des catégories avec leurs icônes et couleurs
+    
     final List<Map<String, dynamic>> categories = [
       {
         'name': 'Restaurants',
@@ -52,7 +52,7 @@ class CategoryIconsExample extends StatelessWidget {
     ];
 
     return Scaffold(
-      backgroundColor: Color(0xFF1A1625), // Fond sombre comme dans vos images
+      backgroundColor: Color(0xFF1A1625), 
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20.0),
@@ -84,7 +84,7 @@ class CategoryIconsExample extends StatelessWidget {
                       colors: categories[index]['colors'],
                       size: 70,
                       onTap: () {
-                        // Action lorsqu'une catégorie est sélectionnée
+                        
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text('Catégorie ${categories[index]['name']} sélectionnée'),
@@ -96,7 +96,7 @@ class CategoryIconsExample extends StatelessWidget {
                   },
                 ),
               ),
-              // Exemple d'utilisation
+              
             ],
           ),
         ),
@@ -105,13 +105,13 @@ class CategoryIconsExample extends StatelessWidget {
   }
 }
 
-// Implémentation à utiliser dans votre HomePage
+
 class CategorySection extends StatelessWidget {
   const CategorySection({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    // Liste des catégories avec leurs icônes et couleurs
+    
     final List<Map<String, dynamic>> categories = [
       {
         'name': 'Restaurants',
@@ -186,7 +186,7 @@ class CategorySection extends StatelessWidget {
                 colors: categories[index]['colors'],
                 size: 70,
                 onTap: () {
-                  // Action lorsqu'une catégorie est sélectionnée
+                  
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text('Catégorie ${categories[index]['name']} sélectionnée'),

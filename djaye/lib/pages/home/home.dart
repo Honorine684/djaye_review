@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/components/simple_notification_badge.dart';
 import 'package:djaye/components/theme_toggle_icon.dart';
+import 'package:djaye/pages/common/place_detail_screen.dart';
+import 'package:djaye/pages/common/search_results_screen.dart';
+import 'package:djaye/pages/common/vocal_search_popup.dart';
 import 'package:djaye/pages/detail/page_detail_evenement.dart';
 import 'package:djaye/pages/home/glassmorphic_icon.dart';
 import 'package:djaye/pages/home/mar/emoji_category_icons.dart';
@@ -28,8 +31,10 @@ class _HomeScreenState extends State<HomeScreen>
   final PageController _promoController = PageController();
   final PlaceService _placeService = PlaceService();
   final EventService _eventService = EventService();
+  
+  bool _showSearchPopup = false;
 
-  // État de chargement et données
+  
   bool _isLoadingPlaces = true;
   bool _isLoadingEvents = true;
   List<Map<String, dynamic>> _places = [];
@@ -39,12 +44,12 @@ class _HomeScreenState extends State<HomeScreen>
   List<Map<String, dynamic>> _newPlaces = [];
   String? _errorMessage;
 
-  // Catégories
+  
   List<Map<String, dynamic>> _categories = [];
   String? _selectedCategory;
   String _userName = 'Utilisateur';
 
-  // Liste des emojis pour catégories par défaut
+  
   final List<Map<String, dynamic>> _defaultCategories = [
     {
       'name': 'Restaurants',
@@ -119,17 +124,41 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void initState() {
     super.initState();
+    
+    //
+    _tabController = TabController(
+      length: _sections.length, 
+      vsync: this
+    );
 
-    // Charger les données
+    
     _loadUserInfo();
     _loadCategories();
     _loadPlaces();
     _loadEvents();
 
-    // Auto-scroll pour le carousel des promos
+    
     Future.delayed(Duration(seconds: 5), () {
       _autoScrollPromo();
     });
+  }
+
+  
+  void _handleSearchResult(String query) {
+    if (query.isEmpty) return;
+    
+    
+    setState(() {
+      _showSearchPopup = false;
+    });
+    
+    
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SearchResultsScreen(query: query),
+      ),
+    );
   }
 
   void _autoScrollPromo() {
@@ -182,7 +211,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   Future<void> _loadCategories() async {
     try {
-      final categoryStream = _placeService.getfewCategoriePlace();
+      final categoryStream = _placeService.getCategoriePlace();
       final snapshot = await categoryStream.first;
 
       final List<Map<String, dynamic>> categories = snapshot.docs.map((doc) {
@@ -211,139 +240,51 @@ class _HomeScreenState extends State<HomeScreen>
       }
     } catch (e) {
       print('Erreur lors du chargement des catégories: $e');
-      //
       _setDefaultCategories();
     }
   }
 
   
-  
   String _getEmojiForCategory(String categoryName) {
-    
     final name = categoryName.toLowerCase();
 
-    
     if (name.contains('restaurant') || name.contains('resto')) {
       return '🍽️';
-    } else if (name.contains('café') ||
-        name.contains('cafe') ||
-        name.contains('coffee')) {
+    } else if (name.contains('café') || name.contains('cafe') || name.contains('coffee')) {
       return '☕';
-    } else if (name.contains('bar') ||
-        name.contains('lounge') ||
-        name.contains('pub')) {
+    } else if (name.contains('bar') || name.contains('lounge') || name.contains('pub')) {
       return '🍻';
     } else if (name.contains('plage') || name.contains('beach')) {
       return '🏖️';
-    } else if (name.contains('musée') ||
-        name.contains('musee') ||
-        name.contains('museum')) {
+    } else if (name.contains('musée') || name.contains('musee') || name.contains('museum')) {
       return '🏛️';
-    } else if (name.contains('boutique') ||
-        name.contains('shop') ||
-        name.contains('shopping')) {
+    } else if (name.contains('boutique') || name.contains('shop') || name.contains('shopping')) {
       return '🛍️';
-    } else if (name.contains('parc') ||
-        name.contains('park') ||
-        name.contains('jardin')) {
+    } else if (name.contains('parc') || name.contains('park') || name.contains('jardin')) {
       return '🌳';
     } else if (name.contains('hôtel') || name.contains('hotel')) {
       return '🏨';
-    } else if (name.contains('cinéma') ||
-        name.contains('cinema') ||
-        name.contains('movie')) {
+    } else if (name.contains('cinéma') || name.contains('cinema') || name.contains('movie')) {
       return '🎬';
-    } else if (name.contains('spa') ||
-        name.contains('bien-être') ||
-        name.contains('wellness')) {
-      return '💆';
-    } else if (name.contains('casino') || name.contains('jeux')) {
-      return '🎰';
-    } else if (name.contains('boîte') ||
-        name.contains('boite') ||
-        name.contains('club')) {
-      return '💃';
-    } else if (name.contains('bibliothèque') ||
-        name.contains('bibliotheque') ||
-        name.contains('library')) {
-      return '📚';
-    } else if (name.contains('marché') ||
-        name.contains('marche') ||
-        name.contains('market')) {
-      return '🛒';
-    } else if (name.contains('aquarium')) {
-      return '🐠';
-    } else if (name.contains('zoo')) {
-      return '🦁';
-    } else if (name.contains('stade') || name.contains('stadium')) {
-      return '🏟️';
-    }
-
-    
-    else if (name.contains('concert') || name.contains('music')) {
+    } else if (name.contains('concert') || name.contains('music')) {
       return '🎵';
-    } else if (name.contains('exposition') ||
-        name.contains('exposition') ||
-        name.contains('exhibition') ||
-        name.contains('art')) {
+    } else if (name.contains('exposition') || name.contains('exhibition') || name.contains('art')) {
       return '🎨';
-    } else if (name.contains('festival') ||
-        name.contains('fête') ||
-        name.contains('fete')) {
+    } else if (name.contains('festival') || name.contains('fête') || name.contains('fete')) {
       return '🎪';
-    } else if (name.contains('marché') ||
-        name.contains('marche') ||
-        name.contains('market')) {
-      return '🛒';
-    } else if (name.contains('atelier') || name.contains('workshop')) {
-      return '🔨';
-    } else if (name.contains('spectacle') ||
-        name.contains('théâtre') ||
-        name.contains('theatre') ||
-        name.contains('show')) {
-      return '🎭';
     } else if (name.contains('sport') || name.contains('match')) {
       return '⚽';
-    } else if (name.contains('soirée') ||
-        name.contains('soiree') ||
-        name.contains('party')) {
-      return '🎉';
-    } else if (name.contains('gastronomie') ||
-        name.contains('nourriture') ||
-        name.contains('food') ||
-        name.contains('cuisine')) {
-      return '🍲';
-    } else if (name.contains('danse') || name.contains('dance')) {
-      return '💃';
-    } else if (name.contains('mode') || name.contains('fashion')) {
-      return '👗';
-    } else if (name.contains('conférence') ||
-        name.contains('conference') ||
-        name.contains('talk')) {
-      return '🎤';
-    } else if (name.contains('enfant') ||
-        name.contains('kid') ||
-        name.contains('children') ||
-        name.contains('famille')) {
-      return '👨‍👩‍👧‍👦';
-    } else if (name.contains('film') || name.contains('movie')) {
-      return '🎬';
-    } else if (name.contains('musique') || name.contains('music')) {
-      return '🎵';
-    } else if (name.contains('technologie') || name.contains('tech')) {
-      return '💻';
+    } else if (name.contains('spectacle') || name.contains('théâtre') || name.contains('theatre')) {
+      return '🎭';
     }
-
     
     return '📍';
   }
 
-  
   void _setDefaultCategories() {
     _categories = _defaultCategories;
   }
 
-  
   Future<void> _loadPlaces() async {
     if (!mounted) return;
 
@@ -353,7 +294,6 @@ class _HomeScreenState extends State<HomeScreen>
     });
 
     try {
-      
       final QuerySnapshot snapshot = await FirebaseFirestore.instance
           .collection('lieux')
           .where('visibilite', isEqualTo: true)
@@ -381,15 +321,12 @@ class _HomeScreenState extends State<HomeScreen>
         };
       }).toList();
 
-      
       final trendingPlaces = List<Map<String, dynamic>>.from(places)
         ..sort((a, b) => (b['rating'] ?? 0).compareTo(a['rating'] ?? 0));
 
-      
       final nearbyPlaces = List<Map<String, dynamic>>.from(places)
         ..shuffle(); 
 
-      
       final newPlaces = List<Map<String, dynamic>>.from(places);
       newPlaces.sort((a, b) {
         final Timestamp? timeA = a['createdAt'] as Timestamp?;
@@ -397,8 +334,7 @@ class _HomeScreenState extends State<HomeScreen>
         if (timeA == null && timeB == null) return 0;
         if (timeA == null) return 1;
         if (timeB == null) return -1;
-        return timeB
-            .compareTo(timeA); 
+        return timeB.compareTo(timeA); 
       });
 
       if (mounted) {
@@ -422,7 +358,6 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  
   Future<void> _loadEvents() async {
     if (!mounted) return;
 
@@ -431,7 +366,6 @@ class _HomeScreenState extends State<HomeScreen>
     });
 
     try {
-      
       final now = Timestamp.now();
       final QuerySnapshot snapshot = await FirebaseFirestore.instance
           .collection('evenements')
@@ -444,7 +378,6 @@ class _HomeScreenState extends State<HomeScreen>
       final List<Map<String, dynamic>> events = snapshot.docs.map((doc) {
         final data = doc.data() as Map<String, dynamic>;
 
-        
         String formattedDate = 'Date à venir';
         if (data['dateDebut'] != null) {
           final dateDebut = (data['dateDebut'] as Timestamp).toDate();
@@ -484,7 +417,6 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  
   List<Map<String, dynamic>> _getFilteredPlaces() {
     if (_selectedCategory == null) {
       return _places;
@@ -505,7 +437,16 @@ class _HomeScreenState extends State<HomeScreen>
       extendBody: true,
       backgroundColor: isDarkMode ? Color(0xFF0F0B16) : Color(0xFFF5F5F5),
       appBar: _buildAppBar(context),
-      body: _buildBody(context),
+      body: Stack(
+        children: [
+          _buildBody(context),
+          if (_showSearchPopup)
+            VocalSearchPopup(
+              onClose: () => setState(() => _showSearchPopup = false),
+              onSearchComplete: _handleSearchResult,
+            ),
+        ],
+      ),
     );
   }
 
@@ -519,18 +460,18 @@ class _HomeScreenState extends State<HomeScreen>
             ? Brightness.light
             : Brightness.dark,
       ),
-      title: Row(
-        children: [
-          Text(
-            'Djaye',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
+      
+      title: Container(),
       actions: [
+        
+        IconButton(
+          icon: Icon(Icons.search),
+          onPressed: () {
+            setState(() {
+              _showSearchPopup = true;
+            });
+          },
+        ),
         CustomNotificationBadge(
           badgeColor: Theme.of(context).colorScheme.secondary,
           size: 16,
@@ -566,7 +507,6 @@ class _HomeScreenState extends State<HomeScreen>
       child: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
-            
             await Future.wait([
               _loadCategories(),
               _loadPlaces(),
@@ -594,6 +534,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildCategoriesRow() {
+    
     return Container(
       height: 100,
       margin: EdgeInsets.symmetric(vertical: 8),
@@ -624,8 +565,7 @@ class _HomeScreenState extends State<HomeScreen>
                     onTap: () {
                       setState(() {
                         if (_selectedCategory == category['name']) {
-                          _selectedCategory =
-                              null; 
+                          _selectedCategory = null; 
                         } else {
                           _selectedCategory = category['name'];
                         }
@@ -647,6 +587,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildWelcomeSection(BuildContext context) {
+    
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Column(
@@ -675,6 +616,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildPromoCarousel(BuildContext context) {
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -755,6 +697,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildPromoCard(BuildContext context, Map<String, dynamic> promo) {
+    
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: Stack(
@@ -863,6 +806,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildCategorySection(BuildContext context) {
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -899,10 +843,11 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildLocationSections(BuildContext context) {
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Section 1: Recommandés pour vous (filtrés par catégorie)
+        
         _buildPlacesSection(
           context,
           title: 'Recommandés pour vous',
@@ -910,7 +855,7 @@ class _HomeScreenState extends State<HomeScreen>
           isLoading: _isLoadingPlaces,
           errorMessage: _errorMessage,
           onSeeAllPressed: () {
-            // Navigation vers une page dédiée
+            
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Voir tous les lieux recommandés')),
             );
@@ -919,7 +864,7 @@ class _HomeScreenState extends State<HomeScreen>
 
         SizedBox(height: 20),
 
-        // Section 2: À proximité
+        
         _buildPlacesSection(
           context,
           title: 'À proximité',
@@ -927,7 +872,7 @@ class _HomeScreenState extends State<HomeScreen>
           isLoading: _isLoadingPlaces,
           errorMessage: _errorMessage,
           onSeeAllPressed: () {
-            // Navigation vers une page dédiée
+            
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Voir tous les lieux à proximité')),
             );
@@ -936,7 +881,7 @@ class _HomeScreenState extends State<HomeScreen>
 
         SizedBox(height: 20),
 
-        // Section 3: Tendances
+        
         _buildPlacesSection(
           context,
           title: 'Tendances',
@@ -944,7 +889,7 @@ class _HomeScreenState extends State<HomeScreen>
           isLoading: _isLoadingPlaces,
           errorMessage: _errorMessage,
           onSeeAllPressed: () {
-            // Navigation vers une page dédiée
+            
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Voir tous les lieux tendances')),
             );
@@ -953,7 +898,7 @@ class _HomeScreenState extends State<HomeScreen>
 
         SizedBox(height: 20),
 
-        // Section 4: Nouveautés
+        
         _buildPlacesSection(
           context,
           title: 'Nouveautés',
@@ -961,7 +906,7 @@ class _HomeScreenState extends State<HomeScreen>
           isLoading: _isLoadingPlaces,
           errorMessage: _errorMessage,
           onSeeAllPressed: () {
-            // Navigation vers une page dédiée
+            
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Voir tous les nouveaux lieux')),
             );
@@ -979,6 +924,7 @@ class _HomeScreenState extends State<HomeScreen>
     String? errorMessage,
     VoidCallback? onSeeAllPressed,
   }) {
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1004,7 +950,7 @@ class _HomeScreenState extends State<HomeScreen>
 
         SizedBox(height: 10),
 
-        // Liste horizontale des lieux
+        
         SizedBox(
           height: 327,
           child: isLoading
@@ -1030,6 +976,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildEventSection(BuildContext context) {
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1054,7 +1001,7 @@ class _HomeScreenState extends State<HomeScreen>
         ),
         SizedBox(height: 10),
 
-        // Liste d'événements
+        
         SizedBox(
           height: 327,
           child: _isLoadingEvents
@@ -1126,187 +1073,201 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 120,
-              width: double.infinity,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: place['image'].isNotEmpty
-                        ? Image.network(
-                            place['image'],
-                            fit: BoxFit.cover,
-                            loadingBuilder: (context, child, progress) {
-                              if (progress == null) return child;
-                              return Container(
+      child: GestureDetector(
+        onTap: () {
+          
+          Navigator.push(
+            context, 
+            MaterialPageRoute(
+              builder: (context) => PlaceDetailScreen(placeId: place['id']),
+            ),
+          );
+        },
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 120,
+                width: double.infinity,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: place['image'].isNotEmpty
+                          ? Image.network(
+                              place['image'],
+                              fit: BoxFit.cover,
+                              loadingBuilder: (context, child, progress) {
+                                if (progress == null) return child;
+                                return Container(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .primary
+                                      .withOpacity(0.1),
+                                  child:
+                                      Center(child: CircularProgressIndicator()),
+                                );
+                              },
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Container(
                                 color: Theme.of(context)
                                     .colorScheme
                                     .primary
-                                    .withOpacity(0.1),
-                                child:
-                                    Center(child: CircularProgressIndicator()),
-                              );
-                            },
-                            errorBuilder: (context, error, stackTrace) =>
-                                Container(
+                                    .withOpacity(0.2),
+                                child: Center(
+                                  child: Icon(
+                                    Icons.image_not_supported_outlined,
+                                    color:
+                                        isDark ? Colors.white70 : Colors.black54,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Container(
                               color: Theme.of(context)
                                   .colorScheme
                                   .primary
                                   .withOpacity(0.2),
                               child: Center(
                                 child: Icon(
-                                  Icons.image_not_supported_outlined,
-                                  color:
-                                      isDark ? Colors.white70 : Colors.black54,
+                                  Icons.place,
+                                  color: isDark ? Colors.white70 : Colors.black54,
                                 ),
                               ),
                             ),
-                          )
-                        : Container(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .primary
-                                .withOpacity(0.2),
-                            child: Center(
-                              child: Icon(
-                                Icons.place,
-                                color: isDark ? Colors.white70 : Colors.black54,
-                              ),
-                            ),
-                          ),
-                  ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      padding: EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.5),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.favorite_border,
-                        color: Colors.white,
-                        size: 16,
+                    ),
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        padding: EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.favorite_border,
+                          color: Colors.white,
+                          size: 16,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withOpacity(0.7),
-                      borderRadius: BorderRadius.circular(12),
+              Padding(
+                padding: EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .primary
+                            .withOpacity(0.7),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        place['category'],
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ),
-                    child: Text(
-                      place['category'],
+                    SizedBox(height: 8),
+                    Text(
+                      place['name'],
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    place['name'],
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.star,
-                        color: Colors.amber,
-                        size: 16,
-                      ),
-                      SizedBox(width: 4),
-                      Text(
-                        (place['rating'] ?? 0.0).toString(),
-                        style: TextStyle(
-                          fontSize: 12,
+                    SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.star,
+                          color: Colors.amber,
+                          size: 16,
                         ),
-                      ),
-                      SizedBox(width: 12),
-                      Icon(
-                        Icons.monetization_on_outlined,
-                        color: isDark ? Colors.white70 : Colors.black54,
-                        size: 16,
-                      ),
-                      SizedBox(width: 4),
-                      Text(
-                        place['price'],
-                        style: TextStyle(
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_outlined,
-                        color: isDark ? Colors.white70 : Colors.black54,
-                        size: 16,
-                      ),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          place['address'] ?? place['distance'],
+                        SizedBox(width: 4),
+                        Text(
+                          (place['rating'] ?? 0.0).toString(),
                           style: TextStyle(
                             fontSize: 12,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(width: 12),
+                        Icon(
+                          Icons.monetization_on_outlined,
+                          color: isDark ? Colors.white70 : Colors.black54,
+                          size: 16,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          place['price'],
+                          style: TextStyle(
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          color: isDark ? Colors.white70 : Colors.black54,
+                          size: 16,
+                        ),
+                        SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            place['address'] ?? place['distance'],
+                            style: TextStyle(
+                              fontSize: 12,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: () {
+                        
+                        Navigator.push(
+                          context, 
+                          MaterialPageRoute(
+                            builder: (context) => PlaceDetailScreen(placeId: place['id']),
+                          ),
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.primary,
+                        side: BorderSide(
+                            color: Theme.of(context).colorScheme.primary),
+                        minimumSize: Size(double.infinity, 30),
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
                         ),
                       ),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  OutlinedButton(
-                    onPressed: () {
-                      // Navigation vers la page de détail du lieu
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Découvrir ${place['name']}')),
-                      );
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.primary,
-                      side: BorderSide(
-                          color: Theme.of(context).colorScheme.primary),
-                      minimumSize: Size(double.infinity, 30),
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
+                      child: Text('Découvrir'),
                     ),
-                    child: Text('Découvrir'),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1418,7 +1379,7 @@ class _HomeScreenState extends State<HomeScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Badge catégorie
+                    
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
@@ -1439,7 +1400,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                     SizedBox(height: 8),
 
-                    // Nom de l'événement
+                    
                     Text(
                       event['name'],
                       style: TextStyle(
@@ -1451,7 +1412,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                     SizedBox(height: 4),
 
-                    // Date et prix
+                    
                     Row(
                       children: [
                         Icon(
@@ -1470,7 +1431,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                     SizedBox(height: 4),
 
-                    // Lieu
+                    
                     Row(
                       children: [
                         Icon(
@@ -1493,13 +1454,15 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                     SizedBox(height: 8),
 
-                    // Bouton réserver
+                    
                     OutlinedButton(
                       onPressed: () {
-                        // Navigation vers la page de détail de l'événement
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                              content: Text('Réserver pour ${event['name']}')),
+                        
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => PageDetailEvenement(evenementId: event['id']),
+                          ),
                         );
                       },
                       style: OutlinedButton.styleFrom(

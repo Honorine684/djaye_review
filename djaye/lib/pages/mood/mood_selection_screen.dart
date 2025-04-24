@@ -15,7 +15,7 @@ class _MoodSelectionScreenState extends State<MoodSelectionScreen> with SingleTi
   final String _moodPrefKey = 'user_mood';
   late AnimationController _animationController;
   
-  // Utilisation de la liste des humeurs depuis MoodUtils
+  
   final List<Map<String, dynamic>> moods = MoodUtils.getAllMoods();
 
   @override
@@ -35,7 +35,7 @@ class _MoodSelectionScreenState extends State<MoodSelectionScreen> with SingleTi
     super.dispose();
   }
 
-  // Chargement de l'humeur sauvegardée
+  
   Future<void> _loadSavedMood() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
@@ -43,7 +43,7 @@ class _MoodSelectionScreenState extends State<MoodSelectionScreen> with SingleTi
     });
   }
 
-  // Sauvegarde de l'humeur sélectionnée
+  
   Future<void> _saveMood(String mood) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_moodPrefKey, mood);
@@ -59,7 +59,7 @@ class _MoodSelectionScreenState extends State<MoodSelectionScreen> with SingleTi
 
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (context) => MainApp()),
-      (route) => false, // delete all 
+      (route) => false, 
     );
   }
 
@@ -84,7 +84,7 @@ class _MoodSelectionScreenState extends State<MoodSelectionScreen> with SingleTi
                 padding: const EdgeInsets.fromLTRB(20, 40, 20, 20),
                 child: Column(
                   children: [
-                    // En-tête avec animation
+                    
                     SlideTransition(
                       position: Tween<Offset>(
                         begin: const Offset(0, -0.5),
@@ -131,7 +131,7 @@ class _MoodSelectionScreenState extends State<MoodSelectionScreen> with SingleTi
                 ),
               ),
               
-              // Grille d'humeurs
+              
               Expanded(
                 child: SlideTransition(
                   position: Tween<Offset>(
@@ -218,7 +218,7 @@ class _MoodSelectionScreenState extends State<MoodSelectionScreen> with SingleTi
                 ),
               ),
               
-              // Bouton de continuation
+              
               Padding(
                 padding: const EdgeInsets.all(24.0),
                 child: SlideTransition(

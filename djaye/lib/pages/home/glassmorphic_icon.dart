@@ -24,7 +24,7 @@ class GlassmorphicIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      mainAxisSize: MainAxisSize.min, // Pour minimiser l'espace vertical
+      mainAxisSize: MainAxisSize.min, 
       children: [
         GestureDetector(
           onTap: onTap,
@@ -43,7 +43,7 @@ class GlassmorphicIcon extends StatelessWidget {
             ),
             child: Stack(
               children: [
-                // Gradient background with blur
+                
                 ClipRRect(
                   borderRadius: BorderRadius.circular(size * 0.25),
                   child: BackdropFilter(
@@ -71,7 +71,7 @@ class GlassmorphicIcon extends StatelessWidget {
                   ),
                 ),
                 
-                // Decorative elements
+                
                 Positioned(
                   right: -size * 0.15,
                   top: -size * 0.15,
@@ -98,7 +98,7 @@ class GlassmorphicIcon extends StatelessWidget {
                   ),
                 ),
                 
-                // Icon
+                
                 Center(
                   child: Icon(
                     icon,
@@ -110,19 +110,19 @@ class GlassmorphicIcon extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(height: 4), // Réduit l'espace entre l'icône et le texte
+        SizedBox(height: 4), 
         Container(
-          width: size, // Limiter la largeur du texte à celle de l'icône
+          width: size, 
           child: Text(
             label,
             style: TextStyle(
               color: Colors.white,
-              fontSize: 11, // Réduire légèrement la taille de la police
+              fontSize: 11, 
               fontWeight: FontWeight.w500,
             ),
             textAlign: TextAlign.center,
-            maxLines: 1, // Limiter à une seule ligne
-            overflow: TextOverflow.ellipsis, // Ajouter des points de suspension si nécessaire
+            maxLines: 1, 
+            overflow: TextOverflow.ellipsis, 
           ),
         ),
       ],
@@ -130,7 +130,7 @@ class GlassmorphicIcon extends StatelessWidget {
   }
 }
 
-// Pour un design encore plus proche des images de référence
+
 class GlassmorphicIconV2 extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -149,12 +149,12 @@ class GlassmorphicIconV2 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Calculer une taille ajustée pour éviter le dépassement
-    final adjustedSize = size * 0.95; // Réduire légèrement la taille
+    
+    final adjustedSize = size * 0.95; 
     
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: adjustedSize + 20, // Hauteur totale maximale
+        maxHeight: adjustedSize + 20, 
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -166,7 +166,7 @@ class GlassmorphicIconV2 extends StatelessWidget {
               height: adjustedSize,
               child: Stack(
                 children: [
-                  // Main container with glass effect
+                  
                   ClipRRect(
                     borderRadius: BorderRadius.circular(adjustedSize * 0.25),
                     child: BackdropFilter(
@@ -184,7 +184,7 @@ class GlassmorphicIconV2 extends StatelessWidget {
                     ),
                   ),
                   
-                  // Colored gradient shapes behind the glass
+                  
                   Positioned.fill(
                     child: Padding(
                       padding: EdgeInsets.all(adjustedSize * 0.1),
@@ -194,7 +194,7 @@ class GlassmorphicIconV2 extends StatelessWidget {
                     ),
                   ),
                   
-                  // Icon on top
+                  
                   Center(
                     child: Icon(
                       icon,
@@ -206,14 +206,14 @@ class GlassmorphicIconV2 extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(height: 4), // Espace réduit
+          SizedBox(height: 4), 
           Container(
             width: adjustedSize,
             child: Text(
               label,
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 10, // Taille de police réduite
+                fontSize: 10, 
                 fontWeight: FontWeight.w500,
               ),
               textAlign: TextAlign.center,
@@ -234,8 +234,8 @@ class GradientShapesPainter extends CustomPainter {
   
   @override
   void paint(Canvas canvas, Size size) {
-    // Add custom shapes with gradients here
-    // Example: a circular gradient
+    
+    
     final Paint circlePaint = Paint()
       ..shader = RadialGradient(
         colors: [colors[0], colors[0].withOpacity(0)],
@@ -251,7 +251,7 @@ class GradientShapesPainter extends CustomPainter {
       circlePaint,
     );
     
-    // Another shape with different gradient
+    
     if (colors.length > 1) {
       final Paint shapePaint = Paint()
         ..shader = LinearGradient(
@@ -280,7 +280,7 @@ class GradientShapesPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-// Extension pour faciliter la génération de couleurs
+
 extension ColorUtil on Color {
   Color getShade(double factor) {
     assert(factor >= 0 && factor <= 1);

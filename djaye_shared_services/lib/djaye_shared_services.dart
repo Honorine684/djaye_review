@@ -8,7 +8,7 @@ export 'src/models/category_model.dart';
 export 'src/models/event_model.dart';
 export 'src/models/ticket_model.dart';
 export 'src/models/parcours_model.dart';
-// export 'src/models/chat_room.dart';
+export 'src/models/place_model.dart';
 // export 'src/models/notification_model.dart';
 
 // Export des services
@@ -21,6 +21,7 @@ export 'src/services/place_service.dart';
 export 'src/services/promotion_service.dart';
 export 'src/services/mapbox_service.dart';
 export 'src/services/parcours_service.dart';
+export 'src/services/place_analytics_service.dart';
 
 
 // Export des utilitaires

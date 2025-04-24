@@ -1,8 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/components/theme_toggle_icon.dart';
 import 'package:djaye/pages/auth/redirection_page.dart';
+import 'package:djaye/pages/parcours/new/saved_parcours_screen.dart';
 import 'package:djaye/pages/profil/edit_profil.dart';
-import 'package:djaye/pages/wallet/wallet_screen.dart'; // Nouveau import
+import 'package:djaye/pages/tickets/mes_tickets.dart';
+import 'package:djaye/pages/wallet/wallet_screen.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye/providers/theme_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -27,7 +29,7 @@ class ProfilePageState extends State<ProfilePage> {
   String email = '';
   String photoUrl = '';
   String phone = '';
-  double solde = 0.0; // Ajout du solde
+  double solde = 0.0;
   String location = '';
 
   @override
@@ -56,7 +58,6 @@ class ProfilePageState extends State<ProfilePage> {
           email = currentUser.email ?? '';
           photoUrl = userDoc.get('photo') ?? '';
           phone = userDoc.get('phone') ?? 'Non renseigné';
-          // Récupération du solde de l'utilisateur
           solde = (userDoc.get('solde') ?? 0).toDouble();
           location = userDoc.get('location') ?? 'Non renseigné';
         });
@@ -116,11 +117,9 @@ class ProfilePageState extends State<ProfilePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(
-                  height: 20,
-                ),
+                const SizedBox(height: 20),
                 _buildProfileHeader(context),
-                _buildWalletCard(context), // Nouvelle section portefeuille
+                _buildWalletCard(context),
                 _buildPersonalInfo(context),
                 _buildUtilities(context),
                 const SizedBox(height: 120),
@@ -132,10 +131,23 @@ class ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // Nouvelle méthode pour créer la carte de portefeuille
+  // Wallet card avec couleurs sobres pour dark et light mode
   Widget _buildWalletCard(BuildContext context) {
-    final theme = Theme.of(context);
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
+
+    // Couleurs plus sobres pour dark et light mode
+    final List<Color> gradientColors = isDark
+        ? [Color(0xFF2D2D3A), Color(0xFF1E1E2C)] // Couleurs sombres plus sobres
+        : [
+            Color(0xFFF5F7FA),
+            Color(0xFFE4EBF5)
+          ]; // Couleurs claires plus sobres
+
+    final Color textColor = isDark ? Colors.white : Color(0xFF2D3748);
+    final Color accentColor =
+        isDark ? Color(0xFF6C63FF).withOpacity(0.8) : DjayeColors.primary;
+    final Color iconBgColor =
+        isDark ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.6);
 
     return Padding(
       padding: const EdgeInsets.all(16.0),
@@ -151,21 +163,26 @@ class ProfilePageState extends State<ProfilePage> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                DjayeColors.primary,
-                DjayeColors.secondary,
-              ],
+              colors: gradientColors,
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: DjayeColors.primary.withOpacity(0.3),
+                color: isDark
+                    ? Colors.black.withOpacity(0.3)
+                    : Colors.grey.withOpacity(0.2),
                 blurRadius: 15,
                 offset: const Offset(0, 5),
               ),
             ],
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.grey.withOpacity(0.1),
+              width: 1,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,17 +190,17 @@ class ProfilePageState extends State<ProfilePage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Mon solde',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: textColor,
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: iconBgColor,
                       borderRadius: BorderRadius.circular(30),
                     ),
                     padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -191,14 +208,14 @@ class ProfilePageState extends State<ProfilePage> {
                       children: [
                         Icon(
                           Icons.wallet,
-                          color: Colors.white,
+                          color: accentColor,
                           size: 16,
                         ),
                         SizedBox(width: 6),
                         Text(
                           'Djaye Wallet',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: accentColor,
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),
@@ -211,8 +228,8 @@ class ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 20),
               Text(
                 '${_formatAmount(solde)} FCFA',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: textColor,
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
                 ),
@@ -229,15 +246,16 @@ class ProfilePageState extends State<ProfilePage> {
                       ).then((_) => _loadUserData());
                     },
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: Colors.white),
+                      side: BorderSide(color: accentColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
-                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Historique',
-                      style: TextStyle(color: Colors.white),
+                      style: TextStyle(color: accentColor),
                     ),
                   ),
                   ElevatedButton.icon(
@@ -252,13 +270,14 @@ class ProfilePageState extends State<ProfilePage> {
                     icon: const Icon(Icons.add, size: 18),
                     label: const Text('Recharger'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: DjayeColors.primary,
-                      elevation: 0,
+                      backgroundColor: accentColor,
+                      foregroundColor: Colors.white,
+                      elevation: isDark ? 4 : 1,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
-                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     ),
                   ),
                 ],
@@ -494,7 +513,6 @@ class ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildUtilities(BuildContext context) {
-    Theme.of(context);
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
 
     return Padding(
@@ -511,13 +529,59 @@ class ProfilePageState extends State<ProfilePage> {
             ),
           ),
           const SizedBox(height: 15),
+
+          // Nouveaux éléments ajoutés
+          _buildUtilityItem(
+            context,
+            icon: Icons.confirmation_number_outlined,
+            iconColor: Colors.amber.shade600,
+            title: 'Mes tickets',
+            onTap: () {
+              // Navigation vers la page des tickets
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => MesTicketsScreen(),
+                ),
+              );
+            },
+            isBeginning: true,
+            isEnd: false,
+          ),
+          const SizedBox(height: 5),
+
+          _buildUtilityItem(
+            context,
+            icon: Icons.map_outlined,
+            iconColor: Colors.green.shade600,
+            title: 'Mes parcours',
+            onTap: () {
+              // Navigation vers la page des parcours
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => SavedParcoursScreen(),
+                ),
+              );
+              /* ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                    content:
+                        Text('Navigation vers Mes parcours à implémenter')),
+              ); */
+            },
+            isBeginning: false,
+            isEnd: false,
+          ),
+          const SizedBox(height: 5),
+
           _buildUtilityItem(context,
               icon: Icons.lock_open,
               iconColor: Colors.red.shade300,
               title: 'Modifier mot de passe', onTap: () {
             showChangePasswordDialog();
-          }, isBeginning: true),
+          }, isBeginning: false, isEnd: false),
           const SizedBox(height: 5),
+
           _buildUtilityItem(
             context,
             icon: Icons.bar_chart_outlined,
@@ -527,8 +591,11 @@ class ProfilePageState extends State<ProfilePage> {
               // Action pour Usage Analytics
               print('Usage Analytics tapped');
             },
+            isBeginning: false,
+            isEnd: false,
           ),
           const SizedBox(height: 5),
+
           _buildUtilityItem(
             context,
             icon: Icons.chat_bubble_outline,
@@ -538,8 +605,11 @@ class ProfilePageState extends State<ProfilePage> {
               // Action pour Ask Help-Desk
               print('Help Desk tapped');
             },
+            isBeginning: false,
+            isEnd: false,
           ),
           const SizedBox(height: 5),
+
           _buildUtilityItem(context,
               icon: Icons.logout_outlined,
               iconColor: Colors.orange.shade300,
@@ -561,9 +631,9 @@ class ProfilePageState extends State<ProfilePage> {
                       // Puis déconnectez-vous
                       await Auth().logout();
                       // Utilisez pushAndRemoveUntil pour retourner à la page de redirection
-                      // et effacer toute la pile de navigation
                       Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (context) => RedirectionPage()),
+                        MaterialPageRoute(
+                            builder: (context) => RedirectionPage()),
                         (route) => false,
                       );
                     },
@@ -572,7 +642,8 @@ class ProfilePageState extends State<ProfilePage> {
                 ],
               ),
             );
-          }, isEnd: true),
+          }, isBeginning: false, isEnd: true),
+
           const SizedBox(height: 30),
         ],
       ),
@@ -588,7 +659,6 @@ class ProfilePageState extends State<ProfilePage> {
     bool isBeginning = false,
     bool isEnd = false,
   }) {
-    Theme.of(context);
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
 
     BorderRadiusGeometry radius;

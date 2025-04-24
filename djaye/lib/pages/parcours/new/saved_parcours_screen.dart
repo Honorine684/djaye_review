@@ -92,7 +92,7 @@ class _SavedParcoursScreenState extends State<SavedParcoursScreen> {
         title: Text('Mes Parcours'),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        flexibleSpace: ClipRect(
+        /* flexibleSpace: ClipRect(
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
             child: Container(
@@ -108,7 +108,7 @@ class _SavedParcoursScreenState extends State<SavedParcoursScreen> {
               ),
             ),
           ),
-        ),
+        ), */
         actions: [
           IconButton(
             icon: Icon(Icons.refresh),

@@ -48,7 +48,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    // Détecter si le thème est sombre
+    
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -69,42 +69,22 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               return Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Logo de l'application
+                  
                   Opacity(
                     opacity: _fadeInAnimation.value,
                     child: Transform.scale(
                       scale: _scaleAnimation.value,
-                      child: Container(
-                        width: 120,
-                        height: 120,
-                        decoration: BoxDecoration(
-                          color: DjayeColors.primary,
-                          borderRadius: BorderRadius.circular(30),
-                          boxShadow: [
-                            BoxShadow(
-                              color: DjayeColors.primary.withOpacity(0.5),
-                              blurRadius: 30,
-                              offset: Offset(0, 10),
-                            ),
-                          ],
+                      child: Image.asset(
+                          'assets/images/logodjaye.png',
+                          width: 180,
+                          height: 180,
+                          fit: BoxFit.contain,
                         ),
-                        child: Center(
-                          child: Text(
-                            "D",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 70,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
                     ),
                   ),
                   
                   SizedBox(height: 24),
                   
-                  // Nom de l'application
                   Opacity(
                     opacity: _fadeInAnimation.value,
                     child: Text(
@@ -119,7 +99,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   
                   SizedBox(height: 12),
                   
-                  // Slogan
+                  
                   Opacity(
                     opacity: _fadeInAnimation.value,
                     child: Text(
@@ -133,7 +113,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   
                   SizedBox(height: 60),
                   
-                  // Indicateur de chargement
+                  
                   Opacity(
                     opacity: _fadeInAnimation.value,
                     child: SizedBox(

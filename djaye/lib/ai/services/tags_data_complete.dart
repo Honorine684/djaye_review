@@ -68,7 +68,7 @@ class TagsData {
     },
   ];
 
-  // Association des tags aux humeurs
+  
   static Map<String, List<String>> moodTags = {
     'Joyeux': [
       'Animé',
@@ -232,12 +232,12 @@ class TagsData {
     ],
   };
 
-  // Récupérer les tags associés à une humeur
+  
   static List<String> getTagsForMood(String mood) {
     return moodTags[mood] ?? [];
   }
 
-  // Récupérer les humeurs associées à un tag
+  
   static List<String> getMoodsForTag(String tag) {
     List<String> moods = [];
     moodTags.forEach((mood, tags) {
@@ -248,7 +248,7 @@ class TagsData {
     return moods;
   }
   
-  // Obtenir tous les tags disponibles
+  
   static List<String> getAllTags() {
     Set<String> allTags = {};
     

@@ -5,16 +5,16 @@ import 'package:http/http.dart' as http;
 class AiService {
   final String apiKey;
   final String baseUrl = 'https://api.openai.com/v1';
-  
-  AiService({String? apiKey}) : apiKey = apiKey ?? dotenv.env['OPENAI_API_KEY'] ?? '';
-  
-  /// Analyse une requête utilisateur pour en extraire les informations structurées
+
+  AiService({String? apiKey})
+      : apiKey = apiKey ?? dotenv.env['OPENAI_API_KEY'] ?? '';
+
   Future<Map<String, dynamic>> analyzeUserRequest(String query) async {
     try {
       if (apiKey.isEmpty) {
         throw Exception('Clé API OpenAI non définie dans .env');
       }
-      
+
       // Prompt pour l'analyse de la requête
       final prompt = '''
 Analyse cette demande d'un utilisateur au Bénin et extrait les informations suivantes:
@@ -39,7 +39,7 @@ Renvoie ta réponse au format JSON avec cette structure:
   "people_count": nombre (ou 1 si non spécifié)
 }
 ''';
-      
+
       // Appel à l'API OpenAI
       final response = await http.post(
         Uri.parse('$baseUrl/chat/completions'),
@@ -52,29 +52,27 @@ Renvoie ta réponse au format JSON avec cette structure:
           'messages': [
             {
               'role': 'system',
-              'content': 'Tu es un assistant spécialisé dans l\'analyse de requêtes touristiques au Bénin.'
+              'content':
+                  'Tu es un assistant spécialisé dans l\'analyse de requêtes touristiques au Bénin.'
             },
-            {
-              'role': 'user',
-              'content': prompt
-            }
+            {'role': 'user', 'content': prompt}
           ],
           'temperature': 0.3, // Température basse pour plus de précision
           'max_tokens': 500,
         }),
       );
-      
+
       if (response.statusCode != 200) {
         throw Exception('Erreur API OpenAI: ${response.body}');
       }
-      
+
       final jsonResponse = jsonDecode(response.body);
       final content = jsonResponse['choices'][0]['message']['content'];
-      
+
       // Extraire le JSON de la réponse
       final jsonPattern = RegExp(r'{[\s\S]*}');
       final match = jsonPattern.firstMatch(content);
-      
+
       if (match != null) {
         final jsonStr = match.group(0);
         return jsonDecode(jsonStr!);
@@ -95,8 +93,7 @@ Renvoie ta réponse au format JSON avec cette structure:
       };
     }
   }
-  
-  /// Génère un parcours personnalisé basé sur les lieux disponibles et les préférences
+
   Future<Map<String, dynamic>> generateParcours({
     required String query,
     required String mood,
@@ -108,7 +105,7 @@ Renvoie ta réponse au format JSON avec cette structure:
       if (apiKey.isEmpty) {
         throw Exception('Clé API OpenAI non définie dans .env');
       }
-      
+
       // Préparer un sous-ensemble de données pertinentes pour chaque lieu
       final simplifiedPlaces = availablePlaces.map((place) {
         return {
@@ -123,7 +120,7 @@ Renvoie ta réponse au format JSON avec cette structure:
           'ville': place['ville'] ?? location,
         };
       }).toList();
-      
+
       // Prompt pour la génération du parcours
       final prompt = '''
 Je dois créer un parcours personnalisé pour un utilisateur au Bénin.
@@ -161,7 +158,7 @@ Renvoie un JSON avec cette structure:
   }
 }
 ''';
-      
+
       // Appel à l'API OpenAI
       final response = await http.post(
         Uri.parse('$baseUrl/chat/completions'),
@@ -174,37 +171,32 @@ Renvoie un JSON avec cette structure:
           'messages': [
             {
               'role': 'system',
-              'content': 'Tu es un expert en tourisme au Bénin, spécialisé dans la création de parcours personnalisés.'
+              'content':
+                  'Tu es un expert en tourisme au Bénin, spécialisé dans la création de parcours personnalisés.'
             },
-            {
-              'role': 'user',
-              'content': prompt
-            }
+            {'role': 'user', 'content': prompt}
           ],
           'temperature': 0.7,
           'response_format': {'type': 'json_object'},
           'max_tokens': 1000,
         }),
       );
-      
+
       if (response.statusCode != 200) {
         throw Exception('Erreur API OpenAI: ${response.body}');
       }
-      
+
       final jsonResponse = jsonDecode(response.body);
       final content = jsonResponse['choices'][0]['message']['content'];
-      
+
       // Parser la réponse JSON
       return jsonDecode(content);
     } catch (e) {
       print('Erreur lors de la génération du parcours: $e');
-      return {
-        'error': e.toString(),
-        'parcours': null
-      };
+      return {'error': e.toString(), 'parcours': null};
     }
   }
-  
+
   // Méthode utilitaire pour tronquer les textes trop longs
   String _truncateText(String text, int maxLength) {
     if (text.length <= maxLength) return text;

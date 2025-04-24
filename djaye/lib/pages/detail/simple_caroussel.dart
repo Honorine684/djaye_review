@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-// Version simplifiée du carrousel si vous ne voulez pas ajouter de nouvelles dépendances
 class SimpleCarousel extends StatefulWidget {
   final List images;
 
