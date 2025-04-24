@@ -61,7 +61,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                     ),
                     Center(
                       child: Icon(
-                        Icons.man_outlined,
+                        Icons.pattern,
                         size: 50,
                         color: Color(0xFFE94D97),
                       ),
@@ -77,7 +77,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       "Chargement...",
       style: TextStyle(
         fontSize: 18,
-        color: Colors.black,
+        color: Colors.grey,
         fontWeight: FontWeight.w500,
       ),
     ),
@@ -86,7 +86,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       "Veuillez patienter",
       style: TextStyle(
         fontSize: 14,
-        color: Colors.black,
+        color: Colors.grey,
       ),
     ),
   ],

@@ -94,17 +94,16 @@ class MainScreenState extends State<MainScreen> {
                   selectedColor: theme.colorScheme.primary,
                   unSelectedColor: theme.colorScheme.onSurface.withOpacity(0.5),
                   title: Text('Home', style: TextStyle(color: theme.colorScheme.onSurface)),
-                  badge: const Text('9+'),
                   showBadge: true,
                   badgeColor: theme.colorScheme.primaryContainer,
                   badgePadding: const EdgeInsets.only(left: 4, right: 4),
                 ),
                 BottomBarItem(
                   icon: Icon(Icons.star_border_rounded, color: theme.colorScheme.onSurface.withOpacity(0.7)),
-                  selectedIcon: Icon(Icons.star_rounded, color: theme.colorScheme.primary),
+                  selectedIcon: Icon(Icons.real_estate_agent, color: theme.colorScheme.primary),
                   selectedColor: theme.colorScheme.primary,
                   unSelectedColor: theme.colorScheme.onSurface.withOpacity(0.5),
-                  title: Text('Star', style: TextStyle(color: theme.colorScheme.onSurface)),
+                  title: Text('service', style: TextStyle(color: theme.colorScheme.onSurface)),
                 ),
                 BottomBarItem(
                   icon: Icon(
@@ -112,12 +111,12 @@ class MainScreenState extends State<MainScreen> {
                     color: theme.colorScheme.onSurface.withOpacity(0.7),
                   ),
                   selectedIcon: Icon(
-                    Icons.style,
+                    Icons.chat,
                     color: theme.colorScheme.secondary,
                   ),
                   selectedColor: theme.colorScheme.secondary,
                   unSelectedColor: theme.colorScheme.onSurface.withOpacity(0.5),
-                  title: Text('Style', style: TextStyle(color: theme.colorScheme.onSurface))
+                  title: Text('Discussions', style: TextStyle(color: theme.colorScheme.onSurface))
                 ),
                 BottomBarItem(
                   icon: Icon(

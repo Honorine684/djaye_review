@@ -281,20 +281,25 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
     };
   }
   
-  void _handleSuccess(String lieuId) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Lieu créé avec succès!'),
-        backgroundColor: Colors.green,
-      )
-    );
+void _handleSuccess(String lieuId) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text('Lieu créé avec succès!'),
+      backgroundColor: Colors.green,
+      duration: Duration(seconds: 2), 
+    ),
+  );
 
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => LocationManagementScreen()),
-      (route) => false,
-    );
-  }
+  
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (_) => LocationManagementScreen(),
+    ),
+  );
+  
+
+}
 
   void _handleError(dynamic error) {
     debugPrint('Erreur lors de la soumission: $error');

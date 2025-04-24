@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/components/date_time_picker.dart';
 import 'package:djaye_pro/components/location_picker.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
+import 'package:djaye_pro/components/tag_selection.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:provider/provider.dart';
@@ -22,6 +23,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
   
   final CloudinaryService _cloudinaryService = CloudinaryService();
   final EventService _eventService = EventService();
+  List<String> _selectedTags = [];
   
   bool _isUploading = false;
   int _currentPage = 0;
@@ -155,6 +157,7 @@ Future<void> _loadEventData() async {
             DateTime.now().add(Duration(days: 1, hours: 3)));
         _dateFin = (data['dateFin'] as Timestamp?)?.toDate() ?? 
             DateTime.now().add(Duration(days: 1, hours: 3));
+            _selectedTags = List<String>.from(data['tags'] ?? []);
         _facilities = List<String>.from(data['equipements'] ?? []);
         _locationData = {
           'lieuId': data['lieuId'] ?? '',
@@ -263,6 +266,7 @@ Future<void> _loadEventData() async {
         'equipements': _facilities,
         'updatedAt': FieldValue.serverTimestamp(),
         'images': imageUrls,
+        'tags': _selectedTags,
       };
 
       print("Mise à jour du lieu dans Firestore");
@@ -885,6 +889,15 @@ Future<void> _loadEventData() async {
               }).toList(),
             ),
             SizedBox(height: 20),
+            TagSelectionWidget(
+  initialSelectedTags: _selectedTags,
+  onTagsChanged: (newTags) {
+    setState(() {
+      _selectedTags = newTags;
+    });
+  },
+  isEditMode: true,
+)
           ],
         ),
       ),

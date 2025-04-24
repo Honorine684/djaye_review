@@ -81,7 +81,7 @@ class _DiscussionsListState extends State<DiscussionsList> {
             MaterialPageRoute(builder: (context) => const ContactsList()),
           );
         },
-        backgroundColor: const Color(0xFF296e48),
+        backgroundColor:  Color(0xFFD81B60),
         child: const Icon(Icons.message, color: Colors.white),
       ),
     );
@@ -404,28 +404,43 @@ class _ContactsListState extends State<ContactsList> {
     }
     
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .where(FieldPath.documentId, isNotEqualTo: currentUser.uid)
-          .snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Text('Une erreur est survenue', style: TextStyle(color: textColor));
-        }
+  stream: FirebaseFirestore.instance
+      .collection('users')
+      .where('role', whereIn: ['admin', 'partenaire'])
+      .snapshots(),
+  builder: (context, snapshot) {
+    if (snapshot.hasError) {
+      return Text('Une erreur est survenue', style: TextStyle(color: textColor));
+    }
 
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return Center(
-            child: CircularProgressIndicator(
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          );
-        }
-        
-        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-          return Center(
-            child: Text('Aucun contact disponible', style: TextStyle(color: subtitleColor)),
-          );
-        }
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return Center(
+        child: CircularProgressIndicator(
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      );
+    }
+
+    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+      return Center(
+        child: Text('Aucun contact disponible', style: TextStyle(color: subtitleColor)),
+      );
+    }
+
+    final users = snapshot.data!.docs.where(
+      (doc) => doc.id != currentUser.uid,
+    ).toList();
+
+    if (users.isEmpty) {
+      return Center(
+        child: Text('Aucun contact disponible', style: TextStyle(color: subtitleColor)),
+      );
+    }
+
+  
+  
+
+
 
         return ListView(
           children: snapshot.data!.docs

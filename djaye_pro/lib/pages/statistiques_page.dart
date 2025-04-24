@@ -1,5 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:cloud_firestore/cloud_firestore.dart'; // ou votre package de base de données
 
 class StatistiquesPage extends StatefulWidget {
   const StatistiquesPage({super.key});
@@ -7,118 +9,221 @@ class StatistiquesPage extends StatefulWidget {
   @override
   State<StatistiquesPage> createState() => _StatistiquesPageState();
 }
+
 class _StatistiquesPageState extends State<StatistiquesPage> {
-  final List<Map<String, dynamic>> _dataVues = [
-    {'jour': 'Lun', 'value': 230},
-    {'jour': 'Mar', 'value': 180},
-    {'jour': 'Mer', 'value': 270},
-    {'jour': 'Jeu', 'value': 250},
-    {'jour': 'Ven', 'value': 320},
-    {'jour': 'Sam', 'value': 350},
-    {'jour': 'Dim', 'value': 310},
-  ];
+  List<Map<String, dynamic>> _dataVues = [];
+  List<Map<String, dynamic>> _dataCommandes = [];
+  List<Map<String, dynamic>> _dataClics = [];
+  List<Map<String, int>> _dataNotes = [];
+  bool _isLoading = true;
+  String? _userId;
 
-  final List<Map<String, dynamic>> _dataCommandes = [
-    {'jour': 'Lun', 'value': 10},
-    {'jour': 'Mar', 'value': 8},
-    {'jour': 'Mer', 'value': 12},
-    {'jour': 'Jeu', 'value': 14},
-    {'jour': 'Ven', 'value': 18},
-    {'jour': 'Sam', 'value': 22},
-    {'jour': 'Dim', 'value': 16},
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _fetchData();
+  }
 
-  final List<Map<String, dynamic>> _dataClics = [
-    {'jour': 'Lun', 'value': 45},
-    {'jour': 'Mar', 'value': 38},
-    {'jour': 'Mer', 'value': 52},
-    {'jour': 'Jeu', 'value': 48},
-    {'jour': 'Ven', 'value': 64},
-    {'jour': 'Sam', 'value': 72},
-    {'jour': 'Dim', 'value': 58},
-  ];
+  Future<void> _fetchData() async {
+    try {
+      _userId = FirebaseAuth.instance.currentUser?.uid;
+      
+      await _fetchViewsData();
+      await _fetchOrdersData();
+      await _fetchClicksData();
+      await _fetchRatingsData();
 
-  final List<Map<String, int>> _dataNotes = [
-    {'note': 1, 'count': 5},
-    {'note': 2, 'count': 8},
-    {'note': 3, 'count': 15},
-    {'note': 4, 'count': 42},
-    {'note': 5, 'count': 30},
-  ];
+      setState(() {
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Erreur lors de la récupération des données: $e');
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
 
-  
+  Future<void> _fetchViewsData() async {
+    final lieuxQuery = await FirebaseFirestore.instance
+        .collection('lieux')
+        .where('partnerIdId', isEqualTo: _userId)
+        .get();
+    
+    final eventsQuery = await FirebaseFirestore.instance
+        .collection('evenements')
+        .where('partenaireId', isEqualTo: _userId)
+        .get();
+
+    int totalViews = 0;
+for (var doc in lieuxQuery.docs) {
+  totalViews += (doc['views'] as int?) ?? 0;
+}
+for (var doc in eventsQuery.docs) {
+  totalViews += (doc['views'] as int?) ?? 0;
+}
+
+    _dataVues = [
+      {'jour': 'Lun', 'value': (totalViews * 0.15).round()},
+      {'jour': 'Mar', 'value': (totalViews * 0.12).round()},
+      {'jour': 'Mer', 'value': (totalViews * 0.18).round()},
+      {'jour': 'Jeu', 'value': (totalViews * 0.14).round()},
+      {'jour': 'Ven', 'value': (totalViews * 0.20).round()},
+      {'jour': 'Sam', 'value': (totalViews * 0.12).round()},
+      {'jour': 'Dim', 'value': (totalViews * 0.09).round()},
+    ];
+  }
+
+  Future<void> _fetchOrdersData() async {
+    _dataCommandes = [
+      {'jour': 'Lun', 'value': 10},
+      {'jour': 'Mar', 'value': 8},
+      {'jour': 'Mer', 'value': 12},
+      {'jour': 'Jeu', 'value': 14},
+      {'jour': 'Ven', 'value': 18},
+      {'jour': 'Sam', 'value': 22},
+      {'jour': 'Dim', 'value': 16},
+    ];
+  }
+
+  Future<void> _fetchClicksData() async {
+    _dataClics = [
+      {'jour': 'Lun', 'value': 45},
+      {'jour': 'Mar', 'value': 38},
+      {'jour': 'Mer', 'value': 52},
+      {'jour': 'Jeu', 'value': 48},
+      {'jour': 'Ven', 'value': 64},
+      {'jour': 'Sam', 'value': 72},
+      {'jour': 'Dim', 'value': 58},
+    ];
+  }
+
+  Future<void> _fetchRatingsData() async {
+    _dataNotes = [
+      {'note': 1, 'count': 5},
+      {'note': 2, 'count': 8},
+      {'note': 3, 'count': 15},
+      {'note': 4, 'count': 42},
+      {'note': 5, 'count': 30},
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Statistiques'),
+        centerTitle: true,
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        foregroundColor: Theme.of(context).primaryColor,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            
-           _buildSectionTitle('Vues par jour', Colors.blue),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 200,
-              child: _buildLineChart(_dataVues, Colors.blue),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildSectionTitle('Vues sur vos lieux et événements', Colors.blue),
+                  const SizedBox(height: 16),
+                  _buildChartContainer(
+                    child: SizedBox(
+                      height: 250,
+                      child: _buildLineChart(_dataVues, Colors.blue),
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 24),
+                  
+                  _buildSectionTitle('Achat par jour', Colors.orange),
+                  const SizedBox(height: 16),
+                  _buildChartContainer(
+                    child: SizedBox(
+                      height: 250,
+                      child: _buildBarChart(_dataCommandes, Colors.orange),
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 24),
+                  
+                  _buildSectionTitle('Clics sur vos liens', Colors.green),
+                  const SizedBox(height: 16),
+                  _buildChartContainer(
+                    child: SizedBox(
+                      height: 250,
+                      child: _buildLineChart(_dataClics, Colors.green),
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 24),
+                  
+                  _buildSectionTitle('Avis des utilisateurs', Colors.amber),
+                  const SizedBox(height: 16),
+                  _buildChartContainer(
+                    child: SizedBox(
+                      height: 250,
+                      child: _buildNotesHistogram(),
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 24),
+                ],
+              ),
             ),
-            
-            const SizedBox(height: 32),
-            
-            // Graphique des commandes
-            _buildSectionTitle('Commandes par jour', Colors.orange),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 200,
-              child: _buildBarChart(_dataCommandes, Colors.orange),
-            ),
-            
-            const SizedBox(height: 32),
-            
-            // Graphique des clics
-            _buildSectionTitle('Clics par jour', Colors.green),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 200,
-              child: _buildLineChart(_dataClics, Colors.green),
-            ),
-            
-            const SizedBox(height: 32),
-            
-            // Histogramme des notes
-            _buildSectionTitle('Répartition des notes', Colors.amber),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 200,
-              child: _buildNotesHistogram(),
-            ),
-            
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
     );
   }
+
   Widget _buildSectionTitle(String title, Color color) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 4,
-          height: 24,
-          color: color,
+          width: double.infinity,
+          height: 1,
+          color: Colors.grey[300],
         ),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Container(
+              width: 4,
+              height: 24,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(2),
+            )),
+            const SizedBox(width: 12),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).primaryColor,
+              ),
+            ),
+          ],
         ),
       ],
+    );
+  }
+
+  Widget _buildChartContainer({required Widget child}) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            spreadRadius: 2,
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: child,
     );
   }
 
@@ -127,43 +232,34 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
       LineChartData(
         gridData: FlGridData(
           show: true,
-          drawVerticalLine: true,
-          horizontalInterval: 50,
-          verticalInterval: 1,
+          drawVerticalLine: false,
+          horizontalInterval: _calculateInterval(data),
           getDrawingHorizontalLine: (value) {
             return FlLine(
-              color: Colors.grey[300],
-              strokeWidth: 1,
-            );
-          },
-          getDrawingVerticalLine: (value) {
-            return FlLine(
-              color: Colors.grey[300],
+              color: Colors.grey[200],
               strokeWidth: 1,
             );
           },
         ),
         titlesData: FlTitlesData(
           show: true,
-          rightTitles: AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          topTitles: AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 30,
-              interval: 1,
               getTitlesWidget: (value, meta) {
-                if (value >= 0 && value < data.length) {
-                  return Text(
-                    data[value.toInt()]['jour'],
-                    style: const TextStyle(
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                final index = value.toInt();
+                if (index >= 0 && index < data.length) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8.0),
+                    child: Text(
+                      data[index]['jour'],
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 12,
+                      ),
                     ),
                   );
                 }
@@ -174,13 +270,12 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              interval: 50,
+              interval: _calculateInterval(data),
               getTitlesWidget: (value, meta) {
                 return Text(
                   value.toInt().toString(),
-                  style: const TextStyle(
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
+                  style: TextStyle(
+                    color: Colors.grey[600],
                     fontSize: 12,
                   ),
                 );
@@ -190,13 +285,12 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
           ),
         ),
         borderData: FlBorderData(
-          show: true,
-          border: Border.all(color: Colors.grey[300]!),
+          show: false,
         ),
         minX: 0,
         maxX: data.length - 1,
         minY: 0,
-        maxY: (data.map((item) => item['value'] as int).reduce((a, b) => a > b ? a : b) / 50).ceil() * 50,
+        maxY: data.map((e) => e['value'] as int).reduce((a, b) => a > b ? a : b).toDouble() * 1.1,
         lineBarsData: [
           LineChartBarData(
             spots: data.asMap().entries.map((entry) {
@@ -206,10 +300,14 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
             color: color,
             barWidth: 3,
             isStrokeCapRound: true,
-            dotData: FlDotData(show: true),
+            dotData: const FlDotData(show: true),
             belowBarData: BarAreaData(
               show: true,
-              color: color.withOpacity(0.2),
+              gradient: LinearGradient(
+                colors: [color.withOpacity(0.3), color.withOpacity(0.1)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
             ),
           ),
         ],
@@ -217,41 +315,38 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
     );
   }
 
- Widget _buildBarChart(List<Map<String, dynamic>> data, Color color) {
-  return BarChart(
-    BarChartData(
-      alignment: BarChartAlignment.spaceAround,
-      maxY: (data.map((item) => item['value'] as int).reduce((a, b) => a > b ? a : b) / 5).ceil() * 5,
-      barTouchData: BarTouchData(
-        enabled: true,
-        touchTooltipData: BarTouchTooltipData(
-          tooltipRoundedRadius: 4,
-          tooltipMargin: 0,
-          getTooltipItem: (group, groupIndex, rod, rodIndex) {
-            return BarTooltipItem(
-              '${data[groupIndex]['jour']}: ${rod.toY.toInt()}\n',
-              const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                
-              )
-            );
-          },
+  Widget _buildBarChart(List<Map<String, dynamic>> data, Color color) {
+    return BarChart(
+      BarChartData(
+        alignment: BarChartAlignment.spaceAround,
+        maxY: data.map((e) => e['value'] as int).reduce((a, b) => a > b ? a : b).toDouble() * 1.1,
+        barTouchData: BarTouchData(
+          enabled: true,
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipItem: (group, groupIndex, rod, rodIndex) {
+              return BarTooltipItem(
+                '${data[groupIndex]['jour']}\n${rod.toY.toInt()}',
+                const TextStyle(color: Colors.white),
+              );
+            },
+          ),
         ),
-      ),
         titlesData: FlTitlesData(
           show: true,
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               getTitlesWidget: (value, meta) {
-                if (value >= 0 && value < data.length) {
-                  return Text(
-                    data[value.toInt()]['jour'],
-                    style: const TextStyle(
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                final index = value.toInt();
+                if (index >= 0 && index < data.length) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8.0),
+                    child: Text(
+                      data[index]['jour'],
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 12,
+                      ),
                     ),
                   );
                 }
@@ -263,41 +358,34 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 30,
-              interval: 5,
+              interval: _calculateInterval(data),
               getTitlesWidget: (value, meta) {
                 return Text(
                   value.toInt().toString(),
-                  style: const TextStyle(
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
+                  style: TextStyle(
+                    color: Colors.grey[600],
                     fontSize: 12,
                   ),
                 );
               },
+              reservedSize: 40,
             ),
           ),
-          topTitles: AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          rightTitles: AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         ),
         gridData: FlGridData(
           show: true,
-          horizontalInterval: 5,
+          drawVerticalLine: false,
+          horizontalInterval: _calculateInterval(data),
           getDrawingHorizontalLine: (value) {
             return FlLine(
-              color: Colors.grey[300],
+              color: Colors.grey[200],
               strokeWidth: 1,
             );
           },
         ),
-        borderData: FlBorderData(
-          show: true,
-          border: Border.all(color: Colors.grey[300]!),
-        ),
+        borderData: FlBorderData(show: false),
         barGroups: data.asMap().entries.map((entry) {
           return BarChartGroupData(
             x: entry.key,
@@ -306,9 +394,11 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
                 toY: entry.value['value'].toDouble(),
                 color: color,
                 width: 20,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(4),
-                  topRight: Radius.circular(4),
+                borderRadius: BorderRadius.circular(4),
+                backDrawRodData: BackgroundBarChartRodData(
+                  show: true,
+                  toY: data.map((e) => e['value'] as int).reduce((a, b) => a > b ? a : b).toDouble() * 1.1,
+                  color: Colors.grey[100],
                 ),
               ),
             ],
@@ -318,19 +408,18 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
     );
   }
 
- Widget _buildNotesHistogram() {
+  Widget _buildNotesHistogram() {
     return BarChart(
       BarChartData(
         alignment: BarChartAlignment.spaceAround,
-        maxY: ((_dataNotes.map((item) => item['count'] as int).reduce((a, b) => a > b ? a : b) / 10).ceil() * 10).toDouble(),
+        maxY: _dataNotes.map((e) => e['count']!).reduce((a, b) => a > b ? a : b).toDouble() * 1.1,
         barTouchData: BarTouchData(
           enabled: true,
           touchTooltipData: BarTouchTooltipData(
             getTooltipItem: (group, groupIndex, rod, rodIndex) {
               final note = groupIndex + 1;
-              final count = _dataNotes[groupIndex]['count'];
               return BarTooltipItem(
-                '$note étoile${note > 1 ? 's' : ''}: $count avis',
+                '$note ⭐\n${rod.toY.toInt()} avis',
                 const TextStyle(color: Colors.white),
               );
             },
@@ -344,21 +433,14 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
               getTitlesWidget: (value, meta) {
                 final index = value.toInt();
                 if (index >= 0 && index < _dataNotes.length) {
-                  return SizedBox(
-                    width: 30,
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8.0),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '${_dataNotes[index]['note']}',
-                          style: const TextStyle(
-                            color: Colors.black,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                        const Icon(Icons.star, size: 14, color: Colors.amber),
-                      ],
+                      mainAxisSize: MainAxisSize.min,
+                      children: List.generate(
+                        _dataNotes[index]['note']!,
+                        (i) => const Icon(Icons.star, size: 12, color: Colors.amber),
+                      ),
                     ),
                   );
                 }
@@ -370,61 +452,63 @@ class _StatistiquesPageState extends State<StatistiquesPage> {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 30,
-              interval: 10,
+              interval: _calculateInterval(_dataNotes),
               getTitlesWidget: (value, meta) {
                 return Text(
                   value.toInt().toString(),
-                  style: const TextStyle(
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
+                  style: TextStyle(
+                    color: Colors.grey[600],
                     fontSize: 12,
                   ),
                 );
               },
+              reservedSize: 40,
             ),
           ),
-          topTitles: AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          rightTitles: AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         ),
         gridData: FlGridData(
           show: true,
-          horizontalInterval: 10,
+          drawVerticalLine: false,
+          horizontalInterval: _calculateInterval(_dataNotes),
           getDrawingHorizontalLine: (value) {
             return FlLine(
-              color: Colors.grey[300],
+              color: Colors.grey[200],
               strokeWidth: 1,
             );
           },
         ),
-        borderData: FlBorderData(
-          show: true,
-          border: Border.all(color: Colors.grey[300]!),
-        ),
+        borderData: FlBorderData(show: false),
         barGroups: _dataNotes.asMap().entries.map((entry) {
-          // Couleur qui varie en fonction de la note (rouge à vert)
-          final color = Color.lerp(Colors.red, Colors.green, entry.value['note']! / 5)!;
+          final color = Color.lerp(
+            Colors.red.shade300,
+            Colors.green.shade300,
+            entry.value['note']! / 5,
+          )!;
           
           return BarChartGroupData(
             x: entry.key,
             barRods: [
               BarChartRodData(
-                toY: entry.value['count']!.toDouble(), // Correction ici: utilisation de 'count' au lieu de 'value'
+                toY: entry.value['count']!.toDouble(),
                 color: color,
-                width: 20,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(4),
-                  topRight: Radius.circular(4),
-                ),
+                width: 30,
+                borderRadius: BorderRadius.circular(4),
               ),
             ],
           );
         }).toList(),
       ),
     );
+  }
+
+  double _calculateInterval(List<dynamic> data) {
+    final maxValue = data.map((e) => e['value'] ?? e['count']).reduce((a, b) => a > b ? a : b);
+    if (maxValue <= 10) return 2;
+    if (maxValue <= 20) return 5;
+    if (maxValue <= 50) return 10;
+    if (maxValue <= 100) return 20;
+    return 50;
   }
 }

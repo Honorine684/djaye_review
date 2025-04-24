@@ -24,7 +24,7 @@ class _PromotionManagerState extends State<PromotionManager> {
   final TextEditingController _controllerValeurRemise = TextEditingController();
   final TextEditingController _controllerCodePromo = TextEditingController();
 
-  final String _typeRemise = 'percentage';
+  String _typeRemise = 'percentage';
   DateTime _valideDu = DateTime.now();
   DateTime _valideJusquau = DateTime.now().add(const Duration(days: 7));
   String _typeCible = 'lieu';
@@ -114,126 +114,79 @@ class _PromotionManagerState extends State<PromotionManager> {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Nouvelle promotion',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _controllerTitre,
-                          decoration: const InputDecoration(
-                            labelText: 'Titre de la promotion',
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Veuillez entrer un titre';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _controllerDescription,
-                          decoration: const InputDecoration(
-                            labelText: 'Description',
-                            border: OutlineInputBorder(),
-                          ),
-                          maxLines: 3,
-                        ),
-                        const SizedBox(height: 16),
-                        DropdownButtonFormField<String>(
-                          value: _typeCible,
-                          decoration: const InputDecoration(
-                            labelText: 'Appliquer la promotion à',
-                            border: OutlineInputBorder(),
-                          ),
-                          items: _ciblesDisponibles.map((String type) {
-                            String label = '';
-                            switch (type) {
-                              case 'lieu':
-                                label = 'Tout l\'établissement';
-                                break;
-                              case 'event':
-                                label = 'Tout l\'événement';
-                                break;
-                              case 'menu_item':
-                                label = 'Article du menu';
-                                break;
-                              case 'ticket':
-                                label = 'Type de ticket';
-                                break;
-                            }
-                            return DropdownMenuItem(
-                              value: type,
-                              child: Text(label),
-                            );
-                          }).toList(),
-                          onChanged: (value) {
-                            setState(() {
-                              _typeCible = value!;
-                            });
-                          },
-                        ),
-                        if (_typeCible == 'menu_item' || _typeCible == 'ticket')
-                          Padding(
-                            padding: const EdgeInsets.only(top: 16.0),
-                            child: DropdownButtonFormField<String>(
-                              decoration: InputDecoration(
-                                labelText: _typeCible == 'menu_item'
-                                    ? 'Sélectionner un article'
-                                    : 'Sélectionner un ticket',
-                                border: const OutlineInputBorder(),
-                              ),
-                              items: _elementsCibles
-                                  .map<DropdownMenuItem<String>>((element) {
-                                return DropdownMenuItem<String>(
-                                  value: element['id'] as String,
-                                  child: Text(element['nom'] as String),
-                                );
-                              }).toList(),
-                              onChanged: (String? value) {
-                                setState(() {
-                                  _idCible = value!;
-                                });
-                              },
-                              validator: (value) {
-                                if ((_typeCible == 'menu_item' ||
-                                        _typeCible == 'ticket') &&
-                                    (value == null || value.isEmpty)) {
-                                  return 'Sélection obligatoire';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _controllerValeurRemise,
-                          decoration: InputDecoration(
-                            labelText: _typeRemise == 'percentage'
-                                ? 'Pourcentage de remise'
-                                : _typeRemise == 'fixed'
-                                    ? 'Montant de la remise ()'
-                                    : 'Format: X,Y (ex: 2,1 pour acheter 2 obtenir 1)',
-                            border: const OutlineInputBorder(),
-                          ),
-                          keyboardType: TextInputType.number,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Valeur requise';
-                            }
-                            return null;
-                          },
-                        ),
+                  child:Form(
+  key: _formKey,
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text(
+        'Nouvelle promotion',
+        style: TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(height: 16),
+      // Champ pour le titre
+      TextFormField(
+        controller: _controllerTitre,
+        decoration: const InputDecoration(
+          labelText: 'Titre de la promotion',
+          border: OutlineInputBorder(),
+        ),
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return 'Veuillez entrer un titre';
+          }
+          return null;
+        },
+      ),
+      const SizedBox(height: 16),
+      TextFormField(
+        controller: _controllerDescription,
+        decoration: const InputDecoration(
+          labelText: 'Description',
+          border: OutlineInputBorder(),
+        ),
+        maxLines: 3,
+      ),
+      const SizedBox(height: 16),
+      DropdownButtonFormField<String>(
+        value: _typeRemise,
+        decoration: const InputDecoration(
+          labelText: 'Type de remise',
+          border: OutlineInputBorder(),
+        ),
+        items: [
+          DropdownMenuItem(value: 'percentage', child: Text('Pourcentage')),
+          DropdownMenuItem(value: 'fixed', child: Text('Montant fixe')),
+          DropdownMenuItem(value: 'x,y', child: Text('Offre X,Y')),
+        ],
+        onChanged: (value) {
+          setState(() {
+            _typeRemise = value!;
+          });
+        },
+      ),
+      const SizedBox(height: 16),
+      TextFormField(
+        controller: _controllerValeurRemise,
+        decoration: InputDecoration(
+          labelText: _typeRemise == 'percentage'
+              ? 'Pourcentage de remise'
+              : _typeRemise == 'fixed'
+                  ? 'Montant de la remise'
+                  : 'Format: X,Y (ex: 2,1 pour acheter 2 obtenir 1)',
+          border: const OutlineInputBorder(),
+        ),
+        keyboardType: TextInputType.number,
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return 'Valeur requise';
+          }
+          return null;
+        },
+      ),
                         const SizedBox(height: 16),
                         Row(
                           children: [
@@ -408,7 +361,6 @@ class _PromotionManagerState extends State<PromotionManager> {
               final data = promo.data() as Map<String, dynamic>;
 
               final validUntil = data['validJusquAu'] as Timestamp?;
-             // final validFrom = data['valid_de'] as Timestamp?;
 
               return Padding(
                 padding:

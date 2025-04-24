@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/components/pick_availableHours.dart';
 import 'package:djaye_pro/components/pick_maps.dart';
+import 'package:djaye_pro/components/tag_selection.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
@@ -54,6 +55,8 @@ class EditLocationScreenState extends State<EditLocationScreen>
   List<String> _facilities = [];
   Map<String, dynamic> locationData = {};
   late HoursManager? _currentHoursManager;
+  List<String> _selectedTags = [];
+
 
   List<String> facilitiesOptions = [
     'Parking',
@@ -140,6 +143,8 @@ class EditLocationScreenState extends State<EditLocationScreen>
           _prixMaximum = (data['prixMaximum'] as num?)?.toDouble() ?? 150000.0;
           _facilities = List<String>.from(data['equipements'] ?? []);
 
+          _selectedTags = List<String>.from(data['tags'] ?? []);
+          
           _initialImageUrls = List<String>.from(data['images'] ?? []);
           _initialCoverIndex = data['coverImageIndex'] as int?;
           String? idCategorie = data['categorieId'];
@@ -168,7 +173,6 @@ class EditLocationScreenState extends State<EditLocationScreen>
       );
     }
   }
-
   HoursManager _parseHoursManager(String horairesString) {
     final manager = HoursManager();
 
@@ -319,6 +323,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
         'heureOuverture': formattedHours,
         'updatedAt': FieldValue.serverTimestamp(),
         'images': imageUrls,
+        'tags': _selectedTags,
       };
 
       await PlaceService().updateLieu(widget.locationId, updateData);
@@ -822,7 +827,17 @@ class EditLocationScreenState extends State<EditLocationScreen>
               onHoursChanged: (manager) {
                 if (mounted) setState(() => _currentHoursManager = manager);
               },
-            )
+            ),
+            SizedBox(height: 12,),
+            TagSelectionWidget(
+  initialSelectedTags: _selectedTags,
+  onTagsChanged: (newTags) {
+    setState(() {
+      _selectedTags = newTags;
+    });
+  },
+  isEditMode: true,
+)
           ],
         ),
       ),

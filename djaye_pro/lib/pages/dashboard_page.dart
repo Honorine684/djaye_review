@@ -6,6 +6,7 @@ import 'package:djaye_pro/pages/ma_fiche_page.dart';
 import 'package:djaye_pro/notifications/notification_page.dart';
 import 'package:djaye_pro/pages/revenu.dart';
 import 'package:djaye_pro/pages/statistiques_page.dart';
+import 'package:djaye_pro/pages/user_stat_chart.dart';
 import 'package:djaye_pro/promotions/build_promotion.dart';
 import 'package:djaye_pro/promotions/see_promotion.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -13,7 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart'; 
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:fl_chart/fl_chart.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -27,17 +27,6 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
   late TabController _tabController;
   final List<String> _tabTitles = ['Dashboard', 'Statistiques', 'Revenus'];
   
-  // Données statiques pour le graphique des vues par jour
-  final List<Map<String, dynamic>> _viewsData = [
-    {'day': 'Lun', 'views': 23},
-    {'day': 'Mar', 'views': 27},
-    {'day': 'Mer', 'views': 21},
-    {'day': 'Jeu', 'views': 32},
-    {'day': 'Ven', 'views': 37},
-    {'day': 'Sam', 'views': 29},
-    {'day': 'Dim', 'views': 18},
-  ];
-  
   String nom = '';
   String prenom = '';
   String email = '';
@@ -45,6 +34,46 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
   String phone = ''; 
   String website = ''; 
   String location = '';
+  Future<Map<String, int>> fetchUserStats(String userId) async {
+  int totalViews = 0;
+  int totalClicks = 0;
+  int totalReservations = 0;
+
+  final lieuxSnapshot = await FirebaseFirestore.instance
+      .collection('lieux')
+      .where('partenaireId', isEqualTo: userId)
+      .get();
+
+  for (var doc in lieuxSnapshot.docs) {
+    totalViews += (doc['views'] ?? 0) as int;
+  }
+
+  final eventsSnapshot = await FirebaseFirestore.instance
+      .collection('evenements')
+      .where('partenaireId', isEqualTo: userId)
+      .get();
+
+  List<String> userEventIds = [];
+  for (var doc in eventsSnapshot.docs) {
+    totalClicks += (doc['views'] ?? 0) as int;
+    userEventIds.add(doc.id);
+  }
+
+  if (userEventIds.isNotEmpty) {
+    final reservationsSnapshot = await FirebaseFirestore.instance
+        .collection('reservations')
+        .where('eventId', whereIn: userEventIds)
+        .get();
+    totalReservations = reservationsSnapshot.docs.length;
+  }
+
+  return {
+    'views': totalViews,
+    'clicks': totalClicks,
+    'reservations': totalReservations,
+  };
+}
+
 
   Future<void> _loadUserData() async {
     await getUserData();
@@ -309,121 +338,140 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
     );
   }
 
-  Widget _buildDashboardTab(bool isSmallScreen, bool isMediumScreen, String greeting) {
-    return RefreshIndicator(
-      onRefresh: () async {
-        await Future.delayed(const Duration(seconds: 1));
-      },
-      child: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: EdgeInsets.all(isSmallScreen ? 12.0 : 16.0),
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildWelcomeSection(isSmallScreen, greeting),
-                  SizedBox(height: isSmallScreen ? 16 : 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildStatCard(
-                          'Vues totales',
-                          '18',
-                          Icons.visibility,
-                          Colors.blue,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _buildStatCard(
-                          'Commandes',
-                          '18',
-                          Icons.shopping_cart,
-                          Colors.orange,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildStatCard(
-                          'Clics',
-                          '5',
-                          Icons.touch_app,
-                          Colors.green,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _buildStatCard(
-                          'Note moyenne',
-                          '8',
-                          Icons.star,
-                          Colors.amber,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: isSmallScreen ? 16 : 24),
-                  
-                  _buildViewsStatsSection(isSmallScreen),
-
-                  SizedBox(height: isSmallScreen ? 24 : 32),
-                  _buildPromotionSection(isSmallScreen),
-                  const SizedBox(height: 24),
-                  _buildEventsSection(isSmallScreen),
-                  
-                  const SizedBox(height: 100), 
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildViewsStatsSection(bool isSmallScreen) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
+ Widget _buildDashboardTab(bool isSmallScreen, bool isMediumScreen, String greeting) {
+        User? currentUser = FirebaseAuth.instance.currentUser;
+      
+   
+    
+  return RefreshIndicator(
+    onRefresh: () async {
+      await Future.delayed(const Duration(seconds: 1));
+    },
+    child: SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(isSmallScreen ? 12.0 : 16.0),
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.trending_up, size: 20),
-                const SizedBox(width: 8),
-                const Text(
-                  'Statistiques des vues',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                _buildWelcomeSection(isSmallScreen, greeting),
+                SizedBox(height: isSmallScreen ? 16 : 24),
+
+                FutureBuilder<Map<String, int>>(
+                  future: fetchUserStats(currentUser!.uid), 
+                  builder: (context, snapshot) {
+                    if (!snapshot.hasData) {
+                      return Center(child: CircularProgressIndicator());
+                    }
+
+                    final stats = snapshot.data!;
+
+                    return Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildStatCard(
+                                'Vues totales',
+                                stats['views'].toString(),
+                                Icons.visibility,
+                                Colors.blue,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _buildStatCard(
+                                'Achats tickets',
+                                stats['reservations'].toString(),
+                                Icons.airplane_ticket,
+                                Colors.orange,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildStatCard(
+                                'Clics',
+                                stats['clicks'].toString(),
+                                Icons.touch_app,
+                                Colors.green,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _buildStatCard(
+                                'Note moyenne',
+                                '8', 
+                                Icons.star,
+                                Colors.amber,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
                 ),
+
+                SizedBox(height: isSmallScreen ? 16 : 24),
+                _buildViewsStatsSection(isSmallScreen),
+                SizedBox(height: isSmallScreen ? 24 : 32),
+                _buildPromotionSection(isSmallScreen),
+                const SizedBox(height: 24),
+                _buildEventsSection(isSmallScreen),
+                const SizedBox(height: 100),
               ],
             ),
-            TextButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const StatistiquesPage()),
-                );
-              },
-              icon: const Icon(Icons.chevron_right),
-              label: const Text('Détails'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          height: 220,
+          );
+        },
+      ),
+    ),
+  );
+}
+
+
+  Widget _buildViewsStatsSection(bool isSmallScreen) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: const [
+              Icon(Icons.trending_up, size: 20),
+              SizedBox(width: 8),
+              Text(
+                'Statistiques des services',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          TextButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const StatistiquesPage()),
+              );
+            },
+            icon: const Icon(Icons.chevron_right),
+            label: const Text('Détails'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      SizedBox(
+        height: MediaQuery.of(context).size.height*0.53, 
+        child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -438,127 +486,16 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
             ],
             border: Border.all(color: Colors.grey.shade200),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Vues quotidiennes',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.grey[700],
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Derniers 7 jours',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: _buildViewsChart(),
-              ),
-            ],
-          ),
+          child: const UserStatsChart(),
         ),
-      ],
-    );
-  }
-
-  Widget _buildViewsChart() {
-    return BarChart(
-      BarChartData(
-        alignment: BarChartAlignment.spaceAround,
-        maxY: 40,
-        barTouchData: BarTouchData(
-          enabled: true,
-          touchTooltipData: BarTouchTooltipData(
-            getTooltipItem: (group, groupIndex, rod, rodIndex) {
-              return BarTooltipItem(
-                '${_viewsData[groupIndex]['views']} vues',
-                const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              );
-            },
-          ),
-        ),
-        titlesData: FlTitlesData(
-          show: true,
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              getTitlesWidget: (double value, TitleMeta meta) {
-                final index = value.toInt();
-                if (index < 0 || index >= _viewsData.length) {
-                  return const SizedBox.shrink();
-                }
-                return Text(
-                  _viewsData[index]['day'],
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                );
-              },
-              reservedSize: 30,
-            ),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              getTitlesWidget: (double value, TitleMeta meta) {
-                return Text(
-                  value.toInt().toString(),
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w400,
-                  ),
-                );
-              },
-              reservedSize: 30,
-            ),
-          ),
-          topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        ),
-        borderData: FlBorderData(show: false),
-        gridData: FlGridData(
-          show: true,
-          horizontalInterval: 10,
-          drawVerticalLine: false,
-          getDrawingHorizontalLine: (value) {
-            return FlLine(
-              color: Colors.grey.shade200,
-              strokeWidth: 1,
-            );
-          },
-        ),
-        barGroups: _viewsData.asMap().entries.map((entry) {
-          final index = entry.key;
-          final data = entry.value;
-          return BarChartGroupData(
-            x: index,
-            barRods: [
-              BarChartRodData(
-                toY: data['views'].toDouble(),
-                color: Theme.of(context).primaryColor,
-                width: 20,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(4),
-                  topRight: Radius.circular(4),
-                ),
-              ),
-            ],
-          );
-        }).toList(),
       ),
-    );
-  }
+    ],
+  );
+}
+
+
+
+
 
   Widget _buildWelcomeSection(bool isSmallScreen, String greeting) {
     return Container(

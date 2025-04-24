@@ -1,10 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:djaye_pro/add_event/event_management_screen.dart';
 import 'package:djaye_pro/components/date_time_picker.dart';
 import 'package:djaye_pro/components/location_picker.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/components/tag_selection.dart';
 import 'package:djaye_pro/notifications/push_notification_methode.dart';
-import 'package:djaye_pro/pages/dashboard_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -271,20 +271,25 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     };
   }
 
-  void _handleSuccess(String eventId) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Événement créé avec succès!'),
-        backgroundColor: Colors.green,
-      )
-    );
+void _handleSuccess(String lieuId) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text('Evenement créé avec succès!'),
+      backgroundColor: Colors.green,
+      duration: Duration(seconds: 2), 
+    ),
+  );
 
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => DashboardPage()),
-      (route) => false,
-    );
-  }
+  
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (_) => EventManagementScreen(),
+    ),
+  );
+  
+
+}
 
   void _handleError(dynamic error) {
     debugPrint('Erreur lors de la soumission: $error');

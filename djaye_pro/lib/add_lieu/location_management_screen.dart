@@ -369,30 +369,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
                     ),
                   ),
                 
-                // Badge de statut
-                Positioned(
-                  top: 16,
-                  right: 16,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: etatPartenaire == 'approuvé' 
-                          ? Colors.green.withOpacity(0.8)
-                          : etatPartenaire == 'en attente'
-                              ? Colors.orange.withOpacity(0.8)
-                              : Colors.red.withOpacity(0.8),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      etatPartenaire.toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ),
+            
               ],
             ),
             

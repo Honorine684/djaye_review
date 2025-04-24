@@ -159,11 +159,13 @@ class TagsData {
 class TagSelectionWidget extends StatefulWidget {
   final List<String> initialSelectedTags;
   final Function(List<String>) onTagsChanged;
+  final bool isEditMode;
 
   const TagSelectionWidget({
     super.key,
     required this.initialSelectedTags,
     required this.onTagsChanged,
+    this.isEditMode = false,
   });
 
   @override
@@ -186,6 +188,23 @@ class _TagSelectionWidgetState extends State<TagSelectionWidget> with SingleTick
     );
     _selectedTags = List.from(widget.initialSelectedTags);
     _searchController = TextEditingController();
+    
+    if (widget.isEditMode) {
+      // Charger les tags sélectionnés en mode édition
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.onTagsChanged(_selectedTags);
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(TagSelectionWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialSelectedTags != widget.initialSelectedTags) {
+      setState(() {
+        _selectedTags = List.from(widget.initialSelectedTags);
+      });
+    }
   }
 
   @override
@@ -241,7 +260,7 @@ class _TagSelectionWidgetState extends State<TagSelectionWidget> with SingleTick
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Tags du lieu',
+                  widget.isEditMode ? 'Modifier les tags du lieu' : 'Tags du lieu',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -250,7 +269,9 @@ class _TagSelectionWidgetState extends State<TagSelectionWidget> with SingleTick
                 ),
                 SizedBox(height: 2),
                 Text(
-                  'Ajoutez des tags pour mieux recommander ce lieu',
+                  widget.isEditMode 
+                    ? 'Modifiez les tags pour mieux recommander ce lieu'
+                    : 'Ajoutez des tags pour mieux recommander ce lieu',
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.grey[600],
