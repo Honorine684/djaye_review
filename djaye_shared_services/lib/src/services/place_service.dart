@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+<<<<<<< HEAD
 import 'package:djaye_shared_services/src/utils/tags_data_complete.dart';
 
 class PlaceService {
@@ -17,10 +18,22 @@ class PlaceService {
     final categoriePlace = categorie.
     where('type',isEqualTo: 'place').
     limit(8).
+=======
+
+class PlaceService {
+  
+  final CollectionReference categorie = FirebaseFirestore.instance.collection("categories");
+  final CollectionReference lieu = FirebaseFirestore.instance.collection("lieux");
+
+    Stream<QuerySnapshot> getCategoriePlace(){
+    final categoriePlace = categorie.
+    where('type',isEqualTo: 'place').
+>>>>>>> origin/partner-file
     snapshots();
     return categoriePlace;
   }
 
+<<<<<<< HEAD
   Future<DocumentReference<Object?>> addlieu(
     String adminId,
     String adminNom,
@@ -92,6 +105,80 @@ class PlaceService {
     try {
       final doc =
           await FirebaseFirestore.instance.collection('lieux').doc(id).get();
+=======
+Future<DocumentReference<Object?>> addlieu(
+  String partenaireId,
+  String partenaireNom,
+  String nom,
+  String description,
+  String categorieId,
+  String categorieNom,
+  String adresse,
+  String ville,
+  double latitude,
+  double longitude,
+  double prixEntree,
+  double prixMinimum,
+  double prixMaximum,
+  List<String> equipements,
+  List<String> images,
+  List<String> tags,
+  String photoCouverture,
+  String heureOuverture, {
+  String etat = "partenaire",
+  bool visibilite = false,
+  String disponibiliteMenu = "non disponible",
+  List<String> following = const [],
+}) async {
+  try {
+    DocumentReference lieuRef = await lieu.add({
+      'partenaireId': partenaireId,
+      'partenaireNom': partenaireNom,
+      'nom': nom,
+      'description': description,
+      'categorieId': categorieId,
+      'categorieNom': categorieNom,
+      'adresse': adresse,
+      'ville': ville,
+      'latitude': latitude,
+      'longitude': longitude,
+      'etat': etat,
+      'prixEntree': prixEntree,
+      'prixMinimum': prixMinimum,
+      'prixMaximum': prixMaximum,
+      'equipements': FieldValue.arrayUnion(equipements),
+      'images': FieldValue.arrayUnion(images),
+      'tags': FieldValue.arrayUnion(tags),
+      'photoCouverture': photoCouverture,
+      'heureOuverture': heureOuverture,
+      'visibilite': visibilite,
+      'disponibiliteMenu': disponibiliteMenu,
+      'following': following,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    return lieuRef;
+  } catch (e) {
+    print("Erreur lors de l'ajout du lieu $e");
+    rethrow;
+  }
+}
+
+
+Future<void> deleteLocation(String id)async{
+  return lieu.doc(id).delete();
+}
+
+Future<void> updateLieu(String id, Map<String, dynamic> data) async {
+    await FirebaseFirestore.instance
+        .collection('lieux')
+        .doc(id)
+        .update(data);
+  }
+  Future<Map<String, dynamic>?> getLieuById(String id) async {
+    try {
+      final doc = await FirebaseFirestore.instance.collection('lieux').doc(id).get();
+>>>>>>> origin/partner-file
       if (doc.exists) {
         return {...doc.data()!, 'id': doc.id};
       }
@@ -100,6 +187,7 @@ class PlaceService {
       rethrow;
     }
   }
+<<<<<<< HEAD
 
   Future<List<DocumentSnapshot>> getLieuxByTags(List<String> tags,
       {int limit = 10}) async {
@@ -134,3 +222,7 @@ class PlaceService {
     }
   }
 }
+=======
+}
+
+>>>>>>> origin/partner-file

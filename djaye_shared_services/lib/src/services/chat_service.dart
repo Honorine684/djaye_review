@@ -5,6 +5,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+<<<<<<< HEAD
+=======
+import 'cloudinary_service.dart';
+>>>>>>> origin/partner-file
 
 class ChatServices extends ChangeNotifier {
   final _firebaseAuth = FirebaseAuth.instance;

@@ -38,10 +38,14 @@ class EventService {
     {
       String etat = "partenaire",
 <<<<<<< HEAD
+<<<<<<< HEAD
       bool visibilite = false,
 =======
       bool visibilite = true,
 >>>>>>> origin/admin-plus
+=======
+      bool visibilite = false,
+>>>>>>> origin/partner-file
       String disponibiliteTicket = "non disponible"
     }
   ) async {
@@ -63,6 +67,7 @@ class EventService {
         'dateFin': dateFin,
         'prixEntree': prixEntree,
         'equipements': FieldValue.arrayUnion(equipements),
+        'tags': FieldValue.arrayUnion(tags),
         'images': FieldValue.arrayUnion(images),
         'tags': FieldValue.arrayUnion(tags),
         'photoCouverture': photoCouverture,
@@ -101,6 +106,7 @@ class EventService {
     }
   }
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 =======
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -206,5 +212,7 @@ class EventService {
     }
   }
 >>>>>>> origin/admin-plus
+=======
+>>>>>>> origin/partner-file
 
 }
