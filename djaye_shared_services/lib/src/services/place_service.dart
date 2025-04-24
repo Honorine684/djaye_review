@@ -31,6 +31,7 @@ Future<DocumentReference<Object?>> addlieu(
   List<String> tags,
   String photoCouverture,
   String heureOuverture, {
+  int views = 0,
   String etat = "partenaire",
   bool visibilite = false,
   String disponibiliteMenu = "non disponible",
@@ -60,6 +61,7 @@ Future<DocumentReference<Object?>> addlieu(
       'visibilite': visibilite,
       'disponibiliteMenu': disponibiliteMenu,
       'following': following,
+      'views':views,
       'createdAt': FieldValue.serverTimestamp(),
     });
 
