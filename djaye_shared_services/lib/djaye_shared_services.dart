@@ -9,6 +9,15 @@ export 'src/models/event_model.dart';
 export 'src/models/ticket_model.dart';
 export 'src/models/parcours_model.dart';
 export 'src/models/place_model.dart';
+export 'src/models/partner_model.dart';
+export 'src/models/chat_model.dart';
+export 'src/models/user_activity_model.dart';
+
+
+
+
+
+// export 'src/models/chat_room.dart';
 // export 'src/models/notification_model.dart';
 
 // Export des services
@@ -22,6 +31,14 @@ export 'src/services/promotion_service.dart';
 export 'src/services/mapbox_service.dart';
 export 'src/services/parcours_service.dart';
 export 'src/services/place_analytics_service.dart';
+export 'src/services/partner_service.dart';
+export 'src/services/chat_service.dart';
+export 'src/services/activity_service.dart';
+
+
+
+
+
 
 
 // Export des utilitaires
