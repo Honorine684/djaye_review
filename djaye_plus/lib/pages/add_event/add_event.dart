@@ -57,6 +57,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   
   List<Categorie> categories = [];
   Categorie? selectedCategory;
+  
 
   @override
   void initState() {
@@ -271,20 +272,26 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     };
   }
 
-  void _handleSuccess(String eventId) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Événement créé avec succès!'),
-        backgroundColor: Colors.green,
-      )
-    );
+  void _handleSuccess(String lieuId) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text('Evenement créé avec succès!'),
+      backgroundColor: Colors.green,
+      duration: Duration(seconds: 2), 
+    ),
+  );
 
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => EventManagementScreen()),
-      (route) => false,
-    );
-  }
+  
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (_) => EventManagementScreen(),
+    ),
+  );
+  
+
+}
+
 
   void _handleError(dynamic error) {
     debugPrint('Erreur lors de la soumission: $error');

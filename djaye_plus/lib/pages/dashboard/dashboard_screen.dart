@@ -22,8 +22,35 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+   Future<Map<String, int>> _fetchCategoryData() async {
+  final FirebaseFirestore firestore = FirebaseFirestore.instance;
+
+  final categoriesSnapshot = await firestore
+      .collection('categories')
+      .where('type', isEqualTo: 'place')
+      .get();
+
+  final List<String> categories = categoriesSnapshot.docs
+      .map((doc) => doc['nom'] as String)
+      .toList();
+
+  Map<String, int> categoryCounts = {};
+
+  for (String category in categories) {
+    final lieuxSnapshot = await firestore
+        .collection('lieux')
+        .where('categorieNom', isEqualTo: category)
+        .get();
+
+    categoryCounts[category] = lieuxSnapshot.docs.length;
+  }
+
+  return categoryCounts;
+}
+
   @override
   Widget build(BuildContext context) {
+ 
     //final themeProvider = Provider.of<ThemeProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
@@ -160,104 +187,82 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildStatisticsChart(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    
-    final categories = ["Restaurants", "Bars", "Plage", "Loisirs", "Hotels", "Autres"];
-    final valuesByMonth = [
-      [12, 8, 5, 7, 10, 6],  // Janv
-      [14, 9, 6, 8, 12, 7],  // Fév
-      [15, 11, 7, 9, 13, 8], // Mars
-      [18, 12, 9, 11, 15, 10], // Avril
-    ];
-    
-    // Couleurs pour chaque catégorie
-    final colors = [
-      Color(0xFF2697FF),  // Bleu pour restaurants
-      Color(0xFFA4CDFF),  // Bleu clair pour bars
-      Color(0xFF26E5FF),  // Cyan pour plages
-      Color(0xFF4CAF50),  // Vert pour loisirs
-      Color(0xFFFFC107),  // Jaune pour hôtels
-      Color(0xFFFF9800),  // Orange pour autres
-    ];
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              "Tendances par catégorie",
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black87,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+Widget _buildStatisticsChart(BuildContext context) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+
+  return FutureBuilder(
+    future: _fetchCategoryData(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return Center(child: CircularProgressIndicator());
+      }
+
+      if (!snapshot.hasData || snapshot.data == null) {
+        return Text("Aucune donnée disponible");
+      }
+
+      final data = snapshot.data as Map<String, int>;
+      final categories = data.keys.toList();
+      final counts = data.values.toList();
+
+      final colors = [
+        Color(0xFF2697FF),
+        Color(0xFFA4CDFF),
+        Color(0xFF26E5FF),
+        Color(0xFF4CAF50),
+        Color(0xFFFFC107),
+        Color(0xFFFF9800),
+        ...List.generate(categories.length - 6, (index) => Colors.primaries[index % Colors.primaries.length]),
+      ];
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "Tendances par catégorie",
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black87,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
             ),
-            DropdownButton<String>(
-              value: "Avril",
-              items: ["Janvier", "Février", "Mars", "Avril"]
-                  .map((String month) => DropdownMenuItem<String>(
-                        value: month,
-                        child: Text(month),
-                      ))
-                  .toList(),
-              onChanged: (String? newValue) {
-              },
-              dropdownColor: isDark ? Colors.grey[800] : Colors.white,
-              style: TextStyle(color: isDark ? Colors.white : Colors.black87),
-            ),
-          ],
-        ),
-        SizedBox(height: 10),
-        Container(
-          height: 300,
-          padding: EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: isDark ? Colors.grey[900] : Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 5,
-                spreadRadius: 1,
-                offset: Offset(0, 2),
-              ),
-            ],
           ),
-          child: Column(
-            children: [
-              Expanded(
-                child: BarChart(
-                  BarChartData(
-                    alignment: BarChartAlignment.spaceAround,
-                    maxY: 20,
-                    barTouchData: BarTouchData(
-                      enabled: true,
-                      touchTooltipData: BarTouchTooltipData(
-                        getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                          return BarTooltipItem(
-                            '${categories[group.x.toInt()]}\n${rod.toY.round()} vues',
-                            TextStyle(
-                              color: isDark ? Colors.white : Colors.black87,
-                              fontWeight: FontWeight.bold,
+          SizedBox(height: 10),
+          Container(
+            height: 300,
+            padding: EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.grey[900] : Colors.white,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: BarChart(
+                    BarChartData(
+                      maxY: (counts.reduce((a, b) => a > b ? a : b) + 5).toDouble(),
+                      barGroups: List.generate(
+                        categories.length,
+                        (index) => BarChartGroupData(
+                          x: index,
+                          barRods: [
+                            BarChartRodData(
+                              toY: counts[index].toDouble(),
+                              color: colors[index],
+                              width: 18,
+                              borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
                             ),
-                          );
-                        },
+                          ],
+                        ),
                       ),
-                    ),
-                    titlesData: FlTitlesData(
-                      show: true,
-                      bottomTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          getTitlesWidget: (value, meta) {
-                            if (value >= 0 && value < categories.length) {
+                      titlesData: FlTitlesData(
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            getTitlesWidget: (value, meta) {
                               return Padding(
                                 padding: const EdgeInsets.only(top: 8.0),
                                 child: Text(
-                                  categories[value.toInt()][0], // Première lettre seulement
+                                  categories[value.toInt()][0],
                                   style: TextStyle(
                                     color: isDark ? Colors.white70 : Colors.black54,
                                     fontWeight: FontWeight.bold,
@@ -265,107 +270,74 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                   ),
                                 ),
                               );
-                            }
-                            return const SizedBox();
-                          },
-                          reservedSize: 30,
-                        ),
-                      ),
-                      leftTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          getTitlesWidget: (value, meta) {
-                            if (value % 5 == 0) {
-                              return Text(
-                                '${value.toInt()}',
-                                style: TextStyle(
-                                  color: isDark ? Colors.white70 : Colors.black54,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              );
-                            }
-                            return const SizedBox();
-                          },
-                          reservedSize: 30,
-                        ),
-                      ),
-                      topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                      rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    ),
-                    borderData: FlBorderData(show: false),
-                    gridData: FlGridData(
-                      show: true,
-                      horizontalInterval: 5,
-                      drawVerticalLine: false,
-                      getDrawingHorizontalLine: (value) {
-                        return FlLine(
-                          color: isDark ? Colors.grey[800]! : Colors.grey[200]!,
-                          strokeWidth: 1,
-                        );
-                      },
-                    ),
-                    barGroups: List.generate(
-                      categories.length,
-                      (index) => BarChartGroupData(
-                        x: index,
-                        barRods: [
-                          BarChartRodData(
-                            toY: valuesByMonth[3][index].toDouble(), // Avril
-                            color: colors[index],
-                            width: 18,
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(4),
-                            ),
+                            },
                           ),
-                        ],
+                        ),
+                        leftTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            getTitlesWidget: (value, meta) {
+                              if (value % 5 == 0) {
+                                return Text('${value.toInt()}',
+                                  style: TextStyle(
+                                    color: isDark ? Colors.white70 : Colors.black54,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                );
+                              }
+                              return const SizedBox();
+                            },
+                          ),
+                        ),
+                        topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                        rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
                       ),
+                      borderData: FlBorderData(show: false),
+                      gridData: FlGridData(show: true, horizontalInterval: 5),
                     ),
                   ),
                 ),
-              ),
-              SizedBox(height: 16),
-              Wrap(
-                spacing: 16,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: List.generate(
-                  categories.length,
-                  (index) => Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          color: colors[index],
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      SizedBox(width: 4),
-                      Text(
-                        categories[index],
-                        style: TextStyle(
-                          color: isDark ? Colors.white70 : Colors.black87,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+                SizedBox(height: 16),
+Wrap(
+  spacing: 12,
+  runSpacing: 8,
+  alignment: WrapAlignment.center,
+  children: List.generate(
+    categories.length,
+    (index) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: colors[index],
+            shape: BoxShape.circle,
           ),
         ),
-        SizedBox(height: 10),
-        StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance.collection('lieux').snapshots(),
-          builder: (context, snapshot) {
-            if (!snapshot.hasData) {
-              return Center(child: CircularProgressIndicator());
-            }
-            
-            return Row(
+        SizedBox(width: 6),
+        Text(
+          "${categories[index][0]} = ${categories[index]}",
+          style: TextStyle(
+            fontSize: 12,
+            color: isDark ? Colors.white70 : Colors.black87,
+          ),
+        ),
+      ],
+    ),
+  ),
+),
+
+              ],
+            ),
+          ),
+        
+      
+    
+  
+
+
+         Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _buildStatisticItem(
@@ -390,11 +362,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Color(0xFF4CAF50)
                 ),
               ],
-            );
+            )]);
           },
-        ),
-      ],
-    );
+        );
+      
+    
   }
 
   Widget _buildStatisticItem(BuildContext context, String title, String value, IconData icon, Color color) {
@@ -598,7 +570,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           actionText = 'Action';
                       }
                       
-                      // Formater la date
                       DateTime date = activity.timestamp.toDate();
                       String formattedDate = "${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year.toString().substring(2)}";
                       

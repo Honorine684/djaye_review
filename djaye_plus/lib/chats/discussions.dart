@@ -1,10 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/chats/chat_page.dart';
+import 'package:djaye_plus/providers/theme_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:intl/intl.dart';
-
+import 'package:provider/provider.dart';
 class DiscussionsList extends StatefulWidget {
   const DiscussionsList({super.key});
 
@@ -20,19 +21,25 @@ class _DiscussionsListState extends State<DiscussionsList> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    
+    final Color cardColor = Theme.of(context).cardTheme.color!;
+    final Color textColor = Theme.of(context).colorScheme.onSurface;
+    final Color searchFillColor = isDarkMode 
+        ? Theme.of(context).colorScheme.surfaceContainerHighest 
+        : Colors.grey[200]!;
     
     return Scaffold(
       appBar: AppBar(
         title: Text(
           'Messages',
           style: TextStyle(
-            color: colorScheme.onSurface,
+            color: textColor,
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: theme.appBarTheme.backgroundColor,
+        backgroundColor: cardColor,
         elevation: 2,
       ),
       body: Column(
@@ -40,7 +47,7 @@ class _DiscussionsListState extends State<DiscussionsList> {
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: TextField(
-              cursorColor: colorScheme.secondary,
+              cursorColor: isDarkMode ? Colors.white70 : Colors.grey,
               controller: _searchController,
               onChanged: (value) {
                 setState(() {
@@ -49,10 +56,9 @@ class _DiscussionsListState extends State<DiscussionsList> {
               },
               decoration: InputDecoration(
                 hintText: 'Rechercher un contact...',
-                hintStyle: TextStyle(color: colorScheme.onSurfaceVariant.withOpacity(0.7)),
-                prefixIcon: Icon(Icons.search, color: colorScheme.onSurfaceVariant),
+                prefixIcon: Icon(Icons.search, color: isDarkMode ? Colors.white70 : Colors.grey),
                 filled: true,
-                fillColor: theme.inputDecorationTheme.fillColor ?? colorScheme.surfaceVariant.withOpacity(0.3),
+                fillColor: searchFillColor,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30),
                   borderSide: BorderSide.none,
@@ -75,7 +81,7 @@ class _DiscussionsListState extends State<DiscussionsList> {
             MaterialPageRoute(builder: (context) => const ContactsList()),
           );
         },
-        backgroundColor: Color(0xFF296e48),
+        backgroundColor:  Color(0xFFD81B60),
         child: const Icon(Icons.message, color: Colors.white),
       ),
     );
@@ -83,8 +89,10 @@ class _DiscussionsListState extends State<DiscussionsList> {
 
   Widget _buildChatsList() {
     final currentUserId = _auth.currentUser!.uid;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final subtitleColor = isDarkMode ? Colors.white70 : Colors.grey[600];
 
     return StreamBuilder<QuerySnapshot>(
       stream: _firestore
@@ -93,12 +101,15 @@ class _DiscussionsListState extends State<DiscussionsList> {
           .snapshots(),
       builder: (context, chatRoomsSnapshot) {
         if (chatRoomsSnapshot.hasError) {
-          return Center(child: Text('Erreur: ${chatRoomsSnapshot.error}', 
-              style: TextStyle(color: colorScheme.error)));
+          return Center(child: Text('Erreur: ${chatRoomsSnapshot.error}'));
         }
 
         if (chatRoomsSnapshot.connectionState == ConnectionState.waiting) {
-          return Center(child: CircularProgressIndicator(color: colorScheme.primary));
+          return Center(
+            child: CircularProgressIndicator(
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          );
         }
 
         if (!chatRoomsSnapshot.hasData ||
@@ -106,7 +117,7 @@ class _DiscussionsListState extends State<DiscussionsList> {
           return Center(
             child: Text(
               'Aucune conversation. Commencez à discuter!',
-              style: TextStyle(color: colorScheme.onSurfaceVariant),
+              style: TextStyle(color: subtitleColor),
             ),
           );
         }
@@ -140,10 +151,14 @@ class _DiscussionsListState extends State<DiscussionsList> {
                 if (!userSnapshot.hasData) {
                   return ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: colorScheme.primaryContainer,
-                      child: Icon(Icons.person, color: colorScheme.onPrimaryContainer),
+                      backgroundColor: isDarkMode 
+                        ? Theme.of(context).colorScheme.surfaceContainerHighest 
+                        : Colors.grey[200],
+                      child: Icon(Icons.person, 
+                        color: isDarkMode ? Colors.white : Colors.black54,
+                      ),
                     ),
-                    title: Text('Chargement...', style: TextStyle(color: colorScheme.onSurface)),
+                    title: Text('Chargement...', style: TextStyle(color: textColor)),
                   );
                 }
 
@@ -229,7 +244,7 @@ class _DiscussionsListState extends State<DiscussionsList> {
                                   color: Colors.green,
                                   borderRadius: BorderRadius.circular(6),
                                   border:
-                                      Border.all(color: theme.scaffoldBackgroundColor, width: 2),
+                                      Border.all(color: Colors.white, width: 2),
                                 ),
                               ),
                             ),
@@ -242,10 +257,10 @@ class _DiscussionsListState extends State<DiscussionsList> {
                             child: Text(
                               fullName,
                               style: TextStyle(
+                                color: textColor,
                                 fontWeight: isUnread
                                     ? FontWeight.bold
                                     : FontWeight.normal,
-                                color: colorScheme.onSurface,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -254,7 +269,7 @@ class _DiscussionsListState extends State<DiscussionsList> {
                             timeString,
                             style: TextStyle(
                               fontSize: 12,
-                              color: colorScheme.onSurfaceVariant,
+                              color: subtitleColor,
                             ),
                           ),
                         ],
@@ -267,8 +282,9 @@ class _DiscussionsListState extends State<DiscussionsList> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color:
-                                    isUnread ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
+                                color: isUnread 
+                                    ? textColor 
+                                    : subtitleColor,
                                 fontWeight: isUnread
                                     ? FontWeight.w500
                                     : FontWeight.normal,
@@ -281,7 +297,7 @@ class _DiscussionsListState extends State<DiscussionsList> {
                               width: 10,
                               height: 10,
                               decoration: BoxDecoration(
-                                color: Color(0xFF296e48),
+                                color: const Color(0xFF296e48),
                                 borderRadius: BorderRadius.circular(5),
                               ),
                             ),
@@ -325,22 +341,29 @@ class _ContactsListState extends State<ContactsList> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    
+    final Color textColor = Theme.of(context).colorScheme.onSurface;
+    final Color cardColor = Theme.of(context).cardTheme.color!;
+    final Color searchFillColor = isDarkMode 
+        ? Theme.of(context).colorScheme.surfaceContainerHighest 
+        : Colors.grey[200]!;
     
     return Scaffold(
       appBar: AppBar(
         title: Text('Contacts', 
-          style: TextStyle(color: colorScheme.onSurface)),
-        backgroundColor: theme.appBarTheme.backgroundColor,
-        iconTheme: IconThemeData(color: colorScheme.onSurface),
+          style: TextStyle(color: textColor),
+        ),
+        backgroundColor: cardColor,
+        iconTheme: IconThemeData(color: textColor),
       ),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: TextField(
-              cursorColor: colorScheme.secondary,
+              cursorColor: isDarkMode ? Colors.white70 : Colors.grey,
               controller: _searchController,
               onChanged: (value) {
                 setState(() {
@@ -349,10 +372,9 @@ class _ContactsListState extends State<ContactsList> {
               },
               decoration: InputDecoration(
                 hintText: 'Rechercher un contact...',
-                hintStyle: TextStyle(color: colorScheme.onSurfaceVariant.withOpacity(0.7)),
-                prefixIcon: Icon(Icons.search, color: colorScheme.onSurfaceVariant),
+                prefixIcon: Icon(Icons.search, color: isDarkMode ? Colors.white70 : Colors.grey),
                 filled: true,
-                fillColor: theme.inputDecorationTheme.fillColor ?? colorScheme.surfaceVariant.withOpacity(0.3),
+                fillColor: searchFillColor,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30),
                   borderSide: BorderSide.none,
@@ -370,33 +392,55 @@ class _ContactsListState extends State<ContactsList> {
 
   Widget _buildUserList() {
     final currentUser = FirebaseAuth.instance.currentUser;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final subtitleColor = isDarkMode ? Colors.white70 : Colors.grey[600];
     
     if (currentUser == null) {
-      return Center(child: Text('Non connecté', 
-        style: TextStyle(color: colorScheme.onSurface)));
+      return Center(
+        child: Text('Non connecté', style: TextStyle(color: textColor)),
+      );
     }
-  
+    
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .where(FieldPath.documentId, isNotEqualTo: currentUser.uid)
-          .snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Text('Une erreur est survenue', 
-            style: TextStyle(color: colorScheme.error));
-        }
+  stream: FirebaseFirestore.instance
+      .collection('users')
+      .where('role', whereIn: ['admin', 'partenaire'])
+      .snapshots(),
+  builder: (context, snapshot) {
+    if (snapshot.hasError) {
+      return Text('Une erreur est survenue', style: TextStyle(color: textColor));
+    }
 
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return Center(child: CircularProgressIndicator(color: colorScheme.primary));
-        }
-      
-        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-          return Center(child: Text('Aucun contact disponible', 
-            style: TextStyle(color: colorScheme.onSurfaceVariant)));
-        }
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return Center(
+        child: CircularProgressIndicator(
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      );
+    }
+
+    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+      return Center(
+        child: Text('Aucun contact disponible', style: TextStyle(color: subtitleColor)),
+      );
+    }
+
+    final users = snapshot.data!.docs.where(
+      (doc) => doc.id != currentUser.uid,
+    ).toList();
+
+    if (users.isEmpty) {
+      return Center(
+        child: Text('Aucun contact disponible', style: TextStyle(color: subtitleColor)),
+      );
+    }
+
+  
+  
+
+
 
         return ListView(
           children: snapshot.data!.docs
@@ -406,17 +450,20 @@ class _ContactsListState extends State<ContactsList> {
       },
     );
   }
-
+  
   Widget _buildUserListItem(DocumentSnapshot document) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final subtitleColor = isDarkMode ? Colors.white70 : Colors.grey[600];
+    
     Map<String, dynamic> data = document.data()! as Map<String, dynamic>;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
     final String firstName = data['prenom'] ?? data['firstName'] ?? data['nom_utilisateur'] ?? 'Utilisateur';
     final String lastName = data['nom'] ?? data['lastName'] ?? '';
     final String fullName = '$firstName $lastName'.trim();
     final String? photoUrl = data['image'] ?? data['imageUrl'] ?? data['photo'] ?? data['avatar'];
-  
+    
     if (_searchQuery.isNotEmpty &&
         !fullName.toLowerCase().contains(_searchQuery)) {
       return const SizedBox.shrink();
@@ -429,11 +476,11 @@ class _ContactsListState extends State<ContactsList> {
             ? NetworkImage(photoUrl)
             : const AssetImage('assets/default_avatar.png') as ImageProvider,
       ),
-      title: Text(fullName, style: TextStyle(color: colorScheme.onSurface)),
+      title: Text(fullName, style: TextStyle(color: textColor)),
       subtitle: data['role'] != null 
-        ? Text(data['role'], style: TextStyle(color: colorScheme.onSurfaceVariant)) 
-        : null,
-      trailing: Icon(Iconsax.message_outline, color: Color(0xFF296e48)),
+          ? Text(data['role'], style: TextStyle(color: subtitleColor)) 
+          : null,
+      trailing: Icon(Iconsax.message_outline, color: const Color(0xFF296e48)),
       onTap: () {
         Navigator.push(
           context,

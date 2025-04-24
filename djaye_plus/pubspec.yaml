@@ -90,6 +90,7 @@ flutter:
   assets:
     - assets/images/
     - assets/keys/
+    - assets/default_avatar.png
     - .env
   #   - images/a_dot_ham.jpeg
 

@@ -44,7 +44,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
   late HoursManager? _currentHoursManager;
   double _prixMinimum = 0.0;
   double _prixMaximum = 150000.0;
-  List<String> _tags = [];
+  final List<String> _tags = [];
   
   bool _shouldShowPriceRange() {
     if (selectedCategory == null) return false;
@@ -286,21 +286,25 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
     };
   }
   
-  void _handleSuccess(String lieuId) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Lieu créé avec succès!'),
-        backgroundColor: Colors.green,
-      )
-    );
+ void _handleSuccess(String lieuId) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text('Lieu créé avec succès!'),
+      backgroundColor: Colors.green,
+      duration: Duration(seconds: 2), 
+    ),
+  );
 
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => LocationManagementScreen()),
-      (route) => false,
-    );
-  }
+  
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (_) => LocationManagementScreen(),
+    ),
+  );
+  
 
+}
   void _handleError(dynamic error) {
     debugPrint('Erreur lors de la soumission: $error');
     

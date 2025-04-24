@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
@@ -9,25 +10,47 @@ class StatisticsScreen extends StatefulWidget {
 }
 
 class _StatisticsScreenState extends State<StatisticsScreen> {
-  // Données pour le graphique d'activité récente (7 derniers jours)
-  final List<Map<String, dynamic>> weeklyActivityData = [
-    {'day': 'Lun', 'visits': 12, 'reservations': 8},
-    {'day': 'Mar', 'visits': 16, 'reservations': 10},
-    {'day': 'Mer', 'visits': 14, 'reservations': 9},
-    {'day': 'Jeu', 'visits': 22, 'reservations': 15},
-    {'day': 'Ven', 'visits': 28, 'reservations': 18},
-    {'day': 'Sam', 'visits': 35, 'reservations': 24},
-    {'day': 'Dim', 'visits': 30, 'reservations': 20},
-  ];
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  List<DocumentSnapshot> _popularPlaces = [];
+  List<DocumentSnapshot> _popularEvents = [];
+  List<DocumentSnapshot> _recentActivities = [];
+  List<DocumentSnapshot> _partners = [];
 
-  // Données pour le graphique de performance des partenaires
-  final List<Map<String, dynamic>> partnerPerformanceData = [
-    {'partner': 'Partner A', 'performance': 85, 'color': Colors.blue},
-    {'partner': 'Partner B', 'performance': 72, 'color': Colors.green},
-    {'partner': 'Partner C', 'performance': 90, 'color': Colors.orange},
-    {'partner': 'Partner D', 'performance': 65, 'color': Colors.purple},
-    {'partner': 'Partner E', 'performance': 78, 'color': Colors.red},
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _fetchStatisticsData();
+  }
+
+  Future<void> _fetchStatisticsData() async {
+    final placesQuery = await _firestore.collection('lieux')
+      .orderBy('views', descending: true)
+      .limit(5)
+      .get();
+    
+    final eventsQuery = await _firestore.collection('evenements')
+      .orderBy('views', descending: true)
+      .limit(5)
+      .get();
+    
+    final activitiesQuery = await _firestore.collection('activities')
+      .orderBy('timestamp', descending: true)
+      .limit(7)
+      .get();
+    
+   final partnersQuery = await _firestore.collection('partenariats')
+  .where('status', isEqualTo: 'Actif') 
+  .get();
+
+    if (mounted) {
+      setState(() {
+        _popularPlaces = placesQuery.docs;
+        _popularEvents = eventsQuery.docs;
+        _recentActivities = activitiesQuery.docs;
+        _partners = partnersQuery.docs;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,8 +63,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         title: Text('📊 Statistiques', style: TextStyle(color: theme.appBarTheme.foregroundColor)),
         actions: [
           IconButton(
-            icon: Icon(Icons.date_range, color: theme.appBarTheme.foregroundColor),
-            onPressed: () => _showDateRangePicker(),
+            icon: Icon(Icons.refresh, color: theme.appBarTheme.foregroundColor),
+            onPressed: _fetchStatisticsData,
           ),
           IconButton(
             icon: Icon(Icons.download, color: theme.appBarTheme.foregroundColor),
@@ -56,16 +79,17 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           children: [
             _buildStatCard(
               title: "Lieux Populaires",
-              subtitle: "Top 5 des lieux les plus visités",
+              subtitle: "Top 5 des lieux les plus vues",
               child: Column(
-                children: List.generate(
-                  5,
-                  (index) => _buildRankingItem(
+                children: _popularPlaces.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final place = entry.value;
+                  return _buildRankingItem(
                     rank: index + 1,
-                    name: "Lieu #${index + 1}",
-                    value: "1${5 - index}43 vues",
-                  ),
-                ),
+                    name: place['nom'] ?? 'Lieu sans nom',
+                    value: "${place['views'] ?? 0} vues",
+                  );
+                }).toList(),
               ),
             ),
             SizedBox(height: 16),
@@ -73,36 +97,29 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               title: "Événements Populaires",
               subtitle: "Top 5 des événements avec le plus de réservations",
               child: Column(
-                children: List.generate(
-                  5,
-                  (index) => _buildRankingItem(
+                children: _popularEvents.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final event = entry.value;
+                  return _buildRankingItem(
                     rank: index + 1,
-                    name: "Événement #${index + 1}",
-                    value: "${132 - (index * 17)} réservations",
-                  ),
-                ),
+                    name: event['nom'] ?? 'Événement sans titre',
+                    value: "${event['views'] ?? 0} vues",
+                  );
+                }).toList(),
               ),
             ),
             SizedBox(height: 16),
             _buildStatCard(
               title: "Activité Récente",
-              subtitle: "Derniers 7 jours",
+              subtitle: "Dernières activités",
               child: Container(
                 height: 250,
                 padding: EdgeInsets.only(top: 16),
                 child: _buildActivityChart(),
               ),
             ),
-            SizedBox(height: 16),
-            _buildStatCard(
-              title: "Partenariats",
-              subtitle: "Performance des lieux partenaires",
-              child: Container(
-                height: 250,
-                padding: EdgeInsets.only(top: 16),
-                child: _buildPartnerPerformanceChart(),
-              ),
-            ),
+          
+  
           ],
         ),
       ),
@@ -110,117 +127,109 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   }
 
   Widget _buildActivityChart() {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    
-    return BarChart(
-      BarChartData(
-        alignment: BarChartAlignment.spaceAround,
-        barTouchData: BarTouchData(enabled: true),
-        titlesData: FlTitlesData(
-          show: true,
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              getTitlesWidget: (value, meta) {
-                return Padding(
-                  padding: const EdgeInsets.only(top: 8.0),
-                  child: Text(
-                    weeklyActivityData[value.toInt()]['day'],
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isDark ? Colors.white70 : Colors.black54,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              getTitlesWidget: (value, meta) {
-                return Text(
-                  '${value.toInt()}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isDark ? Colors.white70 : Colors.black54,
-                  ),
-                );
-              },
-              reservedSize: 28,
-            ),
-          ),
-          rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        ),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: 10,
-          getDrawingHorizontalLine: (value) => FlLine(
-            color: isDark ? Colors.grey[800] : Colors.grey[200],
-            strokeWidth: 1,
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        barGroups: [
-          ...weeklyActivityData.asMap().entries.map((entry) {
-            final idx = entry.key;
-            final data = entry.value;
-            return BarChartGroupData(
-              x: idx,
-              barRods: [
-                BarChartRodData(
-                  toY: data['visits'].toDouble(),
-                  color: theme.colorScheme.primary,
-                  width: 12,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                BarChartRodData(
-                  toY: data['reservations'].toDouble(),
-                  color: theme.colorScheme.secondary,
-                  width: 12,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ],
-              barsSpace: 4,
-            );
-          }),
-        ],
-      ),
-    );
+  final theme = Theme.of(context);
+  final isDark = theme.brightness == Brightness.dark;
+
+  final Map<String, Map<String, int>> dailyActivities = {};
+  
+  for (final activity in _recentActivities) {
+    final date = (activity['timestamp'] as Timestamp).toDate();
+    final dayKey = '${date.day}/${date.month}';
+    final actionType = activity['actionType'] ?? 'autre';
+
+    dailyActivities.putIfAbsent(dayKey, () => {});
+    dailyActivities[dayKey]![actionType] = (dailyActivities[dayKey]![actionType] ?? 0) + 1;
   }
 
-  Widget _buildPartnerPerformanceChart() {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    
-    return PieChart(
-      PieChartData(
-        sectionsSpace: 2,
-        centerSpaceRadius: 60,
-        sections: partnerPerformanceData.map((partner) {
-          return PieChartSectionData(
-            color: partner['color'],
-            value: partner['performance'].toDouble(),
-            title: '${partner['performance']}%',
-            radius: 30,
-            titleStyle: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          );
-        }).toList(),
-        pieTouchData: PieTouchData(
-          touchCallback: (FlTouchEvent event, pieTouchResponse) {
-            // Vous pouvez ajouter une interaction ici si nécessaire
-          },
+  final days = dailyActivities.keys.toList();
+  final actionTypes = _recentActivities
+      .map((a) => a['actionType'] as String?)
+      .whereType<String>()
+      .toSet()
+      .toList();
+
+  final actionColors = {
+    'create': Colors.green,
+    'update': Colors.blue,
+    'delete': Colors.red,
+    'view': Colors.amber,
+    'autre': Colors.grey,
+  };
+
+  return BarChart(
+    BarChartData(
+      alignment: BarChartAlignment.spaceAround,
+      barTouchData: BarTouchData(enabled: true),
+      titlesData: FlTitlesData(
+        show: true,
+        bottomTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            getTitlesWidget: (value, meta) {
+              if (value.toInt() >= days.length) return Container();
+              return Padding(
+                padding: const EdgeInsets.only(top: 8.0),
+                child: Text(
+                  days[value.toInt()],
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: isDark ? Colors.white70 : Colors.black54,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        leftTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            getTitlesWidget: (value, meta) {
+              return Text(
+                '${value.toInt()}',
+                style: TextStyle(
+                  fontSize: 10,
+                  color: isDark ? Colors.white70 : Colors.black54,
+                ),
+              );
+            },
+            reservedSize: 28,
+          ),
         ),
       ),
-    );
-  }
+      gridData: FlGridData(
+        show: true,
+        drawVerticalLine: false,
+        horizontalInterval: 1,
+        getDrawingHorizontalLine: (value) => FlLine(
+          color: isDark ? Colors.grey[800]! : Colors.grey[200]!,
+          strokeWidth: 1,
+        ),
+      ),
+      borderData: FlBorderData(show: false),
+      barGroups: days.asMap().entries.map((dayEntry) {
+        final dayIndex = dayEntry.key;
+        final dayActivities = dailyActivities[dayEntry.value]!;
+        
+        return BarChartGroupData(
+          x: dayIndex,
+          barRods: actionTypes.map((actionType) {
+            return BarChartRodData(
+              toY: (dayActivities[actionType] ?? 0).toDouble(),
+              color: actionColors[actionType] ?? Colors.grey,
+              width: 12,
+              borderRadius: BorderRadius.circular(4),
+            );
+          }).toList(),
+          barsSpace: 4,
+        );
+      }).toList(),
+    ),
+  );
+}
+
+
+
+
 
   Widget _buildStatCard({
     required String title,
@@ -302,38 +311,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 
-  void _showDateRangePicker() {
-    final theme = Theme.of(context);
-    
-    showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2023),
-      lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: theme.brightness == Brightness.dark 
-              ? ThemeData.dark().copyWith(
-                  colorScheme: ColorScheme.dark(
-                    primary: theme.colorScheme.primary,
-                    onPrimary: Colors.white,
-                    surface: theme.cardColor,
-                    onSurface: theme.textTheme.bodyLarge?.color ?? Colors.white,
-                  ),
-                )
-              : ThemeData.light().copyWith(
-                  colorScheme: ColorScheme.light(
-                    primary: theme.colorScheme.primary,
-                    onPrimary: Colors.white,
-                    surface: theme.cardColor,
-                    onSurface: theme.textTheme.bodyLarge?.color ?? Colors.black,
-                  ),
-                ),
-          child: child!,
-        );
-      },
-    );
-  }
-
   void _exportStatistics() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -343,3 +320,4 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 }
+

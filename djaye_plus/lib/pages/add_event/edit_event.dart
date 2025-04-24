@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/components/date_time_picker.dart';
 import 'package:djaye_plus/components/location_picker.dart';
 import 'package:djaye_plus/components/photo_upload.dart';
+import 'package:djaye_plus/components/tag_selection.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -38,6 +39,8 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
   double _prixEntree = 0.0;
   DateTime _dateDebut = DateTime.now().add(Duration(days: 1));
   DateTime _dateFin = DateTime.now().add(Duration(days: 1, hours: 3));
+    List<String> _selectedTags = [];
+
   
   List<String> facilitiesOptions = [
     'Parking',
@@ -155,6 +158,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
               DateTime.now().add(Duration(days: 1, hours: 3)));
           _dateFin = (data['dateFin'] as Timestamp?)?.toDate() ?? 
               DateTime.now().add(Duration(days: 1, hours: 3));
+               _selectedTags = List<String>.from(data['tags'] ?? []);
           _facilities = List<String>.from(data['equipements'] ?? []);
           _locationData = {
             'lieuId': data['lieuId'] ?? '',
@@ -266,6 +270,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
         'equipements': _facilities,
         'updatedAt': FieldValue.serverTimestamp(),
         'images': imageUrls,
+        'tags': _selectedTags,
       };
 
       print("Mise à jour de l'evenement dans Firestore");
@@ -838,7 +843,16 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
                 );
               }).toList(),
             ),
-            SizedBox(height: 20),
+             SizedBox(height: 20),
+            TagSelectionWidget(
+  initialSelectedTags: _selectedTags,
+  onTagsChanged: (newTags) {
+    setState(() {
+      _selectedTags = newTags;
+    });
+  },
+  isEditMode: true,
+)
           ],
         ),
       ),
@@ -865,7 +879,7 @@ class AnimatedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    Theme.of(context);
     
     return TweenAnimationBuilder(
       duration: Duration(milliseconds: 500),

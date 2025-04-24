@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/components/photo_upload.dart';
 import 'package:djaye_plus/components/pick_availableHours.dart';
 import 'package:djaye_plus/components/pick_maps.dart';
+import 'package:djaye_plus/components/tag_selection.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:djaye_plus/providers/theme_provider.dart';
 import 'package:flutter/material.dart';
@@ -59,6 +60,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
   List<String> _facilities = [];
   Map<String, dynamic> locationData = {};
   late HoursManager? _currentHoursManager;
+    List<String> _selectedTags = [];
 
   List<String> facilitiesOptions = [
     'Parking',
@@ -148,7 +150,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
           _prixMinimum = (data['prixMinimum'] as num?)?.toDouble() ?? 0.0;
           _prixMaximum = (data['prixMaximum'] as num?)?.toDouble() ?? 150000.0;
           _facilities = List<String>.from(data['equipements'] ?? []);
-
+           _selectedTags = List<String>.from(data['tags'] ?? []);
           _initialImageUrls = List<String>.from(data['images'] ?? []);
           _initialCoverIndex = data['coverImageIndex'] as int?;
           print(
@@ -914,7 +916,17 @@ class EditLocationScreenState extends State<EditLocationScreen>
               onHoursChanged: (manager) {
                 if (mounted) setState(() => _currentHoursManager = manager);
               },
-            )
+            ),
+              SizedBox(height: 20),
+            TagSelectionWidget(
+  initialSelectedTags: _selectedTags,
+  onTagsChanged: (newTags) {
+    setState(() {
+      _selectedTags = newTags;
+    });
+  },
+  isEditMode: true,
+)
           ],
         ),
       ),
