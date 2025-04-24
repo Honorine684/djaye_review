@@ -8,6 +8,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'dart:io';
+import 'package:djaye_plus/providers/theme_provider.dart';
+import 'package:provider/provider.dart';
 
 class AddEvent extends StatefulWidget {
   const AddEvent({super.key});
@@ -29,7 +31,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   AnimationController? _animationController;
   Animation<double>? _nextButtonAnimation;
   
-  // Nouvelles propriétés pour stocker directement les images sélectionnées
   List<File> _selectedImages = [];
   int? _coverImageIndex;
   
@@ -154,7 +155,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
           .doc(currentUser.uid)
           .get();
           
-      // ignore: prefer_interpolation_to_compose_strings
       String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
       
       final formData = await _prepareFormData();
@@ -180,13 +180,15 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
         formData['tags'],
         formData['imageCouverture'],
       );
-        await ActivityService().addActivity(
-  elementId: eventRef.id,
-  elementName: formData['nom'],
-  actionType: 'create',
-  elementType: 'evenement',
-  userId: currentUser.uid,
-);
+      
+      await ActivityService().addActivity(
+        elementId: eventRef.id,
+        elementName: formData['nom'],
+        actionType: 'create',
+        elementType: 'evenement',
+        userId: currentUser.uid,
+      );
+      
       _handleSuccess(eventRef.id);
     } catch (e) {
       _handleError(e);
@@ -200,7 +202,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       return false;
     }
 
-    // Utiliser directement _selectedImages au lieu d'accéder à l'état de PhotoUpload
     if (_selectedImages.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Veuillez ajouter au moins une image'))
@@ -233,7 +234,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   }
 
   Future<Map<String, dynamic>> _prepareFormData() async {
-    // Utiliser directement _selectedImages au lieu d'accéder à l'état de PhotoUpload
     if (_selectedImages.isEmpty) {
       throw Exception("Veuillez ajouter au moins une image");
     }
@@ -244,7 +244,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       throw Exception("Aucune image n'a pu être uploadée");
     }
 
-    // Utiliser _coverImageIndex ou 0 si non défini
     final coverImageIndex = (_coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
 
     if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
@@ -268,7 +267,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       'equipements': _facilities,
       'images': imageUrls,
       'imageCouverture': imageUrls[coverImageIndex],
-      'tags':_tags
+      'tags': _tags
     };
   }
 
@@ -307,21 +306,22 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final theme = themeProvider.getTheme();
+
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.appBarTheme.backgroundColor,
         elevation: 0,
         title: Text(
           'Ajouter un événement',
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.bold,
-          ),
+          style: theme.appBarTheme.titleTextStyle,
         ),
         centerTitle: true,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, color: Colors.black87),
+          icon: Icon(Icons.arrow_back_ios, color: theme.iconTheme.color),
           onPressed: () {
             if (_currentPage == 0) {
               Navigator.pop(context);
@@ -337,46 +337,46 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CircularProgressIndicator(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: theme.colorScheme.primary,
                   ),
                   SizedBox(height: 16),
                   Text(
                     'Création de l\'événement en cours...',
-                    style: TextStyle(fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: theme.colorScheme.onSurface,
+                    ),
                   ),
                 ],
               ),
             )
           : Column(
               children: [
-                
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16.0),
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 24.0),
                     child: Column(
                       children: [
-                        
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildStepLabel('Informations', 0),
-                            _buildStepLabel('Date & Lieu', 1),
-                            _buildStepLabel('Détails', 2),
-                            _buildStepLabel('Photos', 3),
+                            _buildStepLabel('Informations', 0, theme),
+                            _buildStepLabel('Date & Lieu', 1, theme),
+                            _buildStepLabel('Détails', 2, theme),
+                            _buildStepLabel('Photos', 3, theme),
                           ],
                         ),
                         SizedBox(height: 8),
-                        
                         SizedBox(
                           height: 6,
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(3),
                             child: LinearProgressIndicator(
                               value: (_currentPage + 1) / _totalPages,
-                              backgroundColor: Colors.grey[300],
+                              backgroundColor: isDarkMode ? Colors.grey[800] : Colors.grey[300],
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                Theme.of(context).colorScheme.primary,
+                                theme.colorScheme.primary,
                               ),
                             ),
                           ),
@@ -386,7 +386,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                   ),
                 ),
 
-                
                 Expanded(
                   child: PageView(
                     controller: _pageController,
@@ -397,19 +396,18 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                       });
                     },
                     children: [
-                      _buildInfosBaseForm(),
+                      _buildInfosBaseForm(theme),
                       _buildDateLocationForm(),
-                      _buildDetailsForm(),
+                      _buildDetailsForm(theme),
                       _buildPhotosForm(),
                     ],
                   ),
                 ),
 
-                
                 Container(
                   padding: EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: theme.cardTheme.color,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withOpacity(0.05),
@@ -422,28 +420,26 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      
                       _currentPage > 0
                           ? TextButton.icon(
                               icon: Icon(Icons.arrow_back),
                               label: Text('Retour'),
                               onPressed: _previousPage,
                               style: TextButton.styleFrom(
-                                foregroundColor: Colors.grey[700],
+                                foregroundColor: theme.colorScheme.onSurface.withOpacity(0.7),
                                 padding: EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 12),
                               ),
                             )
                           : SizedBox(width: 100),
 
-                      
                       ScaleTransition(
                         scale: _nextButtonAnimation!,
                         child: ElevatedButton(
                           onPressed: _nextPage,
                           style: ElevatedButton.styleFrom(
                             foregroundColor: Colors.white,
-                            backgroundColor: Theme.of(context).colorScheme.primary,
+                            backgroundColor: theme.colorScheme.primary,
                             padding:
                                 EdgeInsets.symmetric(vertical: 12, horizontal: 32),
                             shape: RoundedRectangleBorder(
@@ -482,23 +478,22 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     );
   }
 
-  Widget _buildStepLabel(String label, int step) {
+  Widget _buildStepLabel(String label, int step, ThemeData theme) {
     bool isActive = _currentPage >= step;
     bool isCurrent = _currentPage == step;
 
     return Column(
       children: [
-        
         AnimatedContainer(
           duration: Duration(milliseconds: 300),
           height: 30,
           width: 30,
           decoration: BoxDecoration(
             color: isCurrent
-                ? Theme.of(context).colorScheme.primary
+                ? theme.colorScheme.primary
                 : isActive
-                    ? Theme.of(context).colorScheme.primary.withOpacity(0.7)
-                    : Colors.grey[300],
+                    ? theme.colorScheme.primary.withOpacity(0.7)
+                    : theme.dividerTheme.color,
             shape: BoxShape.circle,
           ),
           child: Center(
@@ -509,22 +504,21 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                     : Text(
                         (step + 1).toString(),
                         style: TextStyle(
-                          color: Colors.grey[600],
+                          color: theme.colorScheme.onSurface.withOpacity(0.6),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
           ),
         ),
         SizedBox(height: 4),
-        
         Text(
           label,
           style: TextStyle(
             color: isCurrent
-                ? Theme.of(context).colorScheme.primary
+                ? theme.colorScheme.primary
                 : isActive
-                    ? Colors.black87
-                    : Colors.grey,
+                    ? theme.colorScheme.onSurface
+                    : theme.colorScheme.onSurface.withOpacity(0.5),
             fontSize: 12,
             fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
           ),
@@ -533,7 +527,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     );
   }
 
-  Widget _buildInfosBaseForm() {
+  Widget _buildInfosBaseForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[0],
@@ -545,36 +539,38 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: theme.colorScheme.onSurface,
               ),
             ),
             SizedBox(height: 8),
             Text(
               'Parlez-nous de cet événement',
               style: TextStyle(
-                color: Colors.grey[600],
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
                 fontSize: 14,
               ),
             ),
             SizedBox(height: 24),
 
-            
             TextFormField(
               controller: _nomController,
+              style: TextStyle(color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Nom de l\'événement',
                 hintText: 'ex: Festival de musique',
-                prefixIcon: Icon(Icons.event),
+                prefixIcon: Icon(Icons.event, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
@@ -585,23 +581,25 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
             ),
             SizedBox(height: 20),
 
-            
             TextFormField(
               controller: _descriptionController,
+              style: TextStyle(color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Description',
                 hintText: 'Décrivez cet événement',
-                prefixIcon: Icon(Icons.description),
+                prefixIcon: Icon(Icons.description, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               maxLines: 5,
               validator: (value) {
@@ -613,27 +611,40 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
             ),
             SizedBox(height: 20),
 
-            
             DropdownButtonFormField<Categorie>(
+              dropdownColor: theme.cardTheme.color,
               decoration: InputDecoration(
                 labelText: 'Catégorie',
                 hintText: 'Sélectionnez une catégorie',
-                prefixIcon: Icon(Icons.category),
+                prefixIcon: Icon(Icons.category, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
+                ),
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               value: selectedCategory,
               validator: (value) => value == null ? 'Ce champ est obligatoire' : null,
               items: [
                 DropdownMenuItem<Categorie>(
                   value: null,
-                  child: Text('Sélectionnez une catégorie', style: TextStyle(color: Colors.grey)),
+                  child: Text('Sélectionnez une catégorie', 
+                      style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4))),
                 ),
                 ...categories.map((categorie) {
                   return DropdownMenuItem<Categorie>(
                     value: categorie,
-                    child: Text(categorie.nom),
+                    child: Text(categorie.nom, 
+                        style: TextStyle(color: theme.colorScheme.onSurface)),
                   );
                 }),
               ],
@@ -660,7 +671,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
               ),
             ),
             SizedBox(height: 8),
@@ -673,7 +683,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
             ),
             SizedBox(height: 24),
 
-            
             DateTimePicker(
               labelText: 'Date et heure de début',
               icon: Icons.calendar_today,
@@ -681,8 +690,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               onDateTimeChanged: (dateTime) {
                 setState(() {
                   _dateDebut = dateTime;
-                  
-                  
                   if (_dateFin.isBefore(_dateDebut)) {
                     _dateFin = _dateDebut.add(Duration(hours: 3));
                   }
@@ -691,7 +698,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
             ),
             SizedBox(height: 20),
 
-            
             DateTimePicker(
               labelText: 'Date et heure de fin',
               icon: Icons.calendar_today,
@@ -704,7 +710,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
             ),
             SizedBox(height: 20),
 
-            
             LocationPicker(
               onLocationSelected: (locationData) {
                 setState(() {
@@ -720,7 +725,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     );
   }
   
-  Widget _buildDetailsForm() {
+  Widget _buildDetailsForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[2],
@@ -729,16 +734,22 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
           children: [
             Text(
               'Détails de l\'événement',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 22, 
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
             SizedBox(height: 8),
             Text(
               'Informations complémentaires sur l\'événement',
-              style: TextStyle(color: Colors.grey[600], fontSize: 14),
+              style: TextStyle(
+                color: theme.colorScheme.onSurface.withOpacity(0.6), 
+                fontSize: 14,
+              ),
             ),
             SizedBox(height: 24),
 
-            
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -747,16 +758,19 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
                 SizedBox(height: 12),
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: Theme.of(context).colorScheme.primary,
-                    inactiveTrackColor: Colors.grey[300],
+                    activeTrackColor: theme.colorScheme.primary,
+                    inactiveTrackColor: theme.dividerTheme.color,
+                    thumbColor: theme.colorScheme.primary,
                     thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
                     overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
                     valueIndicatorShape: PaddleSliderValueIndicatorShape(),
+                    valueIndicatorColor: theme.colorScheme.primary,
                     valueIndicatorTextStyle: TextStyle(
                       color: Colors.white,
                       fontSize: 12,
@@ -779,7 +793,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                   'Prix: ${_prixEntree.toStringAsFixed(0)} FCFA',
                   style: TextStyle(
                     fontSize: 14,
-                    color: Colors.grey[700],
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
                   ),
                 ),
                 if (_prixEntree == 0)
@@ -788,7 +802,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                     child: Text(
                       'Mettre 0 pour indiquer que l\'entrée est gratuite',
                       style: TextStyle(
-                        color: Colors.green,
+                        color: theme.colorScheme.primary,
                         fontSize: 12,
                         fontStyle: FontStyle.italic,
                       ),
@@ -798,8 +812,12 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
             ),
             SizedBox(height: 20),
 
-            
-            Text('Services disponibles', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text('Services disponibles', 
+                style: TextStyle(
+                  fontWeight: FontWeight.bold, 
+                  fontSize: 16,
+                  color: theme.colorScheme.onSurface,
+                )),
             SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -807,29 +825,39 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               children: facilitiesOptions.map((facility) {
                 final isSelected = _facilities.contains(facility);
                 return FilterChip(
-                  label: Text(facility),
+                  label: Text(facility, 
+                      style: TextStyle(
+                        color: isSelected 
+                            ? theme.colorScheme.primary 
+                            : theme.colorScheme.onSurface,
+                      )),
                   selected: isSelected,
                   onSelected: (selected) => setState(() {
                     selected ? _facilities.add(facility) : _facilities.remove(facility);
                   }),
-                  selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-                  checkmarkColor: Theme.of(context).colorScheme.primary,
+                  selectedColor: theme.colorScheme.primary.withOpacity(0.2),
+                  checkmarkColor: theme.colorScheme.primary,
+                  backgroundColor: theme.cardTheme.color,
                   avatar: isSelected ? Icon(Icons.check, size: 16) : null,
                 );
               }).toList(),
             ),
             SizedBox(height: 20),
-             Text('Tags du lieu', style: TextStyle(fontWeight: FontWeight.bold)),
-          SizedBox(height: 12),
-          TagSelectionWidget(
-            initialSelectedTags: _tags,
-            onTagsChanged: (selectedTags) {
-              setState(() {
-                _tags = selectedTags;
-              });
-            },
-          ),
-        SizedBox(height: 20),
+            Text('Tags du lieu', 
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.onSurface,
+                )),
+            SizedBox(height: 12),
+            TagSelectionWidget(
+              initialSelectedTags: _tags,
+              onTagsChanged: (selectedTags) {
+                setState(() {
+                  _tags = selectedTags;
+                });
+              },
+            ),
+            SizedBox(height: 20),
           ],
         ),
       ),
@@ -842,7 +870,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
         key: _formPageKeys[3],
         child: PhotoUpload(
           key: _photoUploadKey,
-          // Ajout du callback pour récupérer les images sélectionnées
           onImagesChanged: (images, coverIndex) {
             setState(() {
               _selectedImages = images;
@@ -862,6 +889,8 @@ class AnimatedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return TweenAnimationBuilder(
       duration: Duration(milliseconds: 500),
       curve: Curves.easeOutCubic,
@@ -877,6 +906,7 @@ class AnimatedCard extends StatelessWidget {
       },
       child: Card(
         elevation: 0,
+        color: theme.cardTheme.color,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -885,4 +915,4 @@ class AnimatedCard extends StatelessWidget {
       ),
     );
   }
-  }
+}

@@ -1,7 +1,10 @@
-import 'package:djaye_plus/notification/notification_model.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:provider/provider.dart';
+import 'package:djaye_plus/providers/theme_provider.dart';
+import 'package:djaye_plus/notification/notification_model.dart';
+
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -11,27 +14,34 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-  Map<String, dynamic> _getNotificationStyle(String type) {
+  Map<String, dynamic> _getNotificationStyle(String type, BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDarkMode = themeProvider.isDarkMode;
+
     switch (type) {
       case 'lieu':
         return {
           'icon': Icons.place_outlined,
-          'color': Colors.blue[700],
+          'color': isDarkMode ? const Color(0xFF6C9EFF) : Colors.blue[700],
+          'bgColor': isDarkMode ? const Color(0xFF1E2B3D) : Colors.blue[50],
         };
       case 'event':
         return {
           'icon': Icons.event_outlined,
-          'color': Colors.purple[700],
+          'color': isDarkMode ? const Color(0xFFBB86FC) : Colors.purple[700],
+          'bgColor': isDarkMode ? const Color(0xFF2D2439) : Colors.purple[50],
         };
       case 'message':
         return {
           'icon': Icons.message_outlined,
-          'color': Colors.orange[700],
+          'color': isDarkMode ? const Color(0xFFFFB74D) : Colors.orange[700],
+          'bgColor': isDarkMode ? const Color(0xFF332B22) : Colors.orange[50],
         };
       default:
         return {
           'icon': Icons.notifications_outlined,
-          'color': Colors.grey[700],
+          'color': isDarkMode ? Colors.grey[300] : Colors.grey[700],
+          'bgColor': isDarkMode ? const Color(0xFF272235) : Colors.grey[100],
         };
     }
   }
@@ -198,21 +208,26 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final theme = themeProvider.getTheme();
+    final isDarkMode = themeProvider.isDarkMode;
+
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           'Notifications',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: Colors.black87,
+            color: theme.colorScheme.onSurface,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: theme.colorScheme.surface,
         elevation: 0,
+        iconTheme: IconThemeData(color: theme.colorScheme.onSurface),
         actions: [
           IconButton(
-            icon: Icon(Icons.more_vert, color: Colors.black87),
+            icon: Icon(Icons.more_vert, color: theme.colorScheme.onSurface),
             onPressed: () {
               // Options supplémentaires
             },
@@ -232,26 +247,43 @@ class _NotificationsPageState extends State<NotificationsPage> {
           if (snapshot.hasError) {
             print("Erreur de snapshot: ${snapshot.error}");
             return Center(
-                child: Text("Erreur de chargement des notifications"));
+                child: Text("Erreur de chargement des notifications",
+                    style: TextStyle(color: theme.colorScheme.onSurface)));
           }
 
           if (FirebaseAuth.instance.currentUser == null) {
             return Center(
                 child: Text(
-                    "Veuillez vous connecter pour voir les notifications"));
+                    "Veuillez vous connecter pour voir les notifications",
+                    style: TextStyle(color: theme.colorScheme.onSurface)));
           }
 
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
             return Center(
-              child: Text(
-                'Aucune notification',
-                style: TextStyle(color: Colors.grey),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.notifications_off_outlined,
+                    size: 64,
+                    color: theme.colorScheme.onSurface.withOpacity(0.4),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Aucune notification',
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface.withOpacity(0.6),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             );
           }
 
           return ListView.builder(
-            padding: EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
             itemCount: snapshot.data!.docs.length,
             itemBuilder: (context, index) {
               final notification = snapshot.data!.docs[index];
@@ -262,28 +294,40 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 notificationData['lieuId']?.toString(),
                 notificationData['eventId']?.toString(),
               );
-              final style = _getNotificationStyle(type);
+              final style = _getNotificationStyle(type, context);
+              final isRead = notificationData['isRead'] == true;
 
               return Container(
-                margin: EdgeInsets.only(bottom: 12),
+                margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.grey.withOpacity(0.1),
-                      spreadRadius: 2,
-                      blurRadius: 5,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
+                  border: isDarkMode
+                      ? Border.all(color: const Color(0xFF3E3651).withOpacity(0.5), width: 1)
+                      : null,
+                  boxShadow: isDarkMode
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 4,
+                            offset: Offset(0, 2),
+                          )
+                        ]
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.05),
+                            spreadRadius: 1,
+                            blurRadius: 5,
+                            offset: Offset(0, 3),
+                          )
+                        ],
                 ),
                 child: ListTile(
-                  contentPadding: EdgeInsets.all(12),
+                  contentPadding: const EdgeInsets.all(12),
                   leading: Container(
-                    padding: EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: style['color'].withOpacity(0.1),
+                      color: style['bgColor'],
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
@@ -297,42 +341,54 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       Text(
                         notificationData['body']?.toString() ?? 'Pas de contenu',
                         style: TextStyle(
-                          color: Colors.grey[700],
+                          color: theme.colorScheme.onSurface.withOpacity(0.7),
                           fontSize: 14,
                         ),
                       ),
-                      SizedBox(height: 8),
-                      Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: style['color'].withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          notificationData['isRead'] == true ? 'Lu' : 'Nouveau',
-                          style: TextStyle(
-                            color: style['color'],
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: isRead 
+                                ? (isDarkMode ? style['color'].withOpacity(0.15) : style['color'].withOpacity(0.1))
+                                : (isDarkMode ? style['color'].withOpacity(0.25) : style['color'].withOpacity(0.2)),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              isRead ? 'Lu' : 'Nouveau',
+                              style: TextStyle(
+                                color: style['color'],
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _formatRelativeTime(notificationData['timestamp'] as Timestamp),
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurface.withOpacity(0.5),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  trailing: notificationData['isRead'] == true
-                      ? Text(
-                          _formatRelativeTime(notificationData['timestamp'] as Timestamp),
-                          style: TextStyle(color: Colors.grey[500], fontSize: 12),
-                        )
+                  trailing: isRead 
+                      ? null
                       : ElevatedButton(
                           onPressed: () async {
                             if (notificationData['lieuId'] != null) {
@@ -341,7 +397,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               await _approveEvent(notificationData, notificationId, context);
                             } else {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
+                                const SnackBar(
                                   content: Text("Aucun lieu ou événement associé"),
                                   backgroundColor: Colors.orange,
                                 ),
@@ -349,14 +405,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
                             }
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
+                            backgroundColor: theme.colorScheme.primary,
+                            foregroundColor: Colors.white,
+                            elevation: isDarkMode ? 2 : 1,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            padding: EdgeInsets.symmetric(
+                            padding: const EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 6),
                           ),
-                          child: Text(
+                          child: const Text(
                             "Accepter",
                             style: TextStyle(
                                 color: Colors.white,

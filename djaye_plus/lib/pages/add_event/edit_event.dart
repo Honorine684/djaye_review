@@ -6,11 +6,12 @@ import 'package:djaye_plus/components/photo_upload.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-
+import 'package:provider/provider.dart';
+import 'package:djaye_plus/providers/theme_provider.dart';
 
 class EditEvent extends StatefulWidget {
   final String eventId;
-  const EditEvent({super.key,required this.eventId});
+  const EditEvent({super.key, required this.eventId});
 
   @override
   State<EditEvent> createState() => _EditEventState();
@@ -52,7 +53,8 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
   int? _initialCoverIndex;
   List<Categorie> categories = [];
   Categorie? selectedCategory;
-   @override
+
+  @override
   void initState() {
     super.initState();
     _animationController = AnimationController(
@@ -100,6 +102,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
       );
     }
   }
+
   @override
   void dispose() {
     _pageController.dispose();
@@ -131,71 +134,70 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
     }
   }
 
-Future<void> _loadEventData() async {
-  try {
-    final doc = await FirebaseFirestore.instance
-        .collection('evenements')
-        .doc(widget.eventId)
-        .get();
+  Future<void> _loadEventData() async {
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('evenements')
+          .doc(widget.eventId)
+          .get();
 
-    if (doc.exists) {
-      final data = doc.data() as Map<String, dynamic>;
+      if (doc.exists) {
+        final data = doc.data() as Map<String, dynamic>;
 
-      print(
-          "Données chargées depuis Firestore: ${data.toString().substring(0, min(100, data.toString().length))}...");
-
-      setState(() {
-        _nomController.text = data['nom'] ?? '';
-        _descriptionController.text = data['description'] ?? '';
-        _prixEntree = (data['prixEntree'] as num?)?.toDouble() ?? 0.0;
-        _dateDebut = ((data['dateDebut'] as Timestamp?)?.toDate() ?? 
-            DateTime.now().add(Duration(days: 1, hours: 3)));
-        _dateFin = (data['dateFin'] as Timestamp?)?.toDate() ?? 
-            DateTime.now().add(Duration(days: 1, hours: 3));
-        _facilities = List<String>.from(data['equipements'] ?? []);
-        _locationData = {
-          'lieuId': data['lieuId'] ?? '',
-          'lieuNom': data['lieuNom'] ?? '',
-          'latitude': (data['latitude'] as num?)?.toDouble() ?? 0.0,
-          'longitude': (data['longitude'] as num?)?.toDouble() ?? 0.0,
-          'adresse': data['adresse'] ?? '',
-          'ville': data['ville'] ?? '',
-        };
-        print("Données de lieu chargées: ${_locationData['lieuNom']} (${_locationData['adresse']})");
-
-        _initialImageUrls = List<String>.from(data['images'] ?? []);
-        _initialCoverIndex = data['coverImageIndex'] as int?;
         print(
-            "${_initialImageUrls.length} images initiales chargées, coverIndex: $_initialCoverIndex");
-        String? idCategorie = data['categorieId'];
-        print("ID Catégorie chargée: $idCategorie");
-        if (idCategorie != null && categories.isNotEmpty) {
-          selectedCategory = categories.firstWhere(
-              (c) => c.idCategorie == idCategorie,
-              orElse: () => categories.first);
-          print(
-              "Catégorie sélectionnée: ${selectedCategory?.nom ?? 'Aucune'}");
-        }
-      });
-      
-    } else {
-      print("Document non trouvé pour l'ID: ${widget.eventId}");
-    }
-  } catch (e) {
-    print("Erreur lors du chargement: $e");
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Erreur lors du chargement: $e')),
-    );
-  }
-}
+            "Données chargées depuis Firestore: ${data.toString().substring(0, min(100, data.toString().length))}...");
 
- void _submitForm() async {
-       User? currentUser = FirebaseAuth.instance.currentUser;
-      
-      if (currentUser == null) {
-        print("Aucun utilisateur connecté");
-        return;
+        setState(() {
+          _nomController.text = data['nom'] ?? '';
+          _descriptionController.text = data['description'] ?? '';
+          _prixEntree = (data['prixEntree'] as num?)?.toDouble() ?? 0.0;
+          _dateDebut = ((data['dateDebut'] as Timestamp?)?.toDate() ?? 
+              DateTime.now().add(Duration(days: 1, hours: 3)));
+          _dateFin = (data['dateFin'] as Timestamp?)?.toDate() ?? 
+              DateTime.now().add(Duration(days: 1, hours: 3));
+          _facilities = List<String>.from(data['equipements'] ?? []);
+          _locationData = {
+            'lieuId': data['lieuId'] ?? '',
+            'lieuNom': data['lieuNom'] ?? '',
+            'latitude': (data['latitude'] as num?)?.toDouble() ?? 0.0,
+            'longitude': (data['longitude'] as num?)?.toDouble() ?? 0.0,
+            'adresse': data['adresse'] ?? '',
+            'ville': data['ville'] ?? '',
+          };
+          print("Données de lieu chargées: ${_locationData['lieuNom']} (${_locationData['adresse']})");
+
+          _initialImageUrls = List<String>.from(data['images'] ?? []);
+          _initialCoverIndex = data['coverImageIndex'] as int?;
+          print(
+              "${_initialImageUrls.length} images initiales chargées, coverIndex: $_initialCoverIndex");
+          String? idCategorie = data['categorieId'];
+          print("ID Catégorie chargée: $idCategorie");
+          if (idCategorie != null && categories.isNotEmpty) {
+            selectedCategory = categories.firstWhere(
+                (c) => c.idCategorie == idCategorie,
+                orElse: () => categories.first);
+            print(
+                "Catégorie sélectionnée: ${selectedCategory?.nom ?? 'Aucune'}");
+          }
+        });
+      } else {
+        print("Document non trouvé pour l'ID: ${widget.eventId}");
       }
+    } catch (e) {
+      print("Erreur lors du chargement: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors du chargement: $e')),
+      );
+    }
+  }
+
+  void _submitForm() async {
+    User? currentUser = FirebaseAuth.instance.currentUser;
+    
+    if (currentUser == null) {
+      print("Aucun utilisateur connecté");
+      return;
+    }
 
     print("Début de la mise à jour du lieu");
     print("Tentative de chargement du document avec ID: ${widget.eventId}");
@@ -237,18 +239,16 @@ Future<void> _loadEventData() async {
         if (coverImageIndex! >= photoState.allImageUrls.length) {
           coverImageIndex = photoState.allImageUrls.length +
               (photoState.coverImageIndex! - photoState.allImageUrls.length);
-        // ignore: unnecessary_null_comparison
         } else if (coverImageIndex == null && imageUrls.isNotEmpty) {
           coverImageIndex = 0;
         }
 
         print("${newImageUrls.length} nouvelles images téléchargées");
       }
-          print("Vérification des données de localisation");
+      print("Vérification des données de localisation");
       if (_locationData.isEmpty) {
         throw Exception("Veuillez sélectionner une localisation");
       }
-
 
       print("Préparation des données de mise à jour");
       final updateData = {
@@ -259,7 +259,7 @@ Future<void> _loadEventData() async {
         'adresse': _locationData['adresse'],
         'ville': _locationData['ville'],
         'lieuNom': _locationData['lieuNom'],
-        'lieuId':_locationData['lieuId'],
+        'lieuId': _locationData['lieuId'],
         'latitude': _locationData['latitude'] ?? 0.0,
         'longitude': _locationData['longitude'] ?? 0.0,
         'prixEntree': _prixEntree,
@@ -270,20 +270,19 @@ Future<void> _loadEventData() async {
 
       print("Mise à jour de l'evenement dans Firestore");
       await FirebaseFirestore.instance
-    .collection('evenements')
-    .doc(widget.eventId)
-    .update(updateData);
+          .collection('evenements')
+          .doc(widget.eventId)
+          .update(updateData);
       print("Tentative de chargement du document avec ID: ${widget.eventId}");
 
-  
       print("Evenement mis à jour avec succès");
-            await ActivityService().addActivity(
-  elementId: widget.eventId,
-  elementName: _nomController.text,
-  actionType: 'update',
-  elementType: 'evenement',
-  userId: currentUser.uid,
-);
+      await ActivityService().addActivity(
+        elementId: widget.eventId,
+        elementName: _nomController.text,
+        actionType: 'update',
+        elementType: 'evenement',
+        userId: currentUser.uid,
+      );
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('Evenement mis à jour avec succès!'),
         backgroundColor: Colors.green,
@@ -303,21 +302,22 @@ Future<void> _loadEventData() async {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final theme = themeProvider.getTheme();
+
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.appBarTheme.backgroundColor,
         elevation: 0,
         title: Text(
           'Modifier un événement',
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.bold,
-          ),
+          style: theme.appBarTheme.titleTextStyle,
         ),
         centerTitle: true,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, color: Colors.black87),
+          icon: Icon(Icons.arrow_back_ios, color: theme.iconTheme.color),
           onPressed: () {
             if (_currentPage == 0) {
               Navigator.pop(context);
@@ -333,46 +333,46 @@ Future<void> _loadEventData() async {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CircularProgressIndicator(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: theme.colorScheme.primary,
                   ),
                   SizedBox(height: 16),
                   Text(
                     'Modification de l\'événement en cours...',
-                    style: TextStyle(fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: theme.colorScheme.onSurface,
+                    ),
                   ),
                 ],
               ),
             )
           : Column(
               children: [
-                
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16.0),
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 24.0),
                     child: Column(
                       children: [
-                        
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildStepLabel('Informations', 0),
-                            _buildStepLabel('Date & Lieu', 1),
-                            _buildStepLabel('Détails', 2),
-                            _buildStepLabel('Photos', 3),
+                            _buildStepLabel('Informations', 0, theme),
+                            _buildStepLabel('Date & Lieu', 1, theme),
+                            _buildStepLabel('Détails', 2, theme),
+                            _buildStepLabel('Photos', 3, theme),
                           ],
                         ),
                         SizedBox(height: 8),
-                        
                         SizedBox(
                           height: 6,
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(3),
                             child: LinearProgressIndicator(
                               value: (_currentPage + 1) / _totalPages,
-                              backgroundColor: Colors.grey[300],
+                              backgroundColor: isDarkMode ? Colors.grey[800] : Colors.grey[300],
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                Theme.of(context).colorScheme.primary,
+                                theme.colorScheme.primary,
                               ),
                             ),
                           ),
@@ -382,7 +382,6 @@ Future<void> _loadEventData() async {
                   ),
                 ),
 
-                
                 Expanded(
                   child: PageView(
                     controller: _pageController,
@@ -393,19 +392,18 @@ Future<void> _loadEventData() async {
                       });
                     },
                     children: [
-                      _buildInfosBaseForm(),
+                      _buildInfosBaseForm(theme),
                       _buildDateLocationForm(),
-                      _buildDetailsForm(),
+                      _buildDetailsForm(theme),
                       _buildPhotosForm(),
                     ],
                   ),
                 ),
 
-                
                 Container(
                   padding: EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: theme.cardTheme.color,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withOpacity(0.05),
@@ -418,28 +416,26 @@ Future<void> _loadEventData() async {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      
                       _currentPage > 0
                           ? TextButton.icon(
                               icon: Icon(Icons.arrow_back),
                               label: Text('Retour'),
                               onPressed: _previousPage,
                               style: TextButton.styleFrom(
-                                foregroundColor: Colors.grey[700],
+                                foregroundColor: theme.colorScheme.onSurface.withOpacity(0.7),
                                 padding: EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 12),
                               ),
                             )
                           : SizedBox(width: 100),
 
-                      
                       ScaleTransition(
                         scale: _nextButtonAnimation!,
                         child: ElevatedButton(
                           onPressed: _nextPage,
                           style: ElevatedButton.styleFrom(
                             foregroundColor: Colors.white,
-                            backgroundColor: Theme.of(context).colorScheme.primary,
+                            backgroundColor: theme.colorScheme.primary,
                             padding:
                                 EdgeInsets.symmetric(vertical: 12, horizontal: 32),
                             shape: RoundedRectangleBorder(
@@ -478,23 +474,22 @@ Future<void> _loadEventData() async {
     );
   }
 
-  Widget _buildStepLabel(String label, int step) {
+  Widget _buildStepLabel(String label, int step, ThemeData theme) {
     bool isActive = _currentPage >= step;
     bool isCurrent = _currentPage == step;
 
     return Column(
       children: [
-        
         AnimatedContainer(
           duration: Duration(milliseconds: 300),
           height: 30,
           width: 30,
           decoration: BoxDecoration(
             color: isCurrent
-                ? Theme.of(context).colorScheme.primary
+                ? theme.colorScheme.primary
                 : isActive
-                    ? Theme.of(context).colorScheme.primary.withOpacity(0.7)
-                    : Colors.grey[300],
+                    ? theme.colorScheme.primary.withOpacity(0.7)
+                    : theme.dividerTheme.color,
             shape: BoxShape.circle,
           ),
           child: Center(
@@ -505,22 +500,21 @@ Future<void> _loadEventData() async {
                     : Text(
                         (step + 1).toString(),
                         style: TextStyle(
-                          color: Colors.grey[600],
+                          color: theme.colorScheme.onSurface.withOpacity(0.6),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
           ),
         ),
         SizedBox(height: 4),
-        
         Text(
           label,
           style: TextStyle(
             color: isCurrent
-                ? Theme.of(context).colorScheme.primary
+                ? theme.colorScheme.primary
                 : isActive
-                    ? Colors.black87
-                    : Colors.grey,
+                    ? theme.colorScheme.onSurface
+                    : theme.colorScheme.onSurface.withOpacity(0.5),
             fontSize: 12,
             fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
           ),
@@ -529,7 +523,7 @@ Future<void> _loadEventData() async {
     );
   }
 
-  Widget _buildInfosBaseForm() {
+  Widget _buildInfosBaseForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[0],
@@ -541,36 +535,38 @@ Future<void> _loadEventData() async {
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: theme.colorScheme.onSurface,
               ),
             ),
             SizedBox(height: 8),
             Text(
               'Parlez-nous de cet événement',
               style: TextStyle(
-                color: Colors.grey[600],
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
                 fontSize: 14,
               ),
             ),
             SizedBox(height: 24),
 
-            
             TextFormField(
               controller: _nomController,
+              style: TextStyle(color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Nom de l\'événement',
                 hintText: 'ex: Festival de musique',
-                prefixIcon: Icon(Icons.event),
+                prefixIcon: Icon(Icons.event, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
@@ -581,23 +577,25 @@ Future<void> _loadEventData() async {
             ),
             SizedBox(height: 20),
 
-            
             TextFormField(
               controller: _descriptionController,
+              style: TextStyle(color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Description',
                 hintText: 'Décrivez cet événement',
-                prefixIcon: Icon(Icons.description),
+                prefixIcon: Icon(Icons.description, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               maxLines: 5,
               validator: (value) {
@@ -609,27 +607,40 @@ Future<void> _loadEventData() async {
             ),
             SizedBox(height: 20),
 
-            
             DropdownButtonFormField<Categorie>(
+              dropdownColor: theme.cardTheme.color,
               decoration: InputDecoration(
                 labelText: 'Catégorie',
                 hintText: 'Sélectionnez une catégorie',
-                prefixIcon: Icon(Icons.category),
+                prefixIcon: Icon(Icons.category, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
+                ),
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               value: selectedCategory,
               validator: (value) => value == null ? 'Ce champ est obligatoire' : null,
               items: [
                 DropdownMenuItem<Categorie>(
                   value: null,
-                  child: Text('Sélectionnez une catégorie', style: TextStyle(color: Colors.grey)),
+                  child: Text('Sélectionnez une catégorie', 
+                      style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4))),
                 ),
                 ...categories.map((categorie) {
                   return DropdownMenuItem<Categorie>(
                     value: categorie,
-                    child: Text(categorie.nom),
+                    child: Text(categorie.nom, 
+                        style: TextStyle(color: theme.colorScheme.onSurface)),
                   );
                 }),
               ],
@@ -656,7 +667,6 @@ Future<void> _loadEventData() async {
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
               ),
             ),
             SizedBox(height: 8),
@@ -669,7 +679,6 @@ Future<void> _loadEventData() async {
             ),
             SizedBox(height: 24),
 
-            
             DateTimePicker(
               labelText: 'Date et heure de début',
               icon: Icons.calendar_today,
@@ -677,8 +686,6 @@ Future<void> _loadEventData() async {
               onDateTimeChanged: (dateTime) {
                 setState(() {
                   _dateDebut = dateTime;
-                  
-                  
                   if (_dateFin.isBefore(_dateDebut)) {
                     _dateFin = _dateDebut.add(Duration(hours: 3));
                   }
@@ -687,7 +694,6 @@ Future<void> _loadEventData() async {
             ),
             SizedBox(height: 20),
 
-            
             DateTimePicker(
               labelText: 'Date et heure de fin',
               icon: Icons.calendar_today,
@@ -700,7 +706,6 @@ Future<void> _loadEventData() async {
             ),
             SizedBox(height: 20),
 
-            
             LocationPicker(
               onLocationSelected: (locationData) {
                 setState(() {
@@ -716,7 +721,7 @@ Future<void> _loadEventData() async {
     );
   }
 
-  Widget _buildDetailsForm() {
+  Widget _buildDetailsForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[2],
@@ -725,16 +730,22 @@ Future<void> _loadEventData() async {
           children: [
             Text(
               'Détails de l\'événement',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 22, 
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
             SizedBox(height: 8),
             Text(
               'Informations complémentaires sur l\'événement',
-              style: TextStyle(color: Colors.grey[600], fontSize: 14),
+              style: TextStyle(
+                color: theme.colorScheme.onSurface.withOpacity(0.6), 
+                fontSize: 14,
+              ),
             ),
             SizedBox(height: 24),
 
-            
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -743,16 +754,19 @@ Future<void> _loadEventData() async {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
                 SizedBox(height: 12),
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: Theme.of(context).colorScheme.primary,
-                    inactiveTrackColor: Colors.grey[300],
+                    activeTrackColor: theme.colorScheme.primary,
+                    inactiveTrackColor: theme.dividerTheme.color,
+                    thumbColor: theme.colorScheme.primary,
                     thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
                     overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
                     valueIndicatorShape: PaddleSliderValueIndicatorShape(),
+                    valueIndicatorColor: theme.colorScheme.primary,
                     valueIndicatorTextStyle: TextStyle(
                       color: Colors.white,
                       fontSize: 12,
@@ -775,7 +789,7 @@ Future<void> _loadEventData() async {
                   'Prix: ${_prixEntree.toStringAsFixed(0)} FCFA',
                   style: TextStyle(
                     fontSize: 14,
-                    color: Colors.grey[700],
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
                   ),
                 ),
                 if (_prixEntree == 0)
@@ -784,7 +798,7 @@ Future<void> _loadEventData() async {
                     child: Text(
                       'Mettre 0 pour indiquer que l\'entrée est gratuite',
                       style: TextStyle(
-                        color: Colors.green,
+                        color: theme.colorScheme.primary,
                         fontSize: 12,
                         fontStyle: FontStyle.italic,
                       ),
@@ -794,8 +808,12 @@ Future<void> _loadEventData() async {
             ),
             SizedBox(height: 20),
 
-            
-            Text('Services disponibles', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text('Services disponibles', 
+                style: TextStyle(
+                  fontWeight: FontWeight.bold, 
+                  fontSize: 16,
+                  color: theme.colorScheme.onSurface,
+                )),
             SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -803,13 +821,19 @@ Future<void> _loadEventData() async {
               children: facilitiesOptions.map((facility) {
                 final isSelected = _facilities.contains(facility);
                 return FilterChip(
-                  label: Text(facility),
+                  label: Text(facility, 
+                      style: TextStyle(
+                        color: isSelected 
+                            ? theme.colorScheme.primary 
+                            : theme.colorScheme.onSurface,
+                      )),
                   selected: isSelected,
                   onSelected: (selected) => setState(() {
                     selected ? _facilities.add(facility) : _facilities.remove(facility);
                   }),
-                  selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-                  checkmarkColor: Theme.of(context).colorScheme.primary,
+                  selectedColor: theme.colorScheme.primary.withOpacity(0.2),
+                  checkmarkColor: theme.colorScheme.primary,
+                  backgroundColor: theme.cardTheme.color,
                   avatar: isSelected ? Icon(Icons.check, size: 16) : null,
                 );
               }).toList(),
@@ -841,6 +865,8 @@ class AnimatedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return TweenAnimationBuilder(
       duration: Duration(milliseconds: 500),
       curve: Curves.easeOutCubic,
@@ -856,6 +882,7 @@ class AnimatedCard extends StatelessWidget {
       },
       child: Card(
         elevation: 0,
+        color: Theme.of(context).cardTheme.color,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),

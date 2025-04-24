@@ -1,52 +1,75 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import 'package:djaye_plus/providers/theme_provider.dart'; 
 
 class WalletScreen extends StatelessWidget {
   const WalletScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // Écouter directement les changements du ThemeProvider
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    
+    // Définir les couleurs en fonction du mode
+    final backgroundColor = isDarkMode ? const Color(0xFF0F0B16) : Colors.grey[50];
+    final cardColor = isDarkMode ? const Color(0xFF1A1625) : Colors.white;
+    final textColor = isDarkMode ? Colors.white : Colors.black87;
+    final subtitleColor = isDarkMode ? Colors.grey[400] : Colors.grey[600];
+    final dividerColor = isDarkMode ? const Color(0xFF3E3651) : Colors.grey[300];
+    final primaryColor = const Color(0xFFE94D97);
+    final tertiaryColor = const Color(0xFFFF6B81);
+    
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: backgroundColor,
       appBar: AppBar(
-        /*title: const Text('Mes Revenus'),
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFFD81B60), Color(0xFFEC407A)],
-            ),
-          ),
+        backgroundColor: cardColor,
+        elevation: 0,
+        iconTheme: IconThemeData(color: textColor),
+        /*title: Text(
+          'Mes Revenus',
+          style: TextStyle(color: textColor),
         ),*/
+        
+        // Bouton de test pour changer le thème directement depuis l'écran
+       
       ),
       body: Column(
         children: [
           // Carte de solde
-          _buildEarningsCard(context),
+          _buildEarningsCard(context, isDarkMode, primaryColor, tertiaryColor),
           // Section historique
           Expanded(
-            child: _buildTransactionsHistory(),
+            child: _buildTransactionsHistory(
+              context, 
+              isDarkMode, 
+              cardColor, 
+              textColor, 
+              subtitleColor, 
+              dividerColor, 
+              primaryColor
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildEarningsCard(BuildContext context) {
+  Widget _buildEarningsCard(BuildContext context, bool isDarkMode, Color primaryColor, Color tertiaryColor) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFD81B60), Color(0xFFEC407A)],
+          colors: [primaryColor, tertiaryColor],
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.pink.withOpacity(0.3),
+            color: primaryColor.withOpacity(isDarkMode ? 0.4 : 0.3),
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -138,7 +161,7 @@ class WalletScreen extends StatelessWidget {
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFFD81B60),
+                foregroundColor: primaryColor,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
                 ),
@@ -158,7 +181,15 @@ class WalletScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTransactionsHistory() {
+  Widget _buildTransactionsHistory(
+    BuildContext context, 
+    bool isDarkMode, 
+    Color cardColor, 
+    Color textColor, 
+    Color? subtitleColor, 
+    Color? dividerColor, 
+    Color primaryColor
+  ) {
     final transactions = [
       Transaction(
         id: 'TRX-001',
@@ -207,21 +238,22 @@ class WalletScreen extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Historique des transactions',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
+                    color: textColor,
                   ),
                 ),
                 TextButton(
                   onPressed: () {
                     // Voir tout
                   },
-                  child: const Text(
+                  child: Text(
                     'Voir tout',
                     style: TextStyle(
-                      color: Color(0xFFD81B60),
+                      color: primaryColor,
                     ),
                   ),
                 ),
@@ -229,13 +261,29 @@ class WalletScreen extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: ListView.separated(
-              itemCount: transactions.length,
-              separatorBuilder: (context, index) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final transaction = transactions[index];
-                return _buildTransactionItem(transaction);
-              },
+            child: Container(
+              decoration: BoxDecoration(
+                color: isDarkMode ? const Color(0xFF272235) : Colors.grey[50],
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ListView.separated(
+                itemCount: transactions.length,
+                separatorBuilder: (context, index) => Divider(
+                  height: 1,
+                  color: dividerColor,
+                ),
+                itemBuilder: (context, index) {
+                  final transaction = transactions[index];
+                  return _buildTransactionItem(
+                    transaction, 
+                    context, 
+                    isDarkMode, 
+                    textColor, 
+                    subtitleColor, 
+                    primaryColor
+                  );
+                },
+              ),
             ),
           ),
         ],
@@ -243,10 +291,17 @@ class WalletScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTransactionItem(Transaction transaction) {
+  Widget _buildTransactionItem(
+    Transaction transaction, 
+    BuildContext context, 
+    bool isDarkMode, 
+    Color textColor, 
+    Color? subtitleColor, 
+    Color primaryColor
+  ) {
     final isEarning = transaction.type == TransactionType.earning;
     final icon = isEarning ? Icons.arrow_downward : Icons.arrow_upward;
-    final color = isEarning ? Colors.green : const Color(0xFFD81B60);
+    final color = isEarning ? Colors.green : primaryColor;
     final statusColor = transaction.status == TransactionStatus.completed
         ? Colors.green
         : Colors.orange;
@@ -257,15 +312,16 @@ class WalletScreen extends StatelessWidget {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
+          color: color.withOpacity(isDarkMode ? 0.2 : 0.1),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(icon, color: color),
       ),
       title: Text(
         transaction.venueName,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w500,
+          color: textColor,
         ),
       ),
       subtitle: Column(
@@ -275,7 +331,7 @@ class WalletScreen extends StatelessWidget {
           Text(
             '${transaction.bookingCode} • ${DateFormat('dd MMM yyyy').format(transaction.date)}',
             style: TextStyle(
-              color: Colors.grey[600],
+              color: subtitleColor,
               fontSize: 12,
             ),
           ),
@@ -285,7 +341,7 @@ class WalletScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.1),
+                  color: statusColor.withOpacity(isDarkMode ? 0.2 : 0.1),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -316,7 +372,7 @@ class WalletScreen extends StatelessWidget {
           Text(
             DateFormat('HH:mm').format(transaction.date),
             style: TextStyle(
-              color: Colors.grey[500],
+              color: subtitleColor,
               fontSize: 12,
             ),
           ),

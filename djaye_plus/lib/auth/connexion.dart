@@ -31,10 +31,31 @@ class _ConnexionpageState extends State<ConnexionPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(height: size.height * 0.05),
-            Image.asset(
-             'assets/images/logo.jpeg',
-              height: size.height * 0.25,
-              fit: BoxFit.cover,
+            // Logo dans un container circulaire
+            Center(
+              child: Container(
+                height: size.height * 0.25,
+                width: size.height * 0.25,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.2),
+                      spreadRadius: 2,
+                      blurRadius: 5,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(size.height * 0.125),
+                  child: Image.asset(
+                    'assets/images/logo.jpeg',
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 24),
             Text(

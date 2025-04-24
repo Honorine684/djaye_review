@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cloudinary_public/cloudinary_public.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'package:provider/provider.dart';
+import 'package:djaye_plus/providers/theme_provider.dart';
 
 class EditProfil extends StatefulWidget {
   const EditProfil({super.key});
@@ -15,22 +17,34 @@ class EditProfil extends StatefulWidget {
 class _EditProfilState extends State<EditProfil> {
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final theme = themeProvider.getTheme();
+    
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
+        backgroundColor: theme.colorScheme.surface,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Modifier le profil'),
+        title: Text(
+          'Modifier le profil',
+          style: TextStyle(
+            color: theme.colorScheme.onSurface,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         centerTitle: true,
+        elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.check),
+            icon: Icon(Icons.check, color: theme.colorScheme.onSurface),
             onPressed: () => Navigator.pop(context, true),
           ),
         ],
       ),
-      body: const SingleChildScrollView(
+      body: SingleChildScrollView(
         child: Padding(
           padding: EdgeInsets.all(16.0),
           child: UserInfoForm(),
@@ -91,11 +105,10 @@ class _UserInfoFormState extends State<UserInfoForm> {
             _firstNameController.text = userDoc.get('prenom') ?? '';
             _lastNameController.text = userDoc.get('nom') ?? '';
             _emailController.text = currentUser.email ?? '';
-            /*_phoneController.text = userDoc.get('phone') ?? '';
+            _phoneController.text = userDoc.get('phone') ?? '';
             _websiteController.text = userDoc.get('website') ?? '';
-            _locationController.text = userDoc.get('location') ?? '';*/
+            _locationController.text = userDoc.get('location') ?? '';
             _photoUrl = userDoc.get('photo');
-            //_photoPublicId = userDoc.get('photoPublicId');
             _isLoading = false;
           });
         }
@@ -207,8 +220,16 @@ class _UserInfoFormState extends State<UserInfoForm> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final theme = themeProvider.getTheme();
+    final isDarkMode = themeProvider.isDarkMode;
+    
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: CircularProgressIndicator(
+          color: theme.colorScheme.primary,
+        ),
+      );
     }
 
     return Form(
@@ -219,52 +240,86 @@ class _UserInfoFormState extends State<UserInfoForm> {
           Stack(
             alignment: Alignment.bottomRight,
             children: [
-              CircleAvatar(
-                radius: 50,
-                backgroundColor: Colors.grey[200],
-                backgroundImage: (_photoUrl != null &&
-                        _photoUrl!.isNotEmpty &&
-                        _photoUrl!.startsWith('http'))
-                    ? NetworkImage(_photoUrl!)
-                    : null,
-                child: (_photoUrl == null ||
-                        _photoUrl!.isEmpty ||
-                        !_photoUrl!.startsWith('http'))
-                    ? const Icon(Icons.person, size: 50, color: Colors.grey)
-                    : null,
+              Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isDarkMode 
+                      ? theme.colorScheme.primary.withOpacity(0.3) 
+                      : Colors.grey.shade200,
+                    width: 2,
+                  ),
+                  boxShadow: [
+                    if (!isDarkMode)
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 8,
+                        offset: Offset(0, 3),
+                      ),
+                  ],
+                ),
+                child: CircleAvatar(
+                  radius: 50,
+                  backgroundColor: isDarkMode 
+                    ? theme.colorScheme.surfaceContainerHighest 
+                    : Colors.grey[200],
+                  backgroundImage: (_photoUrl != null &&
+                          _photoUrl!.isNotEmpty &&
+                          _photoUrl!.startsWith('http'))
+                      ? NetworkImage(_photoUrl!)
+                      : null,
+                  child: (_photoUrl == null ||
+                          _photoUrl!.isEmpty ||
+                          !_photoUrl!.startsWith('http'))
+                      ? Icon(
+                          Icons.person, 
+                          size: 50, 
+                          color: isDarkMode ? Colors.grey[400] : Colors.grey,
+                        )
+                      : null,
+                ),
               ),
               Container(
                 decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor,
+                  color: theme.colorScheme.primary,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
+                  border: Border.all(
+                    color: isDarkMode ? theme.colorScheme.surface : Colors.white,
+                    width: 2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: theme.colorScheme.primary.withOpacity(0.3),
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: IconButton(
-                  icon: const Icon(Icons.camera_alt,
-                      size: 20, color: Colors.white),
+                  icon: const Icon(Icons.camera_alt, size: 20, color: Colors.white),
                   onPressed: _pickImage,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 32),
 
           // Champs de formulaire
-          _buildTextField(_firstNameController, 'Prénom', Icons.person),
+          _buildTextField(context, _firstNameController, 'Prénom', Icons.person),
           const SizedBox(height: 16),
-          _buildTextField(_lastNameController, 'Nom', Icons.person_outline),
+          _buildTextField(context, _lastNameController, 'Nom', Icons.person_outline),
           const SizedBox(height: 16),
-          _buildTextField(_emailController, 'Email', Icons.email,
+          _buildTextField(context, _emailController, 'Email', Icons.email,
               keyboardType: TextInputType.emailAddress),
           const SizedBox(height: 16),
-          _buildTextField(_phoneController, 'Téléphone', Icons.phone,
+          _buildTextField(context, _phoneController, 'Téléphone', Icons.phone,
               keyboardType: TextInputType.phone),
           const SizedBox(height: 16),
-          _buildTextField(_websiteController, 'Site web', Icons.language,
+          _buildTextField(context, _websiteController, 'Site web', Icons.language,
               keyboardType: TextInputType.url),
           const SizedBox(height: 16),
           _buildTextField(
-              _locationController, 'Localisation', Icons.location_on),
+              context, _locationController, 'Localisation', Icons.location_on),
 
           const SizedBox(height: 32),
           SizedBox(
@@ -272,12 +327,21 @@ class _UserInfoFormState extends State<UserInfoForm> {
             child: ElevatedButton(
               onPressed: _updateUserData,
               style: ElevatedButton.styleFrom(
+                backgroundColor: theme.colorScheme.primary,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
+                elevation: isDarkMode ? 3 : 1,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text('SAUVEGARDER', style: TextStyle(fontSize: 16)),
+              child: const Text(
+                'SAUVEGARDER', 
+                style: TextStyle(
+                  fontSize: 16, 
+                  fontWeight: FontWeight.bold
+                )
+              ),
             ),
           ),
         ],
@@ -286,26 +350,61 @@ class _UserInfoFormState extends State<UserInfoForm> {
   }
 
   Widget _buildTextField(
+    BuildContext context,
     TextEditingController controller,
     String label,
     IconData icon, {
     TextInputType keyboardType = TextInputType.text,
   }) {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final theme = themeProvider.getTheme();
+    final isDarkMode = themeProvider.isDarkMode;
+    
     return TextFormField(
       controller: controller,
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon),
+        prefixIcon: Icon(
+          icon, 
+          color: isDarkMode 
+            ? theme.colorScheme.primary.withOpacity(0.8) 
+            : theme.colorScheme.primary.withOpacity(0.6),
+        ),
+        labelStyle: TextStyle(
+          color: isDarkMode 
+            ? theme.colorScheme.onSurface.withOpacity(0.7) 
+            : Colors.grey.shade700,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(
+            color: isDarkMode 
+              ? const Color(0xFF3E3651) 
+              : Colors.grey.shade300,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(
+            color: isDarkMode 
+              ? const Color(0xFF3E3651) 
+              : Colors.grey.shade300,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(
+            color: theme.colorScheme.primary,
+            width: 2,
+          ),
         ),
         filled: true,
-        fillColor: Colors.grey.shade50,
+        fillColor: isDarkMode 
+          ? theme.colorScheme.surfaceContainerHighest 
+          : Colors.grey.shade50,
+      ),
+      style: TextStyle(
+        color: theme.colorScheme.onSurface,
       ),
       keyboardType: keyboardType,
       validator: (value) {

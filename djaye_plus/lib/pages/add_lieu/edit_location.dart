@@ -1,13 +1,15 @@
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-
 import 'package:djaye_plus/components/photo_upload.dart';
 import 'package:djaye_plus/components/pick_availableHours.dart';
 import 'package:djaye_plus/components/pick_maps.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:djaye_plus/providers/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'package:provider/provider.dart';
+
 
 class EditLocationScreen extends StatefulWidget {
   final String locationId;
@@ -71,6 +73,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
   double _prixEntree = 0;
   List<Categorie> categories = [];
   Categorie? selectedCategory;
+
   Future<void> loadCategories() async {
     try {
       final snapshot = await PlaceService().getCategoriePlace().first;
@@ -391,21 +394,22 @@ class EditLocationScreenState extends State<EditLocationScreen>
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final theme = themeProvider.getTheme();
+
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.appBarTheme.backgroundColor,
         elevation: 0,
         title: Text(
           'Modifier un lieu',
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.bold,
-          ),
+          style: theme.appBarTheme.titleTextStyle,
         ),
         centerTitle: true,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, color: Colors.black87),
+          icon: Icon(Icons.arrow_back_ios, color: theme.iconTheme.color),
           onPressed: () {
             if (_currentPage == 0) {
               Navigator.pop(context);
@@ -428,10 +432,10 @@ class EditLocationScreenState extends State<EditLocationScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _buildStepLabel('Informations', 0),
-                      _buildStepLabel('Localisation', 1),
-                      _buildStepLabel('Détails', 2),
-                      _buildStepLabel('Photos', 3),
+                      _buildStepLabel('Informations', 0, theme),
+                      _buildStepLabel('Localisation', 1, theme),
+                      _buildStepLabel('Détails', 2, theme),
+                      _buildStepLabel('Photos', 3, theme),
                     ],
                   ),
                   SizedBox(height: 8),
@@ -442,9 +446,9 @@ class EditLocationScreenState extends State<EditLocationScreen>
                       borderRadius: BorderRadius.circular(3),
                       child: LinearProgressIndicator(
                         value: (_currentPage + 1) / _totalPages,
-                        backgroundColor: Colors.grey[300],
+                        backgroundColor: isDarkMode ? Colors.grey[800] : Colors.grey[300],
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          Theme.of(context).colorScheme.primary,
+                          theme.colorScheme.primary,
                         ),
                       ),
                     ),
@@ -465,10 +469,10 @@ class EditLocationScreenState extends State<EditLocationScreen>
                 });
               },
               children: [
-                _buildInfosBaseForm(),
-                _buildLocalisationForm(),
-                _buildDetailsForm(),
-                _buildPhotosForm(),
+                _buildInfosBaseForm(theme),
+                _buildLocalisationForm(theme),
+                _buildDetailsForm(theme),
+                _buildPhotosForm(theme),
               ],
             ),
           ),
@@ -477,7 +481,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
           Container(
             padding: EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: theme.cardTheme.color,
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.05),
@@ -497,7 +501,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
                         label: Text('Retour'),
                         onPressed: _previousPage,
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.grey[700],
+                          foregroundColor: theme.colorScheme.onSurface.withOpacity(0.7),
                           padding: EdgeInsets.symmetric(
                               horizontal: 16, vertical: 12),
                         ),
@@ -511,7 +515,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
                     onPressed: _nextPage,
                     style: ElevatedButton.styleFrom(
                       foregroundColor: Colors.white,
-                      backgroundColor: Color(0xFFE94D97),
+                      backgroundColor: theme.colorScheme.primary,
                       padding:
                           EdgeInsets.symmetric(vertical: 12, horizontal: 32),
                       shape: RoundedRectangleBorder(
@@ -550,7 +554,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
     );
   }
 
-  Widget _buildStepLabel(String label, int step) {
+  Widget _buildStepLabel(String label, int step, ThemeData theme) {
     bool isActive = _currentPage >= step;
     bool isCurrent = _currentPage == step;
 
@@ -563,10 +567,10 @@ class EditLocationScreenState extends State<EditLocationScreen>
           width: 30,
           decoration: BoxDecoration(
             color: isCurrent
-                ? Theme.of(context).colorScheme.primary
+                ? theme.colorScheme.primary
                 : isActive
-                    ? Theme.of(context).colorScheme.primary.withOpacity(0.7)
-                    : Colors.grey[300],
+                    ? theme.colorScheme.primary.withOpacity(0.7)
+                    : theme.dividerTheme.color,
             shape: BoxShape.circle,
           ),
           child: Center(
@@ -577,7 +581,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
                     : Text(
                         (step + 1).toString(),
                         style: TextStyle(
-                          color: Colors.grey[600],
+                          color: theme.colorScheme.onSurface.withOpacity(0.6),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -589,10 +593,10 @@ class EditLocationScreenState extends State<EditLocationScreen>
           label,
           style: TextStyle(
             color: isCurrent
-                ? Theme.of(context).colorScheme.primary
+                ? theme.colorScheme.primary
                 : isActive
-                    ? Colors.black87
-                    : Colors.grey,
+                    ? theme.colorScheme.onSurface
+                    : theme.colorScheme.onSurface.withOpacity(0.5),
             fontSize: 12,
             fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
           ),
@@ -601,7 +605,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
     );
   }
 
-  Widget _buildInfosBaseForm() {
+  Widget _buildInfosBaseForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[0],
@@ -613,14 +617,14 @@ class EditLocationScreenState extends State<EditLocationScreen>
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: theme.colorScheme.onSurface,
               ),
             ),
             SizedBox(height: 8),
             Text(
               'Parlez-nous de ce lieu de loisir au Bénin',
               style: TextStyle(
-                color: Colors.grey[600],
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
                 fontSize: 14,
               ),
             ),
@@ -629,20 +633,23 @@ class EditLocationScreenState extends State<EditLocationScreen>
             // Nom du lieu
             TextFormField(
               controller: _nomController,
+              style: TextStyle(color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Nom du lieu',
                 hintText: 'ex: Plage de Fidjrossè',
-                prefixIcon: Icon(Icons.place),
+                prefixIcon: Icon(Icons.place, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
@@ -656,20 +663,23 @@ class EditLocationScreenState extends State<EditLocationScreen>
             // Description
             TextFormField(
               controller: _descriptionController,
+              style: TextStyle(color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Description',
                 hintText: 'Décrivez ce lieu',
-                prefixIcon: Icon(Icons.place),
+                prefixIcon: Icon(Icons.description, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               maxLines: 5,
               validator: (value) {
@@ -683,28 +693,41 @@ class EditLocationScreenState extends State<EditLocationScreen>
 
             // Catégorie
             DropdownButtonFormField<Categorie>(
+              dropdownColor: theme.cardTheme.color,
               decoration: InputDecoration(
                 labelText: 'Catégorie',
-                hintText: 'Sélectionnez une catégorie', // Ajout d'un hint
-                prefixIcon: Icon(Icons.category),
+                hintText: 'Sélectionnez une catégorie',
+                prefixIcon: Icon(Icons.category, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
+                ),
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               value: selectedCategory,
               validator: (value) => value == null
                   ? 'Ce champ est obligatoire'
-                  : null, // Validation
+                  : null,
               items: [
                 DropdownMenuItem<Categorie>(
-                  value: null, // Ajout d'un item null
+                  value: null,
                   child: Text('Sélectionnez une catégorie',
-                      style: TextStyle(color: Colors.grey)),
+                      style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4))),
                 ),
                 ...categories.map((categorie) {
                   return DropdownMenuItem<Categorie>(
                     value: categorie,
-                    child: Text(categorie.nom),
+                    child: Text(categorie.nom, 
+                        style: TextStyle(color: theme.colorScheme.onSurface)),
                   );
                 }),
               ],
@@ -719,7 +742,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
     );
   }
 
-  Widget _buildLocalisationForm() {
+  Widget _buildLocalisationForm(ThemeData theme) {
     return AnimatedCard(
         child: Form(
       key: _formPageKeys[1],
@@ -731,14 +754,14 @@ class EditLocationScreenState extends State<EditLocationScreen>
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
-              color: Colors.black87,
+              color: theme.colorScheme.onSurface,
             ),
           ),
           SizedBox(height: 8),
           Text(
             'Où se trouve ce lieu de loisir ?',
             style: TextStyle(
-              color: Colors.grey[600],
+              color: theme.colorScheme.onSurface.withOpacity(0.6),
               fontSize: 14,
             ),
           ),
@@ -747,19 +770,21 @@ class EditLocationScreenState extends State<EditLocationScreen>
           // Adresse
           TextFormField(
             controller: _adresseController,
+            style: TextStyle(color: theme.colorScheme.onSurface),
             decoration: InputDecoration(
               labelText: 'Adresse',
-              prefixIcon: Icon(Icons.location_on),
+              prefixIcon: Icon(Icons.location_on, color: theme.colorScheme.onSurface.withOpacity(0.6)),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey.shade300),
+                borderSide: BorderSide(color: theme.dividerTheme.color!),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
+                borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
               ),
               contentPadding:
                   EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
             ),
             readOnly: true,
           ),
@@ -768,19 +793,21 @@ class EditLocationScreenState extends State<EditLocationScreen>
           // Ville
           TextFormField(
             controller: _villeController,
+            style: TextStyle(color: theme.colorScheme.onSurface),
             decoration: InputDecoration(
               labelText: 'Ville',
-              prefixIcon: Icon(Icons.location_city),
+              prefixIcon: Icon(Icons.location_city, color: theme.colorScheme.onSurface.withOpacity(0.6)),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey.shade300),
+                borderSide: BorderSide(color: theme.dividerTheme.color!),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Color(0xFFE94D97), width: 2),
+                borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
               ),
               contentPadding:
                   EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
             ),
             readOnly: true,
           ),
@@ -789,7 +816,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
           Container(
             height: 200,
             decoration: BoxDecoration(
-              color: Colors.grey[300],
+              color: theme.colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Center(
@@ -818,11 +845,11 @@ class EditLocationScreenState extends State<EditLocationScreen>
                               );
                             });
                       },
-                      icon: Icon(Icons.map, size: 48, color: Color(0xFFE94D97))),
+                      icon: Icon(Icons.map, size: 48, color: theme.colorScheme.primary)),
                   SizedBox(height: 8),
                   Text(
                     'Carte interactive',
-                    style: TextStyle(color: Colors.grey[600]),
+                    style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
                   ),
                   SizedBox(height: 16),
                   OutlinedButton.icon(
@@ -830,9 +857,8 @@ class EditLocationScreenState extends State<EditLocationScreen>
                     label: Text('Utiliser ma position'),
                     onPressed: () {},
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.primary,
-                      side: BorderSide(
-                          color: Theme.of(context).colorScheme.primary),
+                      foregroundColor: theme.colorScheme.primary,
+                      side: BorderSide(color: theme.colorScheme.primary),
                     ),
                   ),
                 ],
@@ -845,7 +871,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
     ));
   }
 
-  Widget _buildDetailsForm() {
+  Widget _buildDetailsForm(ThemeData theme) {
     final bool showPriceRange = _shouldShowPriceRange();
 
     return AnimatedCard(
@@ -856,21 +882,32 @@ class EditLocationScreenState extends State<EditLocationScreen>
           children: [
             Text(
               'Détails du lieu',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 22, 
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
             SizedBox(height: 8),
             Text(
               'Partagez plus d\'informations sur ce lieu',
-              style: TextStyle(color: Colors.grey[600], fontSize: 14),
+              style: TextStyle(
+                color: theme.colorScheme.onSurface.withOpacity(0.6), 
+                fontSize: 14,
+              ),
             ),
             SizedBox(height: 24),
             showPriceRange
-                ? _buildPriceRangeSection()
-                : _buildSinglePriceSection(),
+                ? _buildPriceRangeSection(theme)
+                : _buildSinglePriceSection(theme),
+            SizedBox(height: 16),
             Text('Équipements disponibles',
-                style: TextStyle(fontWeight: FontWeight.bold)),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.onSurface,
+                )),
             SizedBox(height: 12),
-            _buildFacilitiesChips(),
+            _buildFacilitiesChips(theme),
             SizedBox(height: 20),
             Pickavailablehours(
               initialHours: _currentHoursManager,
@@ -884,7 +921,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
     );
   }
 
-  Widget _buildPriceRangeSection() {
+  Widget _buildPriceRangeSection(ThemeData theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -893,6 +930,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 16,
+            color: theme.colorScheme.onSurface,
           ),
         ),
         SizedBox(height: 12),
@@ -900,12 +938,14 @@ class EditLocationScreenState extends State<EditLocationScreen>
           value: _prixMinimum,
           label: 'Prix minimum: ${_prixMinimum.toStringAsFixed(0)} FCFA',
           onChanged: (value) => setState(() => _prixMinimum = value),
+          theme: theme,
         ),
         SizedBox(height: 16),
         _buildPriceSlider(
           value: _prixMaximum,
           label: 'Prix maximum: ${_prixMaximum.toStringAsFixed(0)} FCFA',
           onChanged: (value) => setState(() => _prixMaximum = value),
+          theme: theme,
         ),
         SizedBox(height: 8),
         if (_prixMinimum > _prixMaximum)
@@ -914,7 +954,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
             child: Text(
               'Le prix minimum doit être inférieur au maximum',
               style: TextStyle(
-                color: Colors.red,
+                color: theme.colorScheme.error,
                 fontSize: 12,
               ),
             ),
@@ -923,7 +963,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
     );
   }
 
-  Widget _buildSinglePriceSection() {
+  Widget _buildSinglePriceSection(ThemeData theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -932,6 +972,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 16,
+            color: theme.colorScheme.onSurface,
           ),
         ),
         SizedBox(height: 12),
@@ -939,6 +980,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
           value: _prixEntree,
           label: 'Montant: ${_prixEntree.toStringAsFixed(0)} FCFA',
           onChanged: (value) => setState(() => _prixEntree = value),
+          theme: theme,
           showCurrency: true,
         ),
         if (_prixEntree == 0)
@@ -947,7 +989,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
             child: Text(
               'Mettre 0 pour indiquer que l\'entrée est gratuite',
               style: TextStyle(
-                color: Color(0xFFE94D97),
+                color: theme.colorScheme.primary,
                 fontSize: 12,
                 fontStyle: FontStyle.italic,
               ),
@@ -962,6 +1004,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
     String? label,
     required ValueChanged<double> onChanged,
     bool showCurrency = false,
+    required ThemeData theme,
   }) {
     final displayValue = showCurrency
         ? '${value.toStringAsFixed(0)} FCFA'
@@ -975,16 +1018,18 @@ class EditLocationScreenState extends State<EditLocationScreen>
             label,
             style: TextStyle(
               fontSize: 14,
-              color: Colors.grey[700],
+              color: theme.colorScheme.onSurface.withOpacity(0.7),
             ),
           ),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            activeTrackColor: Theme.of(context).primaryColor,
-            inactiveTrackColor: Colors.grey[300],
+            activeTrackColor: theme.colorScheme.primary,
+            inactiveTrackColor: theme.dividerTheme.color,
+            thumbColor: theme.colorScheme.primary,
             thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
             overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
             valueIndicatorShape: PaddleSliderValueIndicatorShape(),
+            valueIndicatorColor: theme.colorScheme.primary,
             valueIndicatorTextStyle: TextStyle(
               color: Colors.white,
               fontSize: 12,
@@ -1003,27 +1048,31 @@ class EditLocationScreenState extends State<EditLocationScreen>
     );
   }
 
-  Widget _buildFacilitiesChips() {
+  Widget _buildFacilitiesChips(ThemeData theme) {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: facilitiesOptions.map((facility) {
         final isSelected = _facilities.contains(facility);
         return FilterChip(
-          label: Text(facility),
+          label: Text(facility, 
+              style: TextStyle(color: isSelected 
+                  ? theme.colorScheme.primary 
+                  : theme.colorScheme.onSurface)),
           selected: isSelected,
           onSelected: (selected) => setState(() {
             selected ? _facilities.add(facility) : _facilities.remove(facility);
           }),
-          selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-          checkmarkColor: Theme.of(context).colorScheme.primary,
+          selectedColor: theme.colorScheme.primary.withOpacity(0.2),
+          checkmarkColor: theme.colorScheme.primary,
+          backgroundColor: theme.cardTheme.color,
           avatar: isSelected ? Icon(Icons.check, size: 16) : null,
         );
       }).toList(),
     );
   }
 
-  Widget _buildPhotosForm() {
+  Widget _buildPhotosForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
           key: _formPageKeys[3],
@@ -1043,6 +1092,8 @@ class AnimatedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return TweenAnimationBuilder(
       duration: Duration(milliseconds: 500),
       curve: Curves.easeOutCubic,
@@ -1058,6 +1109,7 @@ class AnimatedCard extends StatelessWidget {
       },
       child: Card(
         elevation: 0,
+        color: theme.cardTheme.color,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),

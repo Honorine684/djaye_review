@@ -4,8 +4,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
-
-
 class ChatScreen extends StatefulWidget {
   final String receiverUserId;
   final String receiverUserFirstname;
@@ -71,12 +69,16 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final primaryColor = Color(0xFF296e48); // Conserver la couleur d'accent de l'app
+    
     return Scaffold(
       appBar: AppBar(
         leadingWidth: 30,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded,
-              color: Colors.black, size: 20),
+              color: colorScheme.onSurface, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: Row(
@@ -95,7 +97,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 children: [
                   Text(
                     widget.receiverUserFirstname,
-                    style: const TextStyle(color: Colors.black, fontSize: 16),
+                    style: TextStyle(color: colorScheme.onSurface, fontSize: 16),
                     overflow: TextOverflow.ellipsis,
                   ),
                   StreamBuilder<DocumentSnapshot>(
@@ -116,7 +118,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 ? 'En ligne'
                                 : 'Hors ligne',
                         style: TextStyle(
-                          color: Colors.black.withOpacity(0.8),
+                          color: colorScheme.onSurface.withOpacity(0.8),
                           fontSize: 12,
                         ),
                       );
@@ -127,28 +129,16 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ],
         ),
-        /*  actions: [
-          IconButton(
-            icon: const Icon(Icons.video_call_rounded, color: Colors.white),
-            onPressed: () {
-              
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.phone, color: Colors.white),
-            onPressed: () {
-              
-            },
-          ),
-        ], */
-        backgroundColor: Colors.white,
+        backgroundColor: theme.appBarTheme.backgroundColor,
       ),
       body: Column(
         children: [
           Expanded(
             child: Container(
-              decoration: const BoxDecoration(
-                color: Color(0xFFF5F5F5),
+              decoration: BoxDecoration(
+                color: theme.brightness == Brightness.dark 
+                    ? colorScheme.surface.withOpacity(0.7)
+                    : Color(0xFFF5F5F5),
               ),
               child: StreamBuilder<QuerySnapshot>(
                 stream: _chatServices.getMessage(
@@ -157,18 +147,21 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
-                    return Text("Erreur: ${snapshot.error}");
+                    return Text(
+                      "Erreur: ${snapshot.error}",
+                      style: TextStyle(color: colorScheme.error),
+                    );
                   }
 
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
+                    return Center(child: CircularProgressIndicator(color: primaryColor));
                   }
 
                   if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                    return const Center(
+                    return Center(
                       child: Text(
                         "Aucun message. Commencez la conversation!",
-                        style: TextStyle(color: Colors.grey),
+                        style: TextStyle(color: colorScheme.onSurfaceVariant),
                       ),
                     );
                   }
@@ -194,7 +187,9 @@ class _ChatScreenState extends State<ChatScreen> {
           if (_showAttachmentOptions)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
-              color: Colors.white,
+              color: theme.brightness == Brightness.dark 
+                  ? colorScheme.surfaceVariant
+                  : Colors.white,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -211,19 +206,22 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-            color: Colors.white,
+            color: theme.brightness == Brightness.dark 
+                ? colorScheme.surfaceVariant
+                : Colors.white,
             child: Row(
               children: [
                 IconButton(
                   icon: Icon(
                       _showAttachmentOptions ? Icons.close : Icons.attach_file,
-                      color: Colors.grey),
+                      color: colorScheme.onSurfaceVariant),
                   onPressed: _toggleAttachmentOptions,
                 ),
                 Expanded(
                   child: TextField(
-                    cursorColor: Colors.grey,
+                    cursorColor: colorScheme.secondary,
                     controller: _messageController,
+                    style: TextStyle(color: colorScheme.onSurface),
                     onChanged: (text) {
                       if (text.isNotEmpty) {
                         _startTyping();
@@ -233,12 +231,16 @@ class _ChatScreenState extends State<ChatScreen> {
                     },
                     decoration: InputDecoration(
                       hintText: "Écrire un message...",
+                      hintStyle: TextStyle(color: colorScheme.onSurfaceVariant.withOpacity(0.7)),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(20),
                         borderSide: BorderSide.none,
                       ),
                       filled: true,
-                      fillColor: Colors.grey[200],
+                      fillColor: theme.inputDecorationTheme.fillColor ?? 
+                        (theme.brightness == Brightness.dark 
+                          ? colorScheme.surfaceVariant.withOpacity(0.3)
+                          : Colors.grey[200]),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 15,
                         vertical: 10,
@@ -249,7 +251,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 const SizedBox(width: 8),
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: Color(0xFF296e48),
+                  backgroundColor: primaryColor,
                   child: IconButton(
                     icon: const Icon(Icons.send, color: Colors.white, size: 20),
                     onPressed: _sendMessage,
@@ -265,6 +267,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _buildAttachmentOption(
       IconData icon, Color color, String label, VoidCallback onTap) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -276,7 +281,10 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Icon(icon, color: Colors.white),
           ),
           const SizedBox(height: 5),
-          Text(label, style: const TextStyle(fontSize: 12)),
+          Text(label, style: TextStyle(
+            fontSize: 12,
+            color: colorScheme.onSurface
+          )),
         ],
       ),
     );

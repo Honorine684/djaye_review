@@ -20,31 +20,27 @@ class _DiscussionsListState extends State<DiscussionsList> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Messages',
           style: TextStyle(
-            color: Colors.black,
+            color: colorScheme.onSurface,
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: theme.appBarTheme.backgroundColor,
         elevation: 2,
-        /* actions: [
-          IconButton(
-            icon: const Icon(Icons.group_add, color: Colors.white),
-            onPressed: () {
-            },
-          ),
-        ], */
       ),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: TextField(
-              cursorColor: Colors.grey,
+              cursorColor: colorScheme.secondary,
               controller: _searchController,
               onChanged: (value) {
                 setState(() {
@@ -53,9 +49,10 @@ class _DiscussionsListState extends State<DiscussionsList> {
               },
               decoration: InputDecoration(
                 hintText: 'Rechercher un contact...',
-                prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                hintStyle: TextStyle(color: colorScheme.onSurfaceVariant.withOpacity(0.7)),
+                prefixIcon: Icon(Icons.search, color: colorScheme.onSurfaceVariant),
                 filled: true,
-                fillColor: Colors.grey[200],
+                fillColor: theme.inputDecorationTheme.fillColor ?? colorScheme.surfaceVariant.withOpacity(0.3),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30),
                   borderSide: BorderSide.none,
@@ -70,23 +67,24 @@ class _DiscussionsListState extends State<DiscussionsList> {
           ),
         ],
       ),
-floatingActionButton: FloatingActionButton(
-  heroTag: null, 
-  onPressed: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const ContactsList()),
+      floatingActionButton: FloatingActionButton(
+        heroTag: null, 
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const ContactsList()),
+          );
+        },
+        backgroundColor: Color(0xFF296e48),
+        child: const Icon(Icons.message, color: Colors.white),
+      ),
     );
-  },
-  backgroundColor: Color(0xFF296e48),
-  child: const Icon(Icons.message, color: Colors.white),
-),
-    );
-    
   }
 
   Widget _buildChatsList() {
     final currentUserId = _auth.currentUser!.uid;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return StreamBuilder<QuerySnapshot>(
       stream: _firestore
@@ -95,19 +93,20 @@ floatingActionButton: FloatingActionButton(
           .snapshots(),
       builder: (context, chatRoomsSnapshot) {
         if (chatRoomsSnapshot.hasError) {
-          return Center(child: Text('Erreur: ${chatRoomsSnapshot.error}'));
+          return Center(child: Text('Erreur: ${chatRoomsSnapshot.error}', 
+              style: TextStyle(color: colorScheme.error)));
         }
 
         if (chatRoomsSnapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return Center(child: CircularProgressIndicator(color: colorScheme.primary));
         }
 
         if (!chatRoomsSnapshot.hasData ||
             chatRoomsSnapshot.data!.docs.isEmpty) {
-          return const Center(
+          return Center(
             child: Text(
-              'Aucune conversation. Commencez Ã  discuter!',
-              style: TextStyle(color: Colors.grey),
+              'Aucune conversation. Commencez à discuter!',
+              style: TextStyle(color: colorScheme.onSurfaceVariant),
             ),
           );
         }
@@ -139,9 +138,12 @@ floatingActionButton: FloatingActionButton(
                   : _firestore.collection('users').doc(otherUserId).get(),
               builder: (context, userSnapshot) {
                 if (!userSnapshot.hasData) {
-                  return const ListTile(
-                    leading: CircleAvatar(child: Icon(Icons.person)),
-                    title: Text('Chargement...'),
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: colorScheme.primaryContainer,
+                      child: Icon(Icons.person, color: colorScheme.onPrimaryContainer),
+                    ),
+                    title: Text('Chargement...', style: TextStyle(color: colorScheme.onSurface)),
                   );
                 }
 
@@ -227,7 +229,7 @@ floatingActionButton: FloatingActionButton(
                                   color: Colors.green,
                                   borderRadius: BorderRadius.circular(6),
                                   border:
-                                      Border.all(color: Colors.white, width: 2),
+                                      Border.all(color: theme.scaffoldBackgroundColor, width: 2),
                                 ),
                               ),
                             ),
@@ -243,6 +245,7 @@ floatingActionButton: FloatingActionButton(
                                 fontWeight: isUnread
                                     ? FontWeight.bold
                                     : FontWeight.normal,
+                                color: colorScheme.onSurface,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -251,7 +254,7 @@ floatingActionButton: FloatingActionButton(
                             timeString,
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey[600],
+                              color: colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -265,7 +268,7 @@ floatingActionButton: FloatingActionButton(
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color:
-                                    isUnread ? Colors.black : Colors.grey[600],
+                                    isUnread ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
                                 fontWeight: isUnread
                                     ? FontWeight.w500
                                     : FontWeight.normal,
@@ -322,17 +325,22 @@ class _ContactsListState extends State<ContactsList> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Contacts', style: TextStyle(color: Colors.black)),
-        backgroundColor: Colors.white,
+        title: Text('Contacts', 
+          style: TextStyle(color: colorScheme.onSurface)),
+        backgroundColor: theme.appBarTheme.backgroundColor,
+        iconTheme: IconThemeData(color: colorScheme.onSurface),
       ),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: TextField(
-              cursorColor: Colors.grey,
+              cursorColor: colorScheme.secondary,
               controller: _searchController,
               onChanged: (value) {
                 setState(() {
@@ -341,9 +349,10 @@ class _ContactsListState extends State<ContactsList> {
               },
               decoration: InputDecoration(
                 hintText: 'Rechercher un contact...',
-                prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                hintStyle: TextStyle(color: colorScheme.onSurfaceVariant.withOpacity(0.7)),
+                prefixIcon: Icon(Icons.search, color: colorScheme.onSurfaceVariant),
                 filled: true,
-                fillColor: Colors.grey[200],
+                fillColor: theme.inputDecorationTheme.fillColor ?? colorScheme.surfaceVariant.withOpacity(0.3),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30),
                   borderSide: BorderSide.none,
@@ -360,72 +369,84 @@ class _ContactsListState extends State<ContactsList> {
   }
 
   Widget _buildUserList() {
-  final currentUser = FirebaseAuth.instance.currentUser;
-  if (currentUser == null) return const Center(child: Text('Non connecté'));
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    
+    if (currentUser == null) {
+      return Center(child: Text('Non connecté', 
+        style: TextStyle(color: colorScheme.onSurface)));
+    }
   
-  return StreamBuilder<QuerySnapshot>(
-    stream: FirebaseFirestore.instance
-        .collection('users')
-        .where(FieldPath.documentId, isNotEqualTo: currentUser.uid)
-        .snapshots(),
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return const Text('Une erreur est survenue');
-      }
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .where(FieldPath.documentId, isNotEqualTo: currentUser.uid)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Text('Une erreur est survenue', 
+            style: TextStyle(color: colorScheme.error));
+        }
 
-      if (snapshot.connectionState == ConnectionState.waiting) {
-        return const Center(child: CircularProgressIndicator());
-      }
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Center(child: CircularProgressIndicator(color: colorScheme.primary));
+        }
       
-      if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-        return const Center(child: Text('Aucun contact disponible'));
-      }
+        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+          return Center(child: Text('Aucun contact disponible', 
+            style: TextStyle(color: colorScheme.onSurfaceVariant)));
+        }
 
-      return ListView(
-        children: snapshot.data!.docs
-            .map<Widget>((doc) => _buildUserListItem(doc))
-            .toList(),
-      );
-    },
-  );
-}
-Widget _buildUserListItem(DocumentSnapshot document) {
-  Map<String, dynamic> data = document.data()! as Map<String, dynamic>;
-
-  final String firstName = data['prenom'] ?? data['firstName'] ?? data['nom_utilisateur'] ?? 'Utilisateur';
-  final String lastName = data['nom'] ?? data['lastName'] ?? '';
-  final String fullName = '$firstName $lastName'.trim();
-  final String? photoUrl = data['image'] ?? data['imageUrl'] ?? data['photo'] ?? data['avatar'];
-  
-  if (_searchQuery.isNotEmpty &&
-      !fullName.toLowerCase().contains(_searchQuery)) {
-    return const SizedBox.shrink();
+        return ListView(
+          children: snapshot.data!.docs
+              .map<Widget>((doc) => _buildUserListItem(doc))
+              .toList(),
+        );
+      },
+    );
   }
 
+  Widget _buildUserListItem(DocumentSnapshot document) {
+    Map<String, dynamic> data = document.data()! as Map<String, dynamic>;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
-  return ListTile(
-    leading: CircleAvatar(
-      radius: 25,
-      backgroundImage: photoUrl != null && photoUrl.isNotEmpty
-          ? NetworkImage(photoUrl)
-          : const AssetImage('assets/default_avatar.png') as ImageProvider,
-    ),
-    title: Text(fullName),
-    subtitle: data['role'] != null ? Text(data['role']) : null,
-    trailing: const Icon(Iconsax.message_outline, color: Color(0xFF296e48)),
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => ChatScreen(
-            receiverUserId: document.id,
-            receiverUserFirstname: firstName,
-            receiverPhotoUrl: photoUrl,
-            isOnline: data['isOnline'] == true,
+    final String firstName = data['prenom'] ?? data['firstName'] ?? data['nom_utilisateur'] ?? 'Utilisateur';
+    final String lastName = data['nom'] ?? data['lastName'] ?? '';
+    final String fullName = '$firstName $lastName'.trim();
+    final String? photoUrl = data['image'] ?? data['imageUrl'] ?? data['photo'] ?? data['avatar'];
+  
+    if (_searchQuery.isNotEmpty &&
+        !fullName.toLowerCase().contains(_searchQuery)) {
+      return const SizedBox.shrink();
+    }
+
+    return ListTile(
+      leading: CircleAvatar(
+        radius: 25,
+        backgroundImage: photoUrl != null && photoUrl.isNotEmpty
+            ? NetworkImage(photoUrl)
+            : const AssetImage('assets/default_avatar.png') as ImageProvider,
+      ),
+      title: Text(fullName, style: TextStyle(color: colorScheme.onSurface)),
+      subtitle: data['role'] != null 
+        ? Text(data['role'], style: TextStyle(color: colorScheme.onSurfaceVariant)) 
+        : null,
+      trailing: Icon(Iconsax.message_outline, color: Color(0xFF296e48)),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ChatScreen(
+              receiverUserId: document.id,
+              receiverUserFirstname: firstName,
+              receiverPhotoUrl: photoUrl,
+              isOnline: data['isOnline'] == true,
+            ),
           ),
-        ),
-      );
-    },
-  );
-}
+        );
+      },
+    );
+  }
 }
