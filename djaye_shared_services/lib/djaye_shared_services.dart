@@ -9,6 +9,10 @@ export 'src/models/event_model.dart';
 export 'src/models/partner_model.dart';
 export 'src/models/chat_model.dart';
 export 'src/models/user_activity_model.dart';
+export 'src/models/menu_model.dart';
+export 'src/models/ticket_model.dart';
+
+
 
 
 

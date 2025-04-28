@@ -17,7 +17,10 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      return web;
+      throw UnsupportedError(
+        'DefaultFirebaseOptions have not been configured for web - '
+        'you can reconfigure this by running the FlutterFire CLI again.',
+      );
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -25,9 +28,15 @@ class DefaultFirebaseOptions {
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
-        return macos;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for macos - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
       case TargetPlatform.windows:
-        return windows;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for windows - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -40,49 +49,20 @@ class DefaultFirebaseOptions {
     }
   }
 
-  static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyDQu6-IpICp8MYAx2RLbJU8KiCVFcaS1bk',
-    appId: '1:844016282536:web:8eaf6819dfdcc8b1174b9d',
-    messagingSenderId: '844016282536',
-    projectId: 'djaye-cef95',
-    authDomain: 'djaye-cef95.firebaseapp.com',
-    storageBucket: 'djaye-cef95.firebasestorage.app',
-  );
-
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDF5fi73hu9afmHeRlNj82y6n1K9thZBTI',
-    appId: '1:844016282536:android:8ed7379fa863292d174b9d',
-    messagingSenderId: '844016282536',
-    projectId: 'djaye-cef95',
-    storageBucket: 'djaye-cef95.firebasestorage.app',
+    apiKey: 'AIzaSyATxCNOv6cyjYrW6zr3rCmiZNB0ohew-ms',
+    appId: '1:418628532458:android:a8af00c9cbf8649024bf93',
+    messagingSenderId: '418628532458',
+    projectId: 'djaye-3161c',
+    storageBucket: 'djaye-3161c.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyCyIhKXfeRb5ZPrKBXoYEnHhuq1BE6Mebo',
-    appId: '1:844016282536:ios:7faa32428f58d394174b9d',
-    messagingSenderId: '844016282536',
-    projectId: 'djaye-cef95',
-    storageBucket: 'djaye-cef95.firebasestorage.app',
-    androidClientId: '844016282536-ec5v7n2tvs0o2a9loi2d2u43agb13tfp.apps.googleusercontent.com',
-    iosClientId: '844016282536-jn77djs177l55j1dd0qta0vuo1m77fna.apps.googleusercontent.com',
+    apiKey: 'AIzaSyDzafSB9HwsB-TDpgMn4qwCfeBZnxYxYtk',
+    appId: '1:418628532458:ios:fd419fbeb1ba82bd24bf93',
+    messagingSenderId: '418628532458',
+    projectId: 'djaye-3161c',
+    storageBucket: 'djaye-3161c.firebasestorage.app',
     iosBundleId: 'com.example.djayePlus',
-  );
-
-  static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyCyIhKXfeRb5ZPrKBXoYEnHhuq1BE6Mebo',
-    appId: '1:844016282536:ios:ad3d51bfe4a7b39c174b9d',
-    messagingSenderId: '844016282536',
-    projectId: 'djaye-cef95',
-    storageBucket: 'djaye-cef95.firebasestorage.app',
-    iosBundleId: 'com.example.djayePro',
-  );
-
-  static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyDQu6-IpICp8MYAx2RLbJU8KiCVFcaS1bk',
-    appId: '1:844016282536:web:7a31782296a4999f174b9d',
-    messagingSenderId: '844016282536',
-    projectId: 'djaye-cef95',
-    authDomain: 'djaye-cef95.firebaseapp.com',
-    storageBucket: 'djaye-cef95.firebasestorage.app',
   );
 }

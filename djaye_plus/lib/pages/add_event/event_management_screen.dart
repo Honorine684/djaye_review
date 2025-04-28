@@ -1,14 +1,15 @@
 import 'package:djaye_plus/pages/add_event/add_event.dart';
 import 'package:djaye_plus/pages/add_event/edit_event.dart';
-import 'package:djaye_plus/pages/add_event/event_details.dart' show EventDetailsPage;
+import 'package:djaye_plus/pages/add_event/event_details.dart'
+    show EventDetailsPage;
+import 'package:djaye_plus/ticket/list_ticket.dart';
+import 'package:djaye_plus/ticket/ticket_form.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:djaye_plus/pages/add_event/event_details.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-
-
 
 class EventManagementScreen extends StatefulWidget {
   const EventManagementScreen({super.key});
@@ -17,17 +18,18 @@ class EventManagementScreen extends StatefulWidget {
   _EventManagementScreenState createState() => _EventManagementScreenState();
 }
 
-class _EventManagementScreenState extends State<EventManagementScreen> with SingleTickerProviderStateMixin {
+class _EventManagementScreenState extends State<EventManagementScreen>
+    with SingleTickerProviderStateMixin {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   String _selectedFilter = 'Tous';
   final List<String> _filterOptions = [
-    'Tous', 
-    'À venir', 
-    'Passés', 
-    'Aujourd\'hui', 
-    'Mes événements', 
-    'Partenaires', 
+    'Tous',
+    'À venir',
+    'Passés',
+    'Aujourd\'hui',
+    'Mes événements',
+    'Partenaires',
     'Sans partenaire'
   ];
   final EventService _eventService = EventService();
@@ -56,49 +58,59 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
   }
 
   Query<Map<String, dynamic>> _getEventsQuery() {
-    Query<Map<String, dynamic>> query = FirebaseFirestore.instance.collection('evenements');
-    
+    Query<Map<String, dynamic>> query =
+        FirebaseFirestore.instance.collection('evenements');
+
     // Filtres temporels
     switch (_selectedFilter) {
       case 'À venir':
-        query = query.where('dateDebut', isGreaterThan: Timestamp.fromDate(DateTime.now()));
+        query = query.where('dateDebut',
+            isGreaterThan: Timestamp.fromDate(DateTime.now()));
         break;
       case 'Passés':
-        query = query.where('dateFin', isLessThan: Timestamp.fromDate(DateTime.now()));
+        query = query.where('dateFin',
+            isLessThan: Timestamp.fromDate(DateTime.now()));
         break;
       case 'Aujourd\'hui':
         final today = DateTime.now();
         final startOfDay = DateTime(today.year, today.month, today.day);
-        final endOfDay = DateTime(today.year, today.month, today.day, 23, 59, 59);
-        query = query.where('dateDebut', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
-                     .where('dateDebut', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay));
+        final endOfDay =
+            DateTime(today.year, today.month, today.day, 23, 59, 59);
+        query = query
+            .where('dateDebut',
+                isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+            .where('dateDebut',
+                isLessThanOrEqualTo: Timestamp.fromDate(endOfDay));
         break;
       case 'Mes événements':
-        query = query.where('createdBy', isEqualTo: FirebaseAuth.instance.currentUser?.uid);
+        query = query.where('createdBy',
+            isEqualTo: FirebaseAuth.instance.currentUser?.uid);
         break;
       case 'Partenaires':
-        query = query.where('etat', isEqualTo: 'partenaire')
-                     .where('visibilite', isEqualTo: true);
+        query = query
+            .where('etat', isEqualTo: 'partenaire')
+            .where('visibilite', isEqualTo: true);
         break;
       case 'Sans partenaire':
         query = query.where('etat', isEqualTo: 'admin');
         break;
     }
-    
-    // Toujours trier par date de début
+
     query = query.orderBy('dateDebut', descending: false);
-    
+
     return query;
   }
 
   void _showFilterOptions() {
     showModalBottomSheet(
       context: context,
-      isScrollControlled: true, // Ajout de cette propriété pour éviter l'overflow
+      isScrollControlled:
+          true, // Ajout de cette propriété pour éviter l'overflow
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (context) => SingleChildScrollView( // Wrap avec SingleChildScrollView
+      builder: (context) => SingleChildScrollView(
+        // Wrap avec SingleChildScrollView
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: Column(
@@ -117,7 +129,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
               ),
               const Divider(),
               ListTile(
-                leading: Icon(Icons.all_inclusive, color: _selectedFilter == 'Tous' ? Theme.of(context).colorScheme.primary : null),
+                leading: Icon(Icons.all_inclusive,
+                    color: _selectedFilter == 'Tous'
+                        ? Theme.of(context).colorScheme.primary
+                        : null),
                 title: const Text('Tous les événements'),
                 selected: _selectedFilter == 'Tous',
                 onTap: () {
@@ -130,7 +145,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                 },
               ),
               ListTile(
-                leading: Icon(Icons.upcoming, color: _selectedFilter == 'À venir' ? Theme.of(context).colorScheme.primary : null),
+                leading: Icon(Icons.upcoming,
+                    color: _selectedFilter == 'À venir'
+                        ? Theme.of(context).colorScheme.primary
+                        : null),
                 title: const Text('À venir'),
                 selected: _selectedFilter == 'À venir',
                 onTap: () {
@@ -143,7 +161,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                 },
               ),
               ListTile(
-                leading: Icon(Icons.history, color: _selectedFilter == 'Passés' ? Theme.of(context).colorScheme.primary : null),
+                leading: Icon(Icons.history,
+                    color: _selectedFilter == 'Passés'
+                        ? Theme.of(context).colorScheme.primary
+                        : null),
                 title: const Text('Passés'),
                 selected: _selectedFilter == 'Passés',
                 onTap: () {
@@ -156,7 +177,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                 },
               ),
               ListTile(
-                leading: Icon(Icons.today, color: _selectedFilter == 'Aujourd\'hui' ? Theme.of(context).colorScheme.primary : null),
+                leading: Icon(Icons.today,
+                    color: _selectedFilter == 'Aujourd\'hui'
+                        ? Theme.of(context).colorScheme.primary
+                        : null),
                 title: const Text('Aujourd\'hui'),
                 selected: _selectedFilter == 'Aujourd\'hui',
                 onTap: () {
@@ -169,7 +193,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                 },
               ),
               ListTile(
-                leading: Icon(Icons.person, color: _selectedFilter == 'Mes événements' ? Theme.of(context).colorScheme.primary : null),
+                leading: Icon(Icons.person,
+                    color: _selectedFilter == 'Mes événements'
+                        ? Theme.of(context).colorScheme.primary
+                        : null),
                 title: const Text('Mes événements'),
                 selected: _selectedFilter == 'Mes événements',
                 onTap: () {
@@ -182,7 +209,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                 },
               ),
               ListTile(
-                leading: Icon(Icons.star, color: _selectedFilter == 'Partenaires' ? Theme.of(context).colorScheme.primary : null),
+                leading: Icon(Icons.star,
+                    color: _selectedFilter == 'Partenaires'
+                        ? Theme.of(context).colorScheme.primary
+                        : null),
                 title: const Text('Partenaires'),
                 selected: _selectedFilter == 'Partenaires',
                 onTap: () {
@@ -195,7 +225,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                 },
               ),
               ListTile(
-                leading: Icon(Icons.admin_panel_settings, color: _selectedFilter == 'Sans partenaire' ? Theme.of(context).colorScheme.primary : null),
+                leading: Icon(Icons.admin_panel_settings,
+                    color: _selectedFilter == 'Sans partenaire'
+                        ? Theme.of(context).colorScheme.primary
+                        : null),
                 title: const Text('Sans partenaire'),
                 selected: _selectedFilter == 'Sans partenaire',
                 onTap: () {
@@ -223,18 +256,21 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: theme.appBarTheme.backgroundColor,
-        title: Text('📍 Gestion des évenements', style: TextStyle(color: theme.appBarTheme.foregroundColor, fontSize: 15)),
+        title: Text('📍 Gestion des évenements',
+            style: TextStyle(
+                color: theme.appBarTheme.foregroundColor, fontSize: 15)),
         actions: [
           IconButton(
-            icon: Icon(Icons.filter_list, color: theme.appBarTheme.foregroundColor),
+            icon: Icon(Icons.filter_list,
+                color: theme.appBarTheme.foregroundColor),
             onPressed: _showFilterOptions,
           ),
           IconButton(
-            icon: Icon(Icons.add, color: theme.appBarTheme.foregroundColor),
-            onPressed: () {
-              Navigator.push(context, MaterialPageRoute(builder: (context) => const AddEvent()));
-            }
-          ),
+              icon: Icon(Icons.add, color: theme.appBarTheme.foregroundColor),
+              onPressed: () {
+                Navigator.push(context,
+                    MaterialPageRoute(builder: (context) => const AddEvent()));
+              }),
         ],
       ),
       body: Column(
@@ -270,15 +306,18 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                      borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 2),
                     ),
                     contentPadding: EdgeInsets.symmetric(vertical: 0),
-                    fillColor: Theme.of(context).inputDecorationTheme.fillColor ?? theme.cardColor,
+                    fillColor:
+                        Theme.of(context).inputDecorationTheme.fillColor ??
+                            theme.cardColor,
                     filled: true,
                   ),
                 ),
                 SizedBox(height: 12),
-                
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -288,7 +327,6 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
               ],
             ),
           ),
-          
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
               stream: _getEventsQuery().snapshots(),
@@ -296,34 +334,34 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return Center(child: CircularProgressIndicator());
                 }
-                
+
                 if (snapshot.hasError) {
                   return _buildErrorView('Erreur: ${snapshot.error}');
                 }
-                
+
                 final events = snapshot.data?.docs ?? [];
-                
+
                 // Filtrage par recherche texte
                 final filteredEvents = events.where((doc) {
                   final data = doc.data() as Map<String, dynamic>;
                   if (_searchQuery.isEmpty) return true;
-                  
+
                   final nom = (data['nom'] ?? '').toLowerCase();
                   final description = (data['description'] ?? '').toLowerCase();
                   final lieuNom = (data['lieuNom'] ?? '').toLowerCase();
                   final ville = (data['ville'] ?? '').toLowerCase();
                   final searchLower = _searchQuery.toLowerCase();
-                  
+
                   return nom.contains(searchLower) ||
-                         description.contains(searchLower) ||
-                         lieuNom.contains(searchLower) ||
-                         ville.contains(searchLower);
+                      description.contains(searchLower) ||
+                      lieuNom.contains(searchLower) ||
+                      ville.contains(searchLower);
                 }).toList();
-                
+
                 if (filteredEvents.isEmpty) {
                   return _buildEmptyView();
                 }
-                
+
                 return SlideTransition(
                   position: Tween<Offset>(
                     begin: const Offset(0, 0.1),
@@ -339,16 +377,19 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                       final doc = filteredEvents[index];
                       final data = doc.data() as Map<String, dynamic>;
                       final id = doc.id;
-                      
-                      final dateDebut = (data['dateDebut'] as Timestamp).toDate();
+
+                      final dateDebut =
+                          (data['dateDebut'] as Timestamp).toDate();
                       final dateFin = (data['dateFin'] as Timestamp).toDate();
                       final isUpcoming = dateDebut.isAfter(DateTime.now());
                       final isPast = dateFin.isBefore(DateTime.now());
-                      
+
                       // Corriger la condition pour les partenaires
-                    final isPartner = data['etat'] == 'partenaire' && data['visibilite'] == true;
-                      
-                      return _buildEventCard(id, data, isUpcoming, isPast, isPartner);
+                      final isPartner = data['etat'] == 'partenaire' &&
+                          data['visibilite'] == true;
+
+                      return _buildEventCard(
+                          id, data, isUpcoming, isPast, isPartner);
                     },
                   ),
                 );
@@ -372,10 +413,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
 
   List<Widget> _buildFilterChips() {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    
+
     return _filterOptions.map((filter) {
       final isSelected = _selectedFilter == filter;
-      
+
       IconData iconData;
       switch (filter) {
         case 'Tous':
@@ -402,7 +443,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
         default:
           iconData = Icons.event;
       }
-      
+
       return Padding(
         padding: const EdgeInsets.only(right: 8.0),
         child: FilterChip(
@@ -412,8 +453,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
               Icon(
                 iconData,
                 size: 16,
-                color: isSelected 
-                    ? Theme.of(context).colorScheme.primary 
+                color: isSelected
+                    ? Theme.of(context).colorScheme.primary
                     : Theme.of(context).colorScheme.onSurface,
               ),
               const SizedBox(width: 4),
@@ -445,7 +486,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
     }).toList();
   }
 
-  Widget _buildEventCard(String id, Map<String, dynamic> data, bool isUpcoming, bool isPast, bool isPartner) {
+  Widget _buildEventCard(String id, Map<String, dynamic> data, bool isUpcoming,
+      bool isPast, bool isPartner) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
 
@@ -457,14 +499,15 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
     final dateFin = (data['dateFin'] as Timestamp).toDate();
     final prix = data['prixEntree'] ?? 0.0;
     final image = data['photoCouverture'] ?? '';
-    
+    var disponibiliteTicket = data['disponibiliteTicket'] ?? 'non disponible';
+
     final dateFormat = DateFormat('dd/MM/yyyy à HH:mm');
     final formattedDateDebut = dateFormat.format(dateDebut);
     final formattedDateFin = dateFormat.format(dateFin);
-    
+
     Color statusColor;
     String statusText;
-    
+
     if (isUpcoming) {
       statusColor = Colors.green;
       statusText = 'À venir';
@@ -498,35 +541,40 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                           height: 150,
                           width: double.infinity,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Container(
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
                             height: 150,
-                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
                             child: Center(
-                              child: Icon(
-                                Icons.image_not_supported, 
-                                size: 50, 
-                                color: isDarkMode ? Colors.grey[700] : Colors.grey[400]
-                              ),
+                              child: Icon(Icons.image_not_supported,
+                                  size: 50,
+                                  color: isDarkMode
+                                      ? Colors.grey[700]
+                                      : Colors.grey[400]),
                             ),
                           ),
                         )
                       : Container(
                           height: 150,
-                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
                           child: Center(
-                            child: Icon(
-                              Icons.event, 
-                              size: 50, 
-                              color: isDarkMode ? Colors.grey[700] : Colors.grey[400]
-                            ),
+                            child: Icon(Icons.event,
+                                size: 50,
+                                color: isDarkMode
+                                    ? Colors.grey[700]
+                                    : Colors.grey[400]),
                           ),
                         ),
-                        
                   Positioned(
                     top: 12,
                     right: 12,
                     child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: statusColor.withOpacity(0.9),
                         borderRadius: BorderRadius.circular(20),
@@ -548,14 +596,17 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                       ),
                     ),
                   ),
-                  
                   Positioned(
                     top: 12,
                     left: 12,
                     child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary.withOpacity(0.9),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .primary
+                            .withOpacity(0.9),
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
@@ -575,13 +626,13 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                       ),
                     ),
                   ),
-                  
                   if (isPartner)
                     Positioned(
                       bottom: 12,
                       right: 12,
                       child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
                           color: Colors.amber.withOpacity(0.9),
                           borderRadius: BorderRadius.circular(20),
@@ -596,11 +647,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.star,
-                              color: Colors.white, 
-                              size: 16
-                            ),
+                            Icon(Icons.star, color: Colors.white, size: 16),
                             SizedBox(width: 4),
                             Text(
                               'Partenaire',
@@ -614,13 +661,13 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                         ),
                       ),
                     ),
-                  
                   if (!isPartner)
                     Positioned(
                       bottom: 12,
                       right: 12,
                       child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
                           color: Colors.grey.withOpacity(0.7),
                           borderRadius: BorderRadius.circular(20),
@@ -635,11 +682,8 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.admin_panel_settings,
-                              color: Colors.white, 
-                              size: 16
-                            ),
+                            Icon(Icons.admin_panel_settings,
+                                color: Colors.white, size: 16),
                             SizedBox(width: 4),
                             Text(
                               'Sans partenaire',
@@ -656,7 +700,6 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                 ],
               ),
             ),
-            
             Padding(
               padding: EdgeInsets.all(16),
               child: Column(
@@ -674,17 +717,18 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                   SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(
-                        Icons.location_on, 
-                        size: 16, 
-                        color: isDarkMode ? Colors.grey[400] : Colors.grey[600]
-                      ),
+                      Icon(Icons.location_on,
+                          size: 16,
+                          color:
+                              isDarkMode ? Colors.grey[400] : Colors.grey[600]),
                       SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           '$lieu, $ville',
                           style: TextStyle(
-                            color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+                            color: isDarkMode
+                                ? Colors.grey[400]
+                                : Colors.grey[600],
                             fontSize: 14,
                           ),
                           maxLines: 1,
@@ -696,17 +740,18 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                   SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(
-                        Icons.calendar_today, 
-                        size: 16, 
-                        color: isDarkMode ? Colors.grey[400] : Colors.grey[600]
-                      ),
+                      Icon(Icons.calendar_today,
+                          size: 16,
+                          color:
+                              isDarkMode ? Colors.grey[400] : Colors.grey[600]),
                       SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           'Du $formattedDateDebut',
                           style: TextStyle(
-                            color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+                            color: isDarkMode
+                                ? Colors.grey[400]
+                                : Colors.grey[600],
                             fontSize: 14,
                           ),
                         ),
@@ -716,17 +761,18 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                   SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(
-                        Icons.calendar_today, 
-                        size: 16, 
-                        color: isDarkMode ? Colors.grey[400] : Colors.grey[600]
-                      ),
+                      Icon(Icons.calendar_today,
+                          size: 16,
+                          color:
+                              isDarkMode ? Colors.grey[400] : Colors.grey[600]),
                       SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           'Au $formattedDateFin',
                           style: TextStyle(
-                            color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+                            color: isDarkMode
+                                ? Colors.grey[400]
+                                : Colors.grey[600],
                             fontSize: 14,
                           ),
                         ),
@@ -736,16 +782,17 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                   SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(
-                        Icons.monetization_on, 
-                        size: 16, 
-                        color: isDarkMode ? Colors.grey[400] : Colors.grey[600]
-                      ),
+                      Icon(Icons.monetization_on,
+                          size: 16,
+                          color:
+                              isDarkMode ? Colors.grey[400] : Colors.grey[600]),
                       SizedBox(width: 4),
                       Text(
                         prix > 0 ? '$prix FCFA' : 'Gratuit',
                         style: TextStyle(
-                          color: prix > 0 ? (isDarkMode ? Colors.white : Colors.black87) : Colors.green,
+                          color: prix > 0
+                              ? (isDarkMode ? Colors.white : Colors.black87)
+                              : Colors.green,
                           fontWeight: FontWeight.bold,
                           fontSize: 14,
                         ),
@@ -753,33 +800,100 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                     ],
                   ),
                   SizedBox(height: 16),
-                  
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       OutlinedButton.icon(
-                        icon: Icon(Icons.edit, size: 18),
-                        label: Text('Modifier'),
+                        icon: Icon(
+                          disponibiliteTicket == 'disponible'
+                              ? Icons.confirmation_num_outlined
+                              : Icons.add_circle_outline,
+                          size: 15,
+                          color: disponibiliteTicket == 'disponible'
+                              ? Colors.green.shade700
+                              : Theme.of(context).colorScheme.primary,
+                        ),
+                        label: Text(
+                          disponibiliteTicket == 'disponible'
+                              ? 'Voir tickets'
+                              : 'Ajouter ticket',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: disponibiliteTicket == 'disponible'
+                                ? Colors.green.shade700
+                                : Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(
+                            color: disponibiliteTicket == 'disponible'
+                                ? Colors.green.shade300
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .primary
+                                    .withOpacity(0.5),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          backgroundColor: disponibiliteTicket == 'disponible'
+                              ? Colors.green.shade50
+                              : Colors.transparent,
+                        ),
                         onPressed: () {
-                          Navigator.push(context, MaterialPageRoute(builder: (context) => EditEvent(eventId: id)));
+                          if (disponibiliteTicket == 'disponible') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    TicketsListScreen(eventId: id),
+                              ),
+                            );
+                          } else {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    CreateTicketScreen(eventId: id),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                      SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        icon: Icon(Icons.edit, size: 20),
+                        label: Text(''),
+                        onPressed: () {
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) =>
+                                      EditEvent(eventId: id)));
                         },
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: Theme.of(context).colorScheme.primary,
-                          side: BorderSide(color: Theme.of(context).colorScheme.primary),
-                          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          foregroundColor:
+                              Theme.of(context).colorScheme.primary,
+                          side: BorderSide(
+                              color: Theme.of(context).colorScheme.primary),
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
                       ),
                       SizedBox(width: 8),
                       OutlinedButton.icon(
-                        icon: Icon(Icons.delete, size: 18),
-                        label: Text('Supprimer'),
+                        icon: Icon(Icons.delete, size: 20),
+                        label: Text(''),
                         onPressed: () {
-                          _showDeleteConfirmationDialog(id,nom);
+                          _showDeleteConfirmationDialog(id, nom);
                         },
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.red,
                           side: BorderSide(color: Colors.red),
-                          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
                       ),
                     ],
@@ -798,7 +912,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
     String message;
     IconData iconData;
     String buttonText;
-    
+
     if (_searchQuery.isNotEmpty) {
       message = 'Aucun événement trouvé pour "$_searchQuery"';
       iconData = Icons.search_off;
@@ -841,10 +955,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
           buttonText = 'Créer un événement';
       }
     }
-    
+
     return Center(
       child: Column(
-        mainAxisAlignment : MainAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
             iconData,
@@ -866,9 +980,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
           ),
           SizedBox(height: 24),
           ElevatedButton.icon(
-            icon: Icon(_searchQuery.isNotEmpty 
-                ? Icons.clear 
-                : _selectedFilter == 'Mes événements' || _selectedFilter == 'Tous'
+            icon: Icon(_searchQuery.isNotEmpty
+                ? Icons.clear
+                : _selectedFilter == 'Mes événements' ||
+                        _selectedFilter == 'Tous'
                     ? Icons.add
                     : Icons.all_inclusive),
             label: Text(buttonText),
@@ -878,8 +993,10 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
                   _searchController.clear();
                   _searchQuery = '';
                 });
-              } else if (_selectedFilter == 'Mes événements' || buttonText == 'Créer un événement') {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => const AddEvent()));
+              } else if (_selectedFilter == 'Mes événements' ||
+                  buttonText == 'Créer un événement') {
+                Navigator.push(context,
+                    MaterialPageRoute(builder: (context) => const AddEvent()));
               } else {
                 setState(() {
                   _selectedFilter = 'Tous';
@@ -927,8 +1044,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
             icon: Icon(Icons.refresh),
             label: Text('Réessayer'),
             onPressed: () {
-              setState(() {
-              });
+              setState(() {});
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.primary,
@@ -941,127 +1057,125 @@ class _EventManagementScreenState extends State<EventManagementScreen> with Sing
     );
   }
 
-void _viewEventDetails(String eventId) async {
-  try {
-    DocumentSnapshot eventDoc = await FirebaseFirestore.instance
-        .collection('evenements')
-        .doc(eventId)
-        .get();
+  void _viewEventDetails(String eventId) async {
+    try {
+      DocumentSnapshot eventDoc = await FirebaseFirestore.instance
+          .collection('evenements')
+          .doc(eventId)
+          .get();
 
-    if (eventDoc.exists) {
-      Map<String, dynamic> eventData = eventDoc.data() as Map<String, dynamic>;
-      
-      eventData['id'] = eventDoc.id;
+      if (eventDoc.exists) {
+        Map<String, dynamic> eventData =
+            eventDoc.data() as Map<String, dynamic>;
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => EventDetailsPage(event: eventData),
-        ),
-      ).then((_) {
-        if (mounted) {
-          setState(() {
-            _animController.reset();
-            _animController.forward();
-          });
-        }
-      });
-    } else {
+        eventData['id'] = eventDoc.id;
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => EventDetailsPage(event: eventData),
+          ),
+        ).then((_) {
+          if (mounted) {
+            setState(() {
+              _animController.reset();
+              _animController.forward();
+            });
+          }
+        });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Événement non trouvé')),
+        );
+      }
+    } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Événement non trouvé')),
+        SnackBar(content: Text('Erreur: ${e.toString()}')),
       );
     }
-  } catch (e) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Erreur: ${e.toString()}')),
+  }
+
+  void _showDeleteConfirmationDialog(String eventId, String nom) {
+    User? currentUser = FirebaseAuth.instance.currentUser;
+
+    if (currentUser == null) {
+      print("Aucun utilisateur connecté");
+      return;
+    }
+
+    final parentContext = context;
+
+    showDialog(
+      context: parentContext,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Confirmer la suppression'),
+          content: const Text(
+            'Êtes-vous sûr de vouloir supprimer cet événement ? Cette action est irréversible.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text('Annuler'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.of(context).pop();
+
+                try {
+                  await _eventService.deleteEvent(eventId);
+
+                  await ActivityService().addActivity(
+                    elementId: eventId,
+                    elementName: nom,
+                    actionType: 'delete',
+                    elementType: 'evenement',
+                    userId: currentUser.uid,
+                  );
+
+                  ScaffoldMessenger.of(parentContext).showSnackBar(
+                    SnackBar(
+                      content: Text('Événement supprimé avec succès'),
+                      backgroundColor: Colors.green,
+                      behavior: SnackBarBehavior.floating,
+                      margin: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 20),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+                } catch (e) {
+                  ScaffoldMessenger.of(parentContext).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                          'Erreur lors de la suppression: ${e.toString()}'),
+                      backgroundColor: Colors.red,
+                      behavior: SnackBarBehavior.floating,
+                      margin: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 20),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+                }
+              },
+              child: const Text(
+                'Supprimer',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          backgroundColor: Theme.of(parentContext).dialogBackgroundColor,
+          elevation: 10,
+        );
+      },
     );
   }
 }
-
-
- void _showDeleteConfirmationDialog(String eventId, String nom) {
-  User? currentUser = FirebaseAuth.instance.currentUser;
-
-  if (currentUser == null) {
-    print("Aucun utilisateur connecté");
-    return;
-  }
-
-  final parentContext = context;
-
-  showDialog(
-    context: parentContext,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        title: const Text('Confirmer la suppression'),
-        content: const Text(
-          'Êtes-vous sûr de vouloir supprimer cet événement ? Cette action est irréversible.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-            },
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.of(context).pop(); 
-
-              try {
-                await _eventService.deleteEvent(eventId);
-
-                await ActivityService().addActivity(
-                  elementId: eventId,
-                  elementName: nom,
-                  actionType: 'delete',
-                  elementType: 'evenement',
-                  userId: currentUser.uid,
-                );
-
-                ScaffoldMessenger.of(parentContext).showSnackBar(
-  SnackBar(
-    content: Text('Événement supprimé avec succès'),
-    backgroundColor: Colors.green,
-    behavior: SnackBarBehavior.floating,
-    margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
-    ),
-  ),
-);
-
-              } catch (e) {
-                ScaffoldMessenger.of(parentContext).showSnackBar(
-  SnackBar(
-    content: Text('Erreur lors de la suppression: ${e.toString()}'),
-    backgroundColor: Colors.red,
-    behavior: SnackBarBehavior.floating,
-    margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
-    ),
-  ),
-);
-
-              }
-            },
-            child: const Text(
-              'Supprimer',
-              style: TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        backgroundColor: Theme.of(parentContext).dialogBackgroundColor,
-        elevation: 10,
-      );
-    },
-  );
-}
-
-}
-
-

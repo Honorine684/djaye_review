@@ -161,7 +161,6 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
                         ],
                       ),
                     
-                    // Nouvelle section Tags
                     if ((widget.location['tags'] as List?)?.isNotEmpty ?? false)
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

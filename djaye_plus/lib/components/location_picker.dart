@@ -22,6 +22,8 @@ class _LocationPickerState extends State<LocationPicker> {
   Map<String, dynamic>? _customLocation;
   final TextEditingController _adresseController = TextEditingController();
   final TextEditingController _villeController = TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
   
   @override
   void initState() {
@@ -153,151 +155,194 @@ class _LocationPickerState extends State<LocationPicker> {
     );
   }
 
-  Widget _buildExistingLocationPicker() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Sélectionnez un lieu existant',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
+  // Modifiez la méthode _buildExistingLocationPicker comme suit
+Widget _buildExistingLocationPicker() {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        'Sélectionnez un lieu existant',
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 16,
         ),
-        SizedBox(height: 12),
-        Container(
-          height: 250,
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade300),
+      ),
+      SizedBox(height: 12),
+      
+      // Barre de recherche
+      TextField(
+        controller: _searchController,
+        decoration: InputDecoration(
+          hintText: 'Rechercher un lieu...',
+          prefixIcon: Icon(Icons.search),
+          border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          child: StreamBuilder<QuerySnapshot>(
-            stream: FirebaseFirestore.instance.collection('lieux').snapshots(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return Center(child: CircularProgressIndicator());
-              }
+          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        ),
+        onChanged: (value) {
+          setState(() {
+            _searchQuery = value.toLowerCase();
+          });
+        },
+      ),
+      SizedBox(height: 12),
+      
+      Container(
+        height: 250,
+        decoration: BoxDecoration(
+          border: Border.all(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: StreamBuilder<QuerySnapshot>(
+          stream: FirebaseFirestore.instance.collection('lieux').snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return Center(child: CircularProgressIndicator());
+            }
 
-              if (snapshot.hasError) {
-                return Center(
-                  child: Text('Erreur: ${snapshot.error}'),
-                );
-              }
+            if (snapshot.hasError) {
+              return Center(child: Text('Erreur: ${snapshot.error}'));
+            }
 
-              final locations = snapshot.data?.docs ?? [];
+            final locations = snapshot.data?.docs ?? [];
+            
+            // Filtrage des lieux selon la recherche
+            final filteredLocations = locations.where((location) {
+              final data = location.data() as Map<String, dynamic>;
+              final nom = data['nom']?.toString().toLowerCase() ?? '';
+              final adresse = data['adresse']?.toString().toLowerCase() ?? '';
+              final ville = data['ville']?.toString().toLowerCase() ?? '';
               
-              if (locations.isEmpty) {
-                return Center(
-                  child: Text('Aucun lieu disponible'),
-                );
-              }
-
-              return ListView.builder(
-                itemCount: locations.length,
-                itemBuilder: (context, index) {
-                  final location = locations[index];
-                  final data = location.data() as Map<String, dynamic>;
-                  data['id'] = location.id;
-
-                  final isSelected = _selectedLocation != null && 
-                                    _selectedLocation!['lieuId'] == location.id;
-
-                  return Container(
-                    margin: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                    decoration: BoxDecoration(
-                      color: isSelected 
-                          ? Theme.of(context).colorScheme.primary.withOpacity(0.1)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: isSelected 
-                            ? Theme.of(context).colorScheme.primary 
-                            : Colors.grey.shade300,
-                        width: isSelected ? 2 : 1,
-                      ),
+              return nom.contains(_searchQuery) || 
+                     adresse.contains(_searchQuery) || 
+                     ville.contains(_searchQuery);
+            }).toList();
+            
+            if (filteredLocations.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.search_off, size: 48, color: Colors.grey),
+                    SizedBox(height: 8),
+                    Text(
+                      _searchQuery.isEmpty 
+                          ? 'Aucun lieu disponible'
+                          : 'Aucun résultat trouvé',
+                      style: TextStyle(color: Colors.grey),
                     ),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundImage: data['photoCouverture'] != null && 
-                                         data['photoCouverture'].isNotEmpty
-                            ? NetworkImage(data['photoCouverture'])
-                            : null,
-                        child: data['photoCouverture'] == null || 
-                               data['photoCouverture'].isEmpty
-                            ? Icon(Icons.place)
-                            : null,
-                      ),
-                      title: Text(
-                        data['nom'] ?? 'Sans nom',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(
-                        data['adresse'] ?? data['ville'] ?? 'Adresse inconnue',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: isSelected
-                          ? Icon(
-                              Icons.check_circle,
-                              color: Theme.of(context).colorScheme.primary,
-                            )
-                          : null,
-                      onTap: () => _selectExistingLocation(data),
-                    ),
-                  );
-                },
+                  ],
+                ),
               );
-            },
+            }
+
+            return ListView.builder(
+              itemCount: filteredLocations.length,
+              itemBuilder: (context, index) {
+                final location = filteredLocations[index];
+                final data = location.data() as Map<String, dynamic>;
+                data['id'] = location.id;
+
+                final isSelected = _selectedLocation != null && 
+                                  _selectedLocation!['lieuId'] == location.id;
+
+                return Container(
+                  margin: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: isSelected 
+                        ? Theme.of(context).colorScheme.primary.withOpacity(0.1)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isSelected 
+                          ? Theme.of(context).colorScheme.primary 
+                          : Colors.grey.shade300,
+                      width: isSelected ? 2 : 1,
+                    ),
+                  ),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundImage: data['photoCouverture'] != null && 
+                                       data['photoCouverture'].isNotEmpty
+                          ? NetworkImage(data['photoCouverture'])
+                          : null,
+                      child: data['photoCouverture'] == null || 
+                             data['photoCouverture'].isEmpty
+                          ? Icon(Icons.place)
+                          : null,
+                    ),
+                    title: Text(
+                      data['nom'] ?? 'Sans nom',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      data['adresse'] ?? data['ville'] ?? 'Adresse inconnue',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: isSelected
+                        ? Icon(
+                            Icons.check_circle,
+                            color: Theme.of(context).colorScheme.primary,
+                          )
+                        : null,
+                    onTap: () => _selectExistingLocation(data),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+        
+              if (_selectedLocation != null && _isExistingLocation)
+        Container(
+          margin: EdgeInsets.only(top: 16),
+          padding: EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.check_circle,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Lieu sélectionné:',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      _selectedLocation!['lieuNom'],
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      _selectedLocation!['adresse'] ?? '',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        
-        if (_selectedLocation != null && _isExistingLocation)
-          Container(
-            margin: EdgeInsets.only(top: 16),
-            padding: EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.check_circle,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Lieu sélectionné:',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        _selectedLocation!['lieuNom'],
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        _selectedLocation!['adresse'] ?? '',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
+    ],
+  );
+}
 
   Widget _buildCustomLocationPicker() {
     return Column(

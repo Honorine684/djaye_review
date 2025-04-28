@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/components/notification_badge.dart';
 import 'package:djaye_plus/notification/notification_page.dart';
 import 'package:djaye_plus/pages/add_event/event_management_screen.dart';
+import 'package:djaye_plus/pages/dashboard/recent_activity_screen.dart';
 import 'package:djaye_plus/partner/partner_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_plus/constants.dart';
@@ -51,7 +52,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
  
-    //final themeProvider = Provider.of<ThemeProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
     
@@ -479,6 +479,18 @@ Wrap(
                 fontWeight: FontWeight.bold,
               ),
             ),
+            GestureDetector(
+              onTap: (){
+                Navigator.push(context, MaterialPageRoute(builder: (context)=> ActivitiesPage()));
+              },
+              child: Text(
+              "Voir plus",
+              style: TextStyle(
+                color: isDark ? Colors.white : const Color(0xFFFF6B81),
+                fontSize: 16,
+              ),
+            ),
+            )
           
           ],
         ),

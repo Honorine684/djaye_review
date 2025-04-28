@@ -37,9 +37,10 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
   final _nomController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final _prixEntreeController = TextEditingController();
   final List<String> _facilities = [];
   Map<String, dynamic> _locationData = {};
-  double _prixEntree = 0.0;
+  
   DateTime _dateDebut = DateTime.now().add(Duration(days: 1));
   DateTime _dateFin = DateTime.now().add(Duration(days: 1, hours: 3));
   List<String> _tags = [];
@@ -264,7 +265,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       'ville': _locationData['ville'] ?? '',
       'dateDebut': _dateDebut,
       'dateFin': _dateFin,
-      'prixEntree': _prixEntree,
+      'prixEntree': double.tryParse(_prixEntreeController.text) ?? 0.0,
       'equipements': _facilities,
       'images': imageUrls,
       'imageCouverture': imageUrls[coverImageIndex],
@@ -756,66 +757,29 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
               ),
             ),
             SizedBox(height: 24),
-
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Prix d\'entrée',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: theme.colorScheme.onSurface,
-                  ),
+            TextFormField(
+              controller: _prixEntreeController,
+              keyboardType: TextInputType.number,
+              style: TextStyle(color: theme.colorScheme.onSurface),
+              decoration: InputDecoration(
+                labelText: 'Prix',
+                hintText: 'A renseigner uniquement si pas de ticket',
+              
+                prefixIcon: Icon(Icons.money, color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
-                SizedBox(height: 12),
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: theme.colorScheme.primary,
-                    inactiveTrackColor: theme.dividerTheme.color,
-                    thumbColor: theme.colorScheme.primary,
-                    thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
-                    overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
-                    valueIndicatorShape: PaddleSliderValueIndicatorShape(),
-                    valueIndicatorColor: theme.colorScheme.primary,
-                    valueIndicatorTextStyle: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                    ),
-                  ),
-                  child: Slider(
-                    min: 0,
-                    max: 50000,
-                    divisions: 100,
-                    value: _prixEntree,
-                    label: '${_prixEntree.toStringAsFixed(0)} FCFA',
-                    onChanged: (value) {
-                      setState(() {
-                        _prixEntree = value;
-                      });
-                    },
-                  ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
-                Text(
-                  'Prix: ${_prixEntree.toStringAsFixed(0)} FCFA',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: theme.colorScheme.onSurface.withOpacity(0.7),
-                  ),
-                ),
-                if (_prixEntree == 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4.0),
-                    child: Text(
-                      'Mettre 0 pour indiquer que l\'entrée est gratuite',
-                      style: TextStyle(
-                        color: theme.colorScheme.primary,
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ),
-              ],
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4),fontSize: 12),
+              ),
+              
             ),
             SizedBox(height: 20),
 

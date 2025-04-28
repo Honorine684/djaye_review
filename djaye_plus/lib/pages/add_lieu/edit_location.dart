@@ -60,7 +60,9 @@ class EditLocationScreenState extends State<EditLocationScreen>
   List<String> _facilities = [];
   Map<String, dynamic> locationData = {};
   late HoursManager? _currentHoursManager;
-    List<String> _selectedTags = [];
+  final _prixEntreeController = TextEditingController();
+
+  List<String> _selectedTags = [];
 
   List<String> facilitiesOptions = [
     'Parking',
@@ -146,9 +148,8 @@ class EditLocationScreenState extends State<EditLocationScreen>
           _descriptionController.text = data['description'] ?? '';
           _adresseController.text = data['adresse'] ?? '';
           _villeController.text = data['ville'] ?? '';
-          _prixEntree = (data['prixEntree'] as num?)?.toDouble() ?? 0.0;
-          _prixMinimum = (data['prixMinimum'] as num?)?.toDouble() ?? 0.0;
-          _prixMaximum = (data['prixMaximum'] as num?)?.toDouble() ?? 150000.0;
+          _prixEntreeController.text = (data['prixEntree'] as num?)?.toString() ?? '0.0';
+
           _facilities = List<String>.from(data['equipements'] ?? []);
            _selectedTags = List<String>.from(data['tags'] ?? []);
           _initialImageUrls = List<String>.from(data['images'] ?? []);
@@ -358,8 +359,6 @@ class EditLocationScreenState extends State<EditLocationScreen>
         'latitude': locationData['latitude'] ?? 0.0,
         'longitude': locationData['longitude'] ?? 0.0,
         'prixEntree': _prixEntree,
-        'prixMinimum': _prixMinimum,
-        'prixMaximum': _prixMaximum,
         'equipements': _facilities,
         'heureOuverture': formattedHours,
         'updatedAt': FieldValue.serverTimestamp(),
@@ -873,51 +872,88 @@ class EditLocationScreenState extends State<EditLocationScreen>
     ));
   }
 
-  Widget _buildDetailsForm(ThemeData theme) {
-    final bool showPriceRange = _shouldShowPriceRange();
+ Widget _buildDetailsForm(ThemeData theme) {
+  return AnimatedCard(
+    child: Form(
+      key: _formPageKeys[2],
+      child: ListView(
+        padding: EdgeInsets.all(16),
+        children: [
+          Text(
+            'Détails du lieu',
+            style: TextStyle(
+              fontSize: 22, 
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+          SizedBox(height: 8),
+          Text(
+            'Partagez plus d\'informations sur ce lieu',
+            style: TextStyle(
+              color: theme.colorScheme.onSurface.withOpacity(0.6), 
+              fontSize: 14
+            ),
+          ),
+          SizedBox(height: 24),
 
-    return AnimatedCard(
-      child: Form(
-        key: _formPageKeys[2],
-        child: ListView(
-          padding: EdgeInsets.all(16),
-          children: [
-            Text(
-              'Détails du lieu',
-              style: TextStyle(
-                fontSize: 22, 
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.onSurface,
+          TextFormField(
+            controller: _prixEntreeController,
+            style: TextStyle(color: theme.colorScheme.onSurface),
+            decoration: InputDecoration(
+              labelText: 'Prix du service',
+              hintText: 'Il s\'agit du prix d\'entrée ou du prix minimum pour consommer dans ce lieu',
+              prefixIcon: Icon(Icons.attach_money, color: theme.colorScheme.onSurface.withOpacity(0.6)),
+              suffix: Text('FCFA', style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6))),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: theme.dividerTheme.color!),
               ),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Partagez plus d\'informations sur ce lieu',
-              style: TextStyle(
-                color: theme.colorScheme.onSurface.withOpacity(0.6), 
-                fontSize: 14,
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
               ),
+              contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+              hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4),fontSize: 10),
             ),
-            SizedBox(height: 24),
-            showPriceRange
-                ? _buildPriceRangeSection(theme)
-                : _buildSinglePriceSection(theme),
-            SizedBox(height: 16),
-            Text('Équipements disponibles',
+            keyboardType: TextInputType.numberWithOptions(decimal: true),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Veuillez entrer un prix';
+              }
+              if (double.tryParse(value) == null) {
+                return 'Veuillez entrer un nombre valide';
+              }
+              return null;
+            },
+          ),
+          SizedBox(height: 20),
+
+          Text(
+            'Équipements disponibles', 
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+          SizedBox(height: 12),
+          _buildFacilitiesChips(theme),
+          SizedBox(height: 20),
+          
+          Pickavailablehours(
+            initialHours: _currentHoursManager,
+            onHoursChanged: (manager) {
+              if (mounted) setState(() => _currentHoursManager = manager);
+            },
+          ),
+          SizedBox(height: 20),
+           Text('Tags du lieu', 
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.onSurface,
                 )),
             SizedBox(height: 12),
-            _buildFacilitiesChips(theme),
-            SizedBox(height: 20),
-            Pickavailablehours(
-              initialHours: _currentHoursManager,
-              onHoursChanged: (manager) {
-                if (mounted) setState(() => _currentHoursManager = manager);
-              },
-            ),
-              SizedBox(height: 20),
             TagSelectionWidget(
   initialSelectedTags: _selectedTags,
   onTagsChanged: (newTags) {
@@ -926,140 +962,19 @@ class EditLocationScreenState extends State<EditLocationScreen>
     });
   },
   isEditMode: true,
-)
-          ],
-        ),
+),
+          SizedBox(height: 12),
+        ],
       ),
-    );
-  }
+    ),
+  );
+}
 
-  Widget _buildPriceRangeSection(ThemeData theme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Fourchette de prix pour les services de ce lieu',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        SizedBox(height: 12),
-        _buildPriceSlider(
-          value: _prixMinimum,
-          label: 'Prix minimum: ${_prixMinimum.toStringAsFixed(0)} FCFA',
-          onChanged: (value) => setState(() => _prixMinimum = value),
-          theme: theme,
-        ),
-        SizedBox(height: 16),
-        _buildPriceSlider(
-          value: _prixMaximum,
-          label: 'Prix maximum: ${_prixMaximum.toStringAsFixed(0)} FCFA',
-          onChanged: (value) => setState(() => _prixMaximum = value),
-          theme: theme,
-        ),
-        SizedBox(height: 8),
-        if (_prixMinimum > _prixMaximum)
-          Padding(
-            padding: const EdgeInsets.only(top: 4.0),
-            child: Text(
-              'Le prix minimum doit être inférieur au maximum',
-              style: TextStyle(
-                color: theme.colorScheme.error,
-                fontSize: 12,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
 
-  Widget _buildSinglePriceSection(ThemeData theme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Prix d\'entrée standard',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        SizedBox(height: 12),
-        _buildPriceSlider(
-          value: _prixEntree,
-          label: 'Montant: ${_prixEntree.toStringAsFixed(0)} FCFA',
-          onChanged: (value) => setState(() => _prixEntree = value),
-          theme: theme,
-          showCurrency: true,
-        ),
-        if (_prixEntree == 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 4.0),
-            child: Text(
-              'Mettre 0 pour indiquer que l\'entrée est gratuite',
-              style: TextStyle(
-                color: theme.colorScheme.primary,
-                fontSize: 12,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
 
-  Widget _buildPriceSlider({
-    required double value,
-    String? label,
-    required ValueChanged<double> onChanged,
-    bool showCurrency = false,
-    required ThemeData theme,
-  }) {
-    final displayValue = showCurrency
-        ? '${value.toStringAsFixed(0)} FCFA'
-        : value.toStringAsFixed(0);
+ 
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (label != null)
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              color: theme.colorScheme.onSurface.withOpacity(0.7),
-            ),
-          ),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: theme.colorScheme.primary,
-            inactiveTrackColor: theme.dividerTheme.color,
-            thumbColor: theme.colorScheme.primary,
-            thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
-            overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
-            valueIndicatorShape: PaddleSliderValueIndicatorShape(),
-            valueIndicatorColor: theme.colorScheme.primary,
-            valueIndicatorTextStyle: TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-            ),
-          ),
-          child: Slider(
-            min: 0,
-            max: 150000,
-            divisions: 100,
-            value: value,
-            label: displayValue,
-            onChanged: onChanged,
-          ),
-        ),
-      ],
-    );
-  }
-
+ 
   Widget _buildFacilitiesChips(ThemeData theme) {
     return Wrap(
       spacing: 8,

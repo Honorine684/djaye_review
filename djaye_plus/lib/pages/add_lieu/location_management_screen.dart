@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:djaye_plus/menu/menu_form.dart';
+import 'package:djaye_plus/menu/menu_list.dart';
 import 'package:djaye_plus/pages/add_lieu/add_lieu.dart';
 import 'package:djaye_plus/pages/add_lieu/edit_location.dart';
 import 'package:djaye_plus/pages/dashboard/location_details.dart';
@@ -134,7 +136,6 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
                 
                 const SizedBox(height: 12),
                 
-                // Chips pour filtrer
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -214,6 +215,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
                         ville: lieu['ville'] ?? '',
                         isPartner: isPartner,
                         imageUrl: lieu['photoCouverture'] ?? '',
+                        disponibiliteMenu: lieu['disponibiliteMenu'] ?? '',
                         onEdit: canEdit ? () => _editLocation(locationId) : null,
                         onDelete: canEdit ? () => _deleteLocation(locationId,lieu['nom']) : null,
                       );
@@ -427,6 +429,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
     required String ville,
     required bool isPartner,
     required String imageUrl,
+    required String disponibiliteMenu, 
     VoidCallback? onEdit,
     VoidCallback? onDelete,
   }) {
@@ -582,14 +585,17 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
                   
                   const SizedBox(height: 16),
                   
+                  
                   if (onEdit != null || onDelete != null)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
+                      _buildMenuIcon(disponibiliteMenu, locationId),
+                      const SizedBox(width: 8),
                       if (onEdit != null)
                       OutlinedButton.icon(
-                        icon: const Icon(Icons.edit, size: 18),
-                        label: const Text('Modifier'),
+                        icon: const Icon(Icons.edit, size: 20),
+                        label: const Text(''),
                         onPressed: onEdit,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: theme.colorScheme.primary,
@@ -601,8 +607,8 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
                       const SizedBox(width: 8),
                       if (onDelete != null)
                       OutlinedButton.icon(
-                        icon: const Icon(Icons.delete, size: 18),
-                        label: const Text('Supprimer'),
+                        icon: const Icon(Icons.delete, size: 20),
+                        label: const Text(''),
                         onPressed: onDelete,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.red,
@@ -923,4 +929,52 @@ void _deleteLocation(String id, String nom) {
     _checkAdminStatus();
   }
   
+Widget _buildMenuIcon(String disponibiliteMenu, String locationId) {
+  return OutlinedButton.icon(
+    icon: Icon(
+      disponibiliteMenu == 'disponible' 
+          ? Icons.restaurant_menu 
+          : Icons.add_box,
+      size: 20,
+      color: disponibiliteMenu == 'disponible'
+          ? Colors.blue.shade700  
+          : Theme.of(context).colorScheme.primary,
+    ),
+    label: Text(
+      disponibiliteMenu == 'disponible' 
+          ? 'Voir menu' 
+          : 'Créer menu',
+      style: TextStyle(
+        fontSize: 14,
+        color: disponibiliteMenu == 'disponible'
+            ? Colors.blue.shade700
+            : Theme.of(context).colorScheme.primary,
+      ),
+    ),
+    style: OutlinedButton.styleFrom(
+      side: BorderSide(
+        color: disponibiliteMenu == 'disponible'
+            ? Colors.blue.shade300
+            : Theme.of(context).colorScheme.primary.withOpacity(0.5),
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+      ),
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      backgroundColor: disponibiliteMenu == 'disponible'
+          ? Colors.blue.shade50
+          : Colors.transparent,
+    ),
+    onPressed: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => disponibiliteMenu == 'disponible'
+              ? MenuListByLocationPage(lieuId: locationId)
+              : MenuEditorScreen(locationId),
+        ),
+      );
+    },
+  );
+}
 }

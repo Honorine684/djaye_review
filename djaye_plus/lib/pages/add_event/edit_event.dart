@@ -36,7 +36,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
   final _descriptionController = TextEditingController();
   List<String> _facilities = [];
   Map<String, dynamic> _locationData = {};
-  double _prixEntree = 0.0;
+  var _prixEntreeController = TextEditingController();
   DateTime _dateDebut = DateTime.now().add(Duration(days: 1));
   DateTime _dateFin = DateTime.now().add(Duration(days: 1, hours: 3));
     List<String> _selectedTags = [];
@@ -137,7 +137,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
     }
   }
 
-  Future<void> _loadEventData() async {
+ Future<void> _loadEventData() async {
     try {
       final doc = await FirebaseFirestore.instance
           .collection('evenements')
@@ -153,12 +153,12 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
         setState(() {
           _nomController.text = data['nom'] ?? '';
           _descriptionController.text = data['description'] ?? '';
-          _prixEntree = (data['prixEntree'] as num?)?.toDouble() ?? 0.0;
+          _prixEntreeController.text = (data['prixEntree'] as num?)?.toString() ?? '0.0';
           _dateDebut = ((data['dateDebut'] as Timestamp?)?.toDate() ?? 
               DateTime.now().add(Duration(days: 1, hours: 3)));
           _dateFin = (data['dateFin'] as Timestamp?)?.toDate() ?? 
               DateTime.now().add(Duration(days: 1, hours: 3));
-               _selectedTags = List<String>.from(data['tags'] ?? []);
+          _selectedTags = List<String>.from(data['tags'] ?? []);
           _facilities = List<String>.from(data['equipements'] ?? []);
           _locationData = {
             'lieuId': data['lieuId'] ?? '',
@@ -243,6 +243,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
         if (coverImageIndex! >= photoState.allImageUrls.length) {
           coverImageIndex = photoState.allImageUrls.length +
               (photoState.coverImageIndex! - photoState.allImageUrls.length);
+        // ignore: unnecessary_null_comparison
         } else if (coverImageIndex == null && imageUrls.isNotEmpty) {
           coverImageIndex = 0;
         }
@@ -266,7 +267,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
         'lieuId': _locationData['lieuId'],
         'latitude': _locationData['latitude'] ?? 0.0,
         'longitude': _locationData['longitude'] ?? 0.0,
-        'prixEntree': _prixEntree,
+        'prixEntree': double.tryParse(_prixEntreeController.text) ?? 0.0,
         'equipements': _facilities,
         'updatedAt': FieldValue.serverTimestamp(),
         'images': imageUrls,
@@ -751,65 +752,29 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
             ),
             SizedBox(height: 24),
 
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Prix d\'entrée',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: theme.colorScheme.onSurface,
-                  ),
+           TextFormField(
+              controller: _prixEntreeController,
+              keyboardType: TextInputType.number,
+              style: TextStyle(color: theme.colorScheme.onSurface),
+              decoration: InputDecoration(
+                labelText: 'Prix',
+                hintText: 'A renseigner uniquement s\'il n\'y a pas de ticket prévue pour l\'event ',
+              
+                prefixIcon: Icon(Icons.money, color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
-                SizedBox(height: 12),
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: theme.colorScheme.primary,
-                    inactiveTrackColor: theme.dividerTheme.color,
-                    thumbColor: theme.colorScheme.primary,
-                    thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
-                    overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
-                    valueIndicatorShape: PaddleSliderValueIndicatorShape(),
-                    valueIndicatorColor: theme.colorScheme.primary,
-                    valueIndicatorTextStyle: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                    ),
-                  ),
-                  child: Slider(
-                    min: 0,
-                    max: 50000,
-                    divisions: 100,
-                    value: _prixEntree,
-                    label: '${_prixEntree.toStringAsFixed(0)} FCFA',
-                    onChanged: (value) {
-                      setState(() {
-                        _prixEntree = value;
-                      });
-                    },
-                  ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
-                Text(
-                  'Prix: ${_prixEntree.toStringAsFixed(0)} FCFA',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: theme.colorScheme.onSurface.withOpacity(0.7),
-                  ),
-                ),
-                if (_prixEntree == 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4.0),
-                    child: Text(
-                      'Mettre 0 pour indiquer que l\'entrée est gratuite',
-                      style: TextStyle(
-                        color: theme.colorScheme.primary,
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ),
-              ],
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4),fontSize: 12),
+              ),
+              
             ),
             SizedBox(height: 20),
 
@@ -844,6 +809,12 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
               }).toList(),
             ),
              SizedBox(height: 20),
+              Text('Tags du lieu', 
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.onSurface,
+                )),
+            SizedBox(height: 12),
             TagSelectionWidget(
   initialSelectedTags: _selectedTags,
   onTagsChanged: (newTags) {
