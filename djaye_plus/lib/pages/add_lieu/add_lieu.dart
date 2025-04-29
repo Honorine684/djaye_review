@@ -21,18 +21,15 @@ class Addlieu extends StatefulWidget {
 }
 
 class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
-  final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey();
   final PageController _pageController = PageController();
   final _prixEntreeController = TextEditingController();
-  final CloudinaryService _cloudinaryService = CloudinaryService();
   bool _isUploading = false;
   int _currentPage = 0;
   final int _totalPages = 4;
   AnimationController? _animationController;
   Animation<double>? _nextButtonAnimation;
-  
-  List<File> _selectedImages = [];
-  int? _coverImageIndex;
+  StorageService storageService = StorageService();
+  final photoUploadKey = GlobalKey<PhotoUploadState>();
   
   final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
   final _nomController = TextEditingController();
@@ -140,71 +137,123 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
       );
     }
   }
+void _submitForm() async {
+  if (_isUploading) return;
+  
+  if (!_validateForm()) return;
+  
+  setState(() => _isUploading = true);
 
-  void _submitForm() async {
-    if (_isUploading) return;
+  try {
+    User? currentUser = FirebaseAuth.instance.currentUser;
     
-    if (!_validateForm()) return;
-    
-    setState(() => _isUploading = true);
-
-    try {
-      User? currentUser = FirebaseAuth.instance.currentUser;
-      
-      if (currentUser == null) {
-        print("Aucun utilisateur connecté");
-        return;
-      }
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(currentUser.uid)
-          .get();
-          
-      String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
-      final formData = await _prepareFormData();
-      
-      final lieuRef = await PlaceService().addlieu(
-        currentUser.uid,
-        adminNom,
-        formData['nom'],
-        formData['description'],
-        formData['categorieId'],
-        formData['categorieNom'],
-        formData['adresse'],
-        formData['ville'],
-        formData['latitude'],
-        formData['longitude'],
-        formData['prixEntree'],
-        formData['equipements'],
-        formData['images'],
-        formData['tags'],
-        formData['imageCouverture'],
-        formData['horaires'],
-      );
-      await ActivityService().addActivity(
-        elementId: lieuRef.id,
-        elementName: formData['nom'],
-        actionType: 'create',
-        elementType: 'lieu',
-        userId: currentUser.uid,
-      );
-      _handleSuccess(lieuRef.id);
-    } catch (e) {
-      _handleError(e);
-    } finally {
-      if (mounted) setState(() => _isUploading = false);
+    if (currentUser == null) {
+      print("Aucun utilisateur connecté");
+      setState(() => _isUploading = false);
+      return;
     }
+    
+    DocumentSnapshot userDoc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(currentUser.uid)
+        .get();
+        
+    String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
+    
+  final photoUploadState = photoUploadKey.currentState;
+if (photoUploadState == null) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text("Erreur: État du widget PhotoUpload non disponible"))
+  );
+  return;
+}
+
+final totalImages = photoUploadState.allImageUrls.length + photoUploadState.selectedImages.length;
+if (totalImages == 0) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text("Veuillez ajouter au moins une image"))
+  );
+  return;
+}
+    final formData = await _prepareFormData();
+    
+    final lieuRef = await PlaceService().addlieu(
+      currentUser.uid,
+      adminNom,
+      formData['nom'],
+      formData['description'],
+      formData['categorieId'],
+      formData['categorieNom'],
+      formData['adresse'],
+      formData['ville'],
+      formData['latitude'],
+      formData['longitude'],
+      formData['prixEntree'],
+      formData['equipements'],
+      formData['images'],
+      formData['tags'],
+      formData['imageCouverture'],
+      formData['horaires'],
+    );
+    
+    await ActivityService().addActivity(
+      elementId: lieuRef.id,
+      elementName: formData['nom'],
+      actionType: 'create',
+      elementType: 'lieu',
+      userId: currentUser.uid,
+    );
+    
+    _handleSuccess(lieuRef.id);
+  } catch (e) {
+    _handleError(e);
+  } finally {
+    if (mounted) setState(() => _isUploading = false);
   }
+}
+
+Future<Map<String, dynamic>> _prepareFormData() async {
+  final photoUploadState = photoUploadKey.currentState!;
+  
+  final imageUrls = await storageService.uploadImages(photoUploadState.selectedImages);
+  
+  final allImageUrls = [...photoUploadState.allImageUrls, ...imageUrls];
+  
+  if (allImageUrls.isEmpty) {
+    throw Exception("Aucune image disponible après upload");
+  }
+  
+  
+  final coverImageIndex = (photoUploadState.coverImageIndex ?? 0).clamp(0, allImageUrls.length - 1);
+  
+  if (_nomController.text.isEmpty ||
+      _descriptionController.text.isEmpty ||
+      _adresseController.text.isEmpty ||
+      _villeController.text.isEmpty) {
+    throw Exception("Tous les champs textuels doivent être remplis");
+  }
+  
+  return {
+    'nom': _nomController.text,
+    'description': _descriptionController.text,
+    'categorieId': selectedCategory?.idCategorie ?? '',
+    'categorieNom': selectedCategory?.nom ?? '',
+    'adresse': _adresseController.text,
+    'ville': _villeController.text,
+    'latitude': locationData['latitude'] ?? 0.0,
+    'longitude': locationData['longitude'] ?? 0.0,
+    'prixEntree': double.tryParse(_prixEntreeController.text) ?? 0.0,
+    'equipements': _facilities,
+    'images': allImageUrls,
+    'tags': _tags,
+    'imageCouverture': allImageUrls[coverImageIndex],
+    'horaires': _currentHoursManager?.getFormattedSchedule(context) ?? '',
+  };
+}
 
   bool _validateForm() {
     if (_currentPage < 3 && 
         (_formPageKeys[_currentPage].currentState?.validate() != true)) {
-      return false;
-    }
-
-    if (_selectedImages.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez ajouter au moins une image')));
       return false;
     }
 
@@ -230,43 +279,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
     return true;
   }
 
-  Future<Map<String, dynamic>> _prepareFormData() async {
-    if (_selectedImages.isEmpty) {
-      throw Exception("Veuillez ajouter au moins une image");
-    }
-
-    final imageUrls = await _cloudinaryService.uploadImages(_selectedImages);
-    
-    if (imageUrls.isEmpty) {
-      throw Exception("Aucune image n'a pu être uploadée");
-    }
-
-    final coverImageIndex = (_coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
-
-    if (_nomController.text.isEmpty || 
-        _descriptionController.text.isEmpty ||
-        _adresseController.text.isEmpty ||
-        _villeController.text.isEmpty) {
-      throw Exception("Tous les champs textuels doivent être remplis");
-    }
-
-    return {
-      'nom': _nomController.text,
-      'description': _descriptionController.text,
-      'categorieId': selectedCategory?.idCategorie ?? '',
-      'categorieNom': selectedCategory?.nom ?? '',
-      'adresse': _adresseController.text,
-      'ville': _villeController.text,
-      'latitude': locationData['latitude'] ?? 0.0,
-      'longitude': locationData['longitude'] ?? 0.0,
-      'prixEntree': double.tryParse(_prixEntreeController.text) ?? 0.0,
-      'equipements': _facilities,
-      'images': imageUrls,
-      'tags':_tags,
-      'imageCouverture': imageUrls[coverImageIndex],
-      'horaires': _currentHoursManager?.getFormattedSchedule(context) ?? '',
-    };
-  }
+ 
   
  void _handleSuccess(String lieuId) {
   ScaffoldMessenger.of(context).showSnackBar(
@@ -896,23 +909,18 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _buildPhotosForm(ThemeData theme) {
-    return AnimatedCard(
-      child: Form(
-        key: _formPageKeys[3],
-        child: PhotoUpload(
-          key: _photoUploadKey,
-          onImagesChanged: (images, coverIndex) {
-            setState(() {
-              _selectedImages = images;
-              _coverImageIndex = coverIndex;
-            });
-          },
-        )
+ Widget _buildPhotosForm(ThemeData theme) {
+  return AnimatedCard(
+    child: Form(
+      key: _formPageKeys[3],
+      child: PhotoUpload(
+        key: photoUploadKey,
+        initialImageUrls: [],
+        initialCoverIndex: 0,
       ),
-    );
-  }
-}
+    ),
+  );
+}}
 
 class AnimatedCard extends StatelessWidget {
   final Widget child;

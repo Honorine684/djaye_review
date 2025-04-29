@@ -35,6 +35,7 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
          ChangeNotifierProvider(create: (_) => PartnerService()),
+          ChangeNotifierProvider(create: (_) => StorageService()),
           Provider<PushNotification>.value(value: pushNotificationService),
       ],
       child: MyApp(),

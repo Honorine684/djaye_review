@@ -330,7 +330,7 @@ class _ActivitiesPageState extends State<ActivitiesPage> {
                   Navigator.pop(context);
                 },
               ),
-            )).toList(),
+            )),
           ],
         ),
       ),

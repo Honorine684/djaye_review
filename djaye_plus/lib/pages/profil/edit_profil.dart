@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:cloudinary_public/cloudinary_public.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:provider/provider.dart';
 import 'package:djaye_plus/providers/theme_provider.dart';
+import 'dart:io';
 
 class EditProfil extends StatefulWidget {
   const EditProfil({super.key});
@@ -72,12 +73,12 @@ class _UserInfoFormState extends State<UserInfoForm> {
 
   bool _isLoading = true;
   String? _photoUrl;
+  String? _currentPhotoPath; 
   String? phone;
   String? website;
   String? location;
   final ImagePicker _picker = ImagePicker();
-  final CloudinaryPublic _cloudinary =
-      CloudinaryPublic('ds6emyygd', 'djaye_app');
+  final FirebaseStorage _storage = FirebaseStorage.instance;
 
   @override
   void initState() {
@@ -109,6 +110,7 @@ class _UserInfoFormState extends State<UserInfoForm> {
             _websiteController.text = userDoc.get('website') ?? '';
             _locationController.text = userDoc.get('location') ?? '';
             _photoUrl = userDoc.get('photo');
+            _currentPhotoPath = _extractStoragePath(_photoUrl);
             _isLoading = false;
           });
         }
@@ -119,45 +121,74 @@ class _UserInfoFormState extends State<UserInfoForm> {
     }
   }
 
+  String? _extractStoragePath(String? url) {
+    if (url == null || url.isEmpty) return null;
+    try {
+      Uri uri = Uri.parse(url);
+      String path = uri.path;
+      List<String> parts = path.split('/');
+      if (parts.length > 2) {
+        return parts.sublist(2).join('/');
+      }
+      return path;
+    } catch (e) {
+      print("Erreur lors de l'extraction du chemin: $e");
+      return null;
+    }
+  }
+
   Future<void> _pickImage() async {
     try {
       final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
       if (image != null) {
         setState(() => _isLoading = true);
 
-        final CloudinaryResponse response = await _cloudinary.uploadFile(
-          CloudinaryFile.fromFile(image.path,
-              resourceType: CloudinaryResourceType.Image,
-              folder: 'user_profiles'),
-        );
+        final User? currentUser = Auth().currentUser;
+        if (currentUser == null) return;
 
-        await _updatePhoto(response.secureUrl, response.publicId);
+        if (_currentPhotoPath != null) {
+          try {
+            await _storage.ref(_currentPhotoPath!).delete();
+          } catch (e) {
+            print("Erreur lors de la suppression de l'ancienne image: $e");
+          }
+        }
+
+        String fileName = 'user_profiles/${currentUser.uid}/profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        File file = File(image.path);
+        
+        TaskSnapshot snapshot = await _storage.ref(fileName).putFile(
+          file,
+          SettableMetadata(contentType: 'image/jpeg'),
+        );
+        
+        String downloadUrl = await snapshot.ref.getDownloadURL();
+
+        await _updatePhoto(downloadUrl, fileName);
 
         setState(() {
-          _photoUrl = response.secureUrl;
+          _photoUrl = downloadUrl;
+          _currentPhotoPath = fileName;
           _isLoading = false;
         });
       }
     } catch (e) {
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text('Erreur lors du téléchargement de l\'image: $e')),
+        SnackBar(content: Text('Erreur lors du téléchargement de l\'image: $e')),
       );
     }
   }
 
-  Future<void> _updatePhoto(String url, String publicId) async {
+  Future<void> _updatePhoto(String url, String storagePath) async {
     final User? currentUser = Auth().currentUser;
     if (currentUser != null) {
       await FirebaseFirestore.instance
           .collection('users')
           .doc(currentUser.uid)
           .update({
-        'phone': phone,
         'photo': url,
-        'website': website,
-        'location': location,
+        'photo_storage_path': storagePath, 
       });
     }
   }
@@ -236,7 +267,6 @@ class _UserInfoFormState extends State<UserInfoForm> {
       key: _formKey,
       child: Column(
         children: [
-          // Section Photo de profil
           Stack(
             alignment: Alignment.bottomRight,
             children: [
@@ -304,7 +334,6 @@ class _UserInfoFormState extends State<UserInfoForm> {
           ),
           const SizedBox(height: 32),
 
-          // Champs de formulaire
           _buildTextField(context, _firstNameController, 'Prénom', Icons.person),
           const SizedBox(height: 16),
           _buildTextField(context, _lastNameController, 'Nom', Icons.person_outline),

@@ -24,22 +24,6 @@ class EditLocationScreen extends StatefulWidget {
 
 class EditLocationScreenState extends State<EditLocationScreen>
     with SingleTickerProviderStateMixin {
-  double _prixMinimum = 0.0;
-  double _prixMaximum = 150000.0;
-  bool _shouldShowPriceRange() {
-    if (selectedCategory == null) return false;
-
-    final categoriesWithRange = [
-      'Bar & Lounge',
-      'Boutique',
-      'Restaurant',
-      'Café',
-      'Hôtel'
-    ];
-
-    return categoriesWithRange.any((category) =>
-        selectedCategory!.nom.toLowerCase() == category.toLowerCase());
-  }
 
   List<String> _initialImageUrls = [];
   int? _initialCoverIndex;
@@ -74,7 +58,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
     'Aire de jeux',
     'Climatisation'
   ];
-  double _prixEntree = 0;
+  final double _prixEntree = 0;
   List<Categorie> categories = [];
   Categorie? selectedCategory;
 

@@ -36,7 +36,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
   final _descriptionController = TextEditingController();
   List<String> _facilities = [];
   Map<String, dynamic> _locationData = {};
-  var _prixEntreeController = TextEditingController();
+  final _prixEntreeController = TextEditingController();
   DateTime _dateDebut = DateTime.now().add(Duration(days: 1));
   DateTime _dateFin = DateTime.now().add(Duration(days: 1, hours: 3));
     List<String> _selectedTags = [];

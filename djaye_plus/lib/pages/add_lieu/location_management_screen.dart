@@ -41,16 +41,13 @@ class LocationManagementScreenState extends State<LocationManagementScreen> with
     _checkAdminStatus();
   }
 
-  // Vérifier si l'utilisateur est admin
   Future<void> _checkAdminStatus() async {
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser != null) {
       try {
-        // Vérifiez dans votre collection d'utilisateurs si ce user a le rôle admin
         final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
         if (userDoc.exists && userDoc.data() != null) {
           setState(() {
-            // Assurez-vous d'ajuster cette logique selon votre structure de données
             _isAdmin = userDoc.data()?['role'] == 'admin';
           });
         }

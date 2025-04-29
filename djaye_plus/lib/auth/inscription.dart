@@ -50,7 +50,6 @@ class _SignupState extends State<Signup> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(height: size.height * 0.05),
-            // Logo dans un container circulaire
             Center(
               child: Container(
                 height: size.height * 0.25,

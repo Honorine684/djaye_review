@@ -200,11 +200,6 @@ void _handleNotificationClick(RemoteMessage message) {
   try {
     String? userId = FirebaseAuth.instance.currentUser?.uid;
     
-    if (userId == null) {
-      print("Impossible de mettre à jour le token FCM : utilisateur non connecté");
-      return;
-    }
-    
     String? token = await FirebaseMessaging.instance.getToken();
     
     await FirebaseFirestore.instance.collection('users').doc(userId).set({

@@ -30,6 +30,7 @@ export 'src/services/place_service.dart';
 export 'src/services/partner_service.dart';
 export 'src/services/chat_service.dart';
 export 'src/services/activity_service.dart';
+export 'src/services/storage_service.dart';
 
 
 

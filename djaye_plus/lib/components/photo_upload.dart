@@ -1,18 +1,23 @@
 import 'dart:io';
-import 'package:djaye_plus/pages/add_lieu/add_lieu.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:djaye_plus/pages/add_lieu/add_lieu.dart';
+import 'package:provider/provider.dart'; 
+import 'package:djaye_shared_services/djaye_shared_services.dart';
+
 
 class PhotoUpload extends StatefulWidget {
   final List<String>? initialImageUrls;
   final int? initialCoverIndex;
-  final Function(List<File>, int?)? onImagesChanged; // Nouveau callback
+  final Function(List<File>, int?)? onImagesChanged;
+  final bool isEditMode; 
 
   const PhotoUpload({
     super.key,
     this.initialImageUrls,
     this.initialCoverIndex,
     this.onImagesChanged,
+    this.isEditMode = false,
   });
 
   @override
@@ -23,6 +28,7 @@ class PhotoUploadState extends State<PhotoUpload> {
   final List<File> _selectedImages = [];
   List<String> _existingImageUrls = [];
   int? _coverImageIndex;
+  bool _isLoading = false;
 
   List<File> get selectedImages => _selectedImages;
   List<String> get allImageUrls => [..._existingImageUrls];
@@ -44,48 +50,90 @@ class PhotoUploadState extends State<PhotoUpload> {
           _coverImageIndex = 0;
         }
       });
-          widget.onImagesChanged?.call(_selectedImages, _coverImageIndex);
+      widget.onImagesChanged?.call(_selectedImages, _coverImageIndex);
     }
   }
 
-  void _removeImage(int index, bool isExistingImage) {
-    setState(() {
-      if (isExistingImage) {
-        _existingImageUrls.removeAt(index);
-      } else {
-        _selectedImages.removeAt(index);
-      }
+  Future<List<String>> uploadSelectedImages() async {
+    if (_selectedImages.isEmpty) {
+      return [];
+    }
 
-      if (_coverImageIndex == index && !isExistingImage) {
-        _coverImageIndex = null;
-      } else if (_coverImageIndex != null) {
-        if (isExistingImage) {
-          if (_coverImageIndex! <
-              _existingImageUrls.length + _selectedImages.length) {
-            if (index < _coverImageIndex!) {
-              _coverImageIndex = _coverImageIndex! - 1;
-            }
-          } else {
-            _coverImageIndex = null;
-          }
-        } else {
-          if (_coverImageIndex! > index) {
-            _coverImageIndex = _coverImageIndex! - 1;
-          }
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final storageService = Provider.of<StorageService>(context, listen: false);
+      final uploadedUrls = await storageService.uploadImages(_selectedImages);
+      
+      setState(() {
+        _existingImageUrls.addAll(uploadedUrls);
+        _selectedImages.clear(); 
+        _isLoading = false;
+      });
+      
+      return uploadedUrls;
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      print("Erreur lors du téléchargement des images: $e");
+      return [];
+    }
+  }
+
+  void _removeImage(int index, bool isExistingImage) async {
+    if (isExistingImage) {
+      final imageUrl = _existingImageUrls[index];
+      
+      if (imageUrl.contains('firebase')) {
+        try {
+          final storageService = Provider.of<StorageService>(context, listen: false);
+          await storageService.deleteImage(imageUrl);
+        } catch (e) {
+          print("Erreur lors de la suppression de l'image: $e");
         }
       }
+      
+      setState(() {
+        _existingImageUrls.removeAt(index);
+      });
+    } else {
+      setState(() {
+        _selectedImages.removeAt(index);
+      });
+    }
 
-      if (_existingImageUrls.isEmpty && _selectedImages.isEmpty) {
-        _coverImageIndex = null;
+    setState(() {
+      if (_coverImageIndex != null) {
+        final absoluteIndex = isExistingImage ? index : index + _existingImageUrls.length;
+        
+        if (_coverImageIndex == absoluteIndex) {
+          if (_existingImageUrls.isEmpty && _selectedImages.isEmpty) {
+            _coverImageIndex = null;
+          } else {
+            _coverImageIndex = 0;
+          }
+        } else if (_coverImageIndex! > absoluteIndex) {
+          _coverImageIndex = _coverImageIndex! - 1;
+        }
       }
     });
+    
+    widget.onImagesChanged?.call(_selectedImages, _coverImageIndex);
   }
 
   void _setCoverImage(int index, bool isExistingImage) {
     setState(() {
-      _coverImageIndex =
-          index + (isExistingImage ? 0 : _existingImageUrls.length);
+      if (isExistingImage) {
+        _coverImageIndex = index;
+      } else {
+        _coverImageIndex = index + _existingImageUrls.length;
+      }
     });
+    
+    widget.onImagesChanged?.call(_selectedImages, _coverImageIndex);
   }
 
   @override
@@ -93,6 +141,114 @@ class PhotoUploadState extends State<PhotoUpload> {
     super.initState();
     _existingImageUrls = widget.initialImageUrls ?? [];
     _coverImageIndex = widget.initialCoverIndex;
+    
+    if (widget.isEditMode && _existingImageUrls.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final storageService = Provider.of<StorageService>(context, listen: false);
+        storageService.fetchImages().then((_) {
+          if (mounted) {
+            setState(() {
+              _existingImageUrls = storageService.imagesUrls;
+              if (_existingImageUrls.isNotEmpty && _coverImageIndex == null) {
+                _coverImageIndex = 0;
+              }
+            });
+          }
+        });
+      });
+    }
+  }
+
+  bool _isCoverIndexValid() {
+    if (_coverImageIndex == null) return false;
+    
+    final totalImages = _existingImageUrls.length + _selectedImages.length;
+    return _coverImageIndex! < totalImages;
+  }
+
+  Widget _getCoverImageWidget() {
+    if (!_isCoverIndexValid()) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.image_search,
+              size: 36,
+              color: Colors.grey[600],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Aucune photo de couverture sélectionnée',
+              style: TextStyle(
+                color: Colors.grey[600],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_coverImageIndex! < _existingImageUrls.length) {
+      return Image.network(
+        _existingImageUrls[_coverImageIndex!],
+        fit: BoxFit.cover,
+        width: double.infinity,
+        errorBuilder: (context, error, stackTrace) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: const [
+                Icon(Icons.broken_image, size: 48, color: Colors.red),
+                SizedBox(height: 8),
+                Text('Erreur de chargement'),
+              ],
+            ),
+          );
+        },
+      );
+    } else {
+      final selectedIndex = _coverImageIndex! - _existingImageUrls.length;
+      if (selectedIndex >= 0 && selectedIndex < _selectedImages.length) {
+        return Image.file(
+          _selectedImages[selectedIndex],
+          fit: BoxFit.cover,
+          width: double.infinity,
+          errorBuilder: (context, error, stackTrace) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: const [
+                  Icon(Icons.broken_image, size: 48, color: Colors.red),
+                  SizedBox(height: 8),
+                  Text('Erreur de chargement'),
+                ],
+              ),
+            );
+          },
+        );
+      } else {
+        return Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: 36,
+                color: Colors.grey[600],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Index d\'image invalide',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -107,7 +263,7 @@ class PhotoUploadState extends State<PhotoUpload> {
             Text(
               'Photos',
               style: TextStyle(
-                fontSize: 22,
+                fontSize: 22, 
                 fontWeight: FontWeight.bold,
                 color: Colors.black87,
               ),
@@ -122,7 +278,7 @@ class PhotoUploadState extends State<PhotoUpload> {
             ),
             const SizedBox(height: 24),
             GestureDetector(
-              onTap: _pickImages,
+              onTap: _isLoading ? null : _pickImages,
               child: Container(
                 height: 200,
                 decoration: BoxDecoration(
@@ -134,34 +290,36 @@ class PhotoUploadState extends State<PhotoUpload> {
                     style: BorderStyle.solid,
                   ),
                 ),
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.add_photo_alternate,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.primary,
+                child: _isLoading 
+                  ? Center(child: CircularProgressIndicator())
+                  : Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.add_photo_alternate,
+                            size: 48,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Appuyez pour ajouter des photos',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Formats acceptés: JPG, PNG',
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Appuyez pour ajouter des photos',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Formats acceptés: JPG, PNG',
-                        style: TextStyle(
-                          color: Colors.grey[600],
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
               ),
             ),
             const SizedBox(height: 20),
@@ -183,11 +341,16 @@ class PhotoUploadState extends State<PhotoUpload> {
                       scrollDirection: Axis.horizontal,
                       itemCount: allImagesCount,
                       itemBuilder: (context, index) {
-                        final isExistingImage =
-                            index < _existingImageUrls.length;
+                        final isExistingImage = index < _existingImageUrls.length;
                         final imageIndex = isExistingImage
                             ? index
                             : index - _existingImageUrls.length;
+                        
+                        if ((isExistingImage && imageIndex >= _existingImageUrls.length) ||
+                            (!isExistingImage && imageIndex >= _selectedImages.length)) {
+                          return Container(); 
+                        }
+                        
                         final isCoverImage = _coverImageIndex == index;
 
                         return Padding(
@@ -330,69 +493,30 @@ class PhotoUploadState extends State<PhotoUpload> {
                       width: 1,
                     ),
                   ),
-                  child: _coverImageIndex != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: _coverImageIndex! < _existingImageUrls.length
-                              ? Image.network(
-                                  _existingImageUrls[_coverImageIndex!],
-                                  fit: BoxFit.cover,
-                                  width: double.infinity,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Center(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: const [
-                                          Icon(Icons.broken_image,
-                                              size: 48, color: Colors.red),
-                                          SizedBox(height: 8),
-                                          Text('Erreur de chargement'),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                )
-                              : Image.file(
-                                  _selectedImages[_coverImageIndex! -
-                                      _existingImageUrls.length],
-                                  fit: BoxFit.cover,
-                                  width: double.infinity,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Center(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: const [
-                                          Icon(Icons.broken_image,
-                                              size: 48, color: Colors.red),
-                                          SizedBox(height: 8),
-                                          Text('Erreur de chargement'),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                        )
-                      : Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.image_search,
-                                size: 36,
-                                color: Colors.grey[600],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Aucune photo de couverture sélectionnée',
-                                style: TextStyle(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: _isCoverIndexValid()
+                        ? _getCoverImageWidget()
+                        : Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.image_search,
+                                  size: 36,
                                   color: Colors.grey[600],
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Aucune photo de couverture sélectionnée',
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                  ),
                 ),
               ],
             ),

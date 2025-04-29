@@ -174,7 +174,7 @@ class MainScreenState extends State<MainScreen> {
               child: const Icon(Icons.local_offer),
               backgroundColor: Colors.purple,
               foregroundColor: Colors.white,
-              label: 'Nouvelle promotion',
+              label: 'Nouvelle promo',
               labelStyle: const TextStyle(fontSize: 16.0),
               onTap: () async {
                 final selection = await showDialog<Map<String, dynamic>>(

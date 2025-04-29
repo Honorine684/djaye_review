@@ -7,7 +7,6 @@ import 'package:djaye_plus/pages/add_event/event_management_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'dart:io';
 import 'package:djaye_plus/providers/theme_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -19,10 +18,8 @@ class AddEvent extends StatefulWidget {
 }
 
 class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin {
-  final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey();
   final PageController _pageController = PageController();
   
-  final CloudinaryService _cloudinaryService = CloudinaryService();
   final EventService _eventService = EventService();
 
   bool _isUploading = false;
@@ -31,8 +28,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   AnimationController? _animationController;
   Animation<double>? _nextButtonAnimation;
   
-  List<File> _selectedImages = [];
-  int? _coverImageIndex;
+
   
   final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
   final _nomController = TextEditingController();
@@ -40,6 +36,8 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   final _prixEntreeController = TextEditingController();
   final List<String> _facilities = [];
   Map<String, dynamic> _locationData = {};
+  StorageService storageService = StorageService();
+ final GlobalKey<PhotoUploadState> photoUploadKey = GlobalKey<PhotoUploadState>();
   
   DateTime _dateDebut = DateTime.now().add(Duration(days: 1));
   DateTime _dateFin = DateTime.now().add(Duration(days: 1, hours: 3));
@@ -141,10 +139,17 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   void _submitForm() async {
     if (_isUploading) return;
     if (!_validateForm()) return;
+      if (!mounted) return;
     
     setState(() => _isUploading = true);
 
     try {
+          if (photoUploadKey.currentState == null || !photoUploadKey.currentContext!.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Erreur: Le formulaire photo n'est pas disponible"))
+      );
+      return;
+    }
       User? currentUser = FirebaseAuth.instance.currentUser;
     
       if (currentUser == null) {
@@ -158,6 +163,21 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
           .get();
           
       String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
+  final photoUploadState = photoUploadKey.currentState;
+if (photoUploadState == null) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text("Erreur: État du widget PhotoUpload non disponible"))
+  );
+  return;
+}
+
+final totalImages = photoUploadState.allImageUrls.length + photoUploadState.selectedImages.length;
+if (totalImages == 0) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text("Veuillez ajouter au moins une image"))
+  );
+  return;
+}
       
       final formData = await _prepareFormData();
       
@@ -204,12 +224,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       return false;
     }
 
-    if (_selectedImages.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez ajouter au moins une image'))
-      );
-      return false;
-    }
 
     if (selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -235,18 +249,19 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     return true;
   }
 
-  Future<Map<String, dynamic>> _prepareFormData() async {
-    if (_selectedImages.isEmpty) {
-      throw Exception("Veuillez ajouter au moins une image");
-    }
-
-    final imageUrls = await _cloudinaryService.uploadImages(_selectedImages);
-
-    if (imageUrls.isEmpty) {
-      throw Exception("Aucune image n'a pu être uploadée");
-    }
-
-    final coverImageIndex = (_coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
+Future<Map<String, dynamic>> _prepareFormData() async {
+  final photoUploadState = photoUploadKey.currentState!;
+  
+  final imageUrls = await storageService.uploadImages(photoUploadState.selectedImages);
+  
+  final allImageUrls = [...photoUploadState.allImageUrls, ...imageUrls];
+  
+  if (allImageUrls.isEmpty) {
+    throw Exception("Aucune image disponible après upload");
+  }
+  
+  
+  final coverImageIndex = (photoUploadState.coverImageIndex ?? 0).clamp(0, allImageUrls.length - 1);
 
     if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
       throw Exception("Le nom et la description sont obligatoires");
@@ -267,8 +282,8 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       'dateFin': _dateFin,
       'prixEntree': double.tryParse(_prixEntreeController.text) ?? 0.0,
       'equipements': _facilities,
-      'images': imageUrls,
-      'imageCouverture': imageUrls[coverImageIndex],
+    'images': allImageUrls,
+    'photoCouverture': allImageUrls[coverImageIndex],
       'tags': _tags
     };
   }
@@ -407,7 +422,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
                       _buildInfosBaseForm(theme),
                       _buildDateLocationForm(),
                       _buildDetailsForm(theme),
-                      _buildPhotosForm(),
+                      _buildPhotosForm(theme),
                     ],
                   ),
                 ),
@@ -835,23 +850,18 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     );
   }
   
-  Widget _buildPhotosForm() {
-    return AnimatedCard(
-      child: Form(
-        key: _formPageKeys[3],
-        child: PhotoUpload(
-          key: _photoUploadKey,
-          onImagesChanged: (images, coverIndex) {
-            setState(() {
-              _selectedImages = images;
-              _coverImageIndex = coverIndex;
-            });
-          },
-        )
+ Widget _buildPhotosForm(ThemeData theme) {
+  return AnimatedCard(
+    child: Form(
+      key: _formPageKeys[3],
+      child: PhotoUpload(
+        key: photoUploadKey,
+        initialImageUrls: [],
+        initialCoverIndex: 0,
       ),
-    );
-  }
-}
+    ),
+  );
+}}
 
 class AnimatedCard extends StatelessWidget {
   final Widget child;
