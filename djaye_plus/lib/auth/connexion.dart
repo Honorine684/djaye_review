@@ -51,7 +51,7 @@ class _ConnexionpageState extends State<ConnexionPage> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(size.height * 0.125),
                   child: Image.asset(
-                    'assets/images/logo.jpeg',
+                    'assets/images/logo.png',
                     fit: BoxFit.cover,
                   ),
                 ),
