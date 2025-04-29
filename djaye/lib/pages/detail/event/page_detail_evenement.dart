@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:djaye/pages/detail/carousel_images.dart';
-import 'package:djaye/pages/detail/share_bouton.dart';
+import 'package:djaye/pages/detail/event/carousel_images.dart';
+import 'package:djaye/pages/detail/event/share_bouton.dart';
 import 'package:djaye/pages/tickets/mes_tickets.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -867,7 +867,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
       },
     );
 
-    // Envoyer également le ticket par email
     _envoyerTicketParEmail(reservationId);
   }
 
@@ -903,10 +902,10 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
       final reservationData = reservationDoc.data()!;
       final email = reservationData['personneInfo']['email'];
 
-      // Simulation d'envoi d'email
+      
       print('Email envoyé à: $email avec le ticket en pièce jointe');
 
-      // Pour une implémentation réelle, vous utiliseriez Firebase Functions
+      
       /*
       await FirebaseFunctions.instance.httpsCallable('sendTicketEmail').call({
         'email': email,
@@ -976,7 +975,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     final dateFin =
         formatDate.format((donneesEvenement!['dateFin'] as Timestamp).toDate());
 
-    // Trouver le prix minimum parmi les tickets disponibles
+    
     double prixMinimum = tickets.isEmpty
         ? (donneesEvenement!['prixEntree'] ?? 0.0)
         : tickets.first['price'] ?? 0.0;
@@ -1123,7 +1122,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                       _buildPriceCard(prix),
                       const SizedBox(height: 16),
 
-                      // Afficher les types de tickets disponibles
+                      
                       if (tickets.isNotEmpty) _buildTicketsSection(),
 
                       const Text(
@@ -1442,7 +1441,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                       },
                     ),
 
-                    //
+                  
                     Positioned(
                       right: 8,
                       bottom: 8,

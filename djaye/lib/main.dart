@@ -1,6 +1,10 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/firebase_options.dart';
 import 'package:djaye/pages/auth/redirection_page.dart';
 import 'package:djaye/pages/community/community_screen.dart';
+import 'package:djaye/pages/community/enhanced-community-screen.dart';
+import 'package:djaye/pages/community/friends/friend_request_screen.dart';
+import 'package:djaye/pages/community/user_search_screen.dart';
 import 'package:djaye/pages/home/home.dart';
 import 'package:djaye/pages/home/modern_home_page.dart';
 import 'package:djaye/pages/mood/mood_selection_screen.dart';
@@ -14,6 +18,7 @@ import 'package:djaye/providers/theme_provider.dart';
 import 'package:djaye/test/mar/test.dart';
 import 'package:djaye/widgets/nav/nav.dart';
 import 'package:djaye/utils/mood_emojis.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -115,11 +120,13 @@ class MainApp extends StatefulWidget {
   _MainAppState createState() => _MainAppState();
 }
 
-class _MainAppState extends State<MainApp> {
+class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
   int _selectedIndex = 0;
   String? _currentMood;
   late Parcours _testParcours;
   bool _showVoiceSearch = false;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   late List<Widget> _screens;
 
@@ -140,8 +147,10 @@ class _MainAppState extends State<MainApp> {
   @override
   void initState() {
     super.initState();
+        WidgetsBinding.instance.addObserver(this);  // Ajoutez cette ligne
     _loadCurrentMood();
     _testParcours = createTestParcours(); 
+        _updateUserOnlineStatus(true);
     
     _screens = [
       HomeScreen(),
@@ -149,11 +158,48 @@ class _MainAppState extends State<MainApp> {
       // MesTicketsScreen(),
       ParcoursScreen(parcours: _testParcours), 
       // DailyBalanceScreen(),
-      CommunityScreen(),
+      // CommunityScreen(),
+      EnhancedCommunityScreen(),
       // NotificationsScreen(),
       ProfilePage(),
-      // SavedParcoursScreen(),
+      // UserSearchScreen(),
     ];
+  }
+
+   @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _updateUserOnlineStatus(false);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _updateUserOnlineStatus(true);
+    } else if (state == AppLifecycleState.paused || 
+              state == AppLifecycleState.detached ||
+              state == AppLifecycleState.inactive) {
+      _updateUserOnlineStatus(false);
+    }
+  }
+
+
+  Future<void> _updateUserOnlineStatus(bool isOnline) async {
+    final currentUser = _auth.currentUser;
+    if (currentUser != null) {
+      try {
+        await _firestore
+            .collection('users_status')
+            .doc(currentUser.uid)
+            .set({
+              'isOnline': isOnline,
+              'lastSeen': isOnline ? null : FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true));
+      } catch (e) {
+        print('Erreur lors de la mise à jour du statut en ligne: $e');
+      }
+    }
   }
 
   Future<void> _loadCurrentMood() async {

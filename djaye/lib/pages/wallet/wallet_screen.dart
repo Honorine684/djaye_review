@@ -78,7 +78,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         throw Exception('Utilisateur non connecté');
       }
 
-      // Récupérer les transactions depuis Firestore
+      
       final QuerySnapshot snapshot = await FirebaseFirestore.instance
           .collection('transactions')
           .where('userId', isEqualTo: currentUser.uid)
@@ -96,7 +96,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
       final List<Map<String, dynamic>> transactions = snapshot.docs.map((doc) {
         final data = doc.data() as Map<String, dynamic>;
         
-        // Formatter la date
+        
         String formattedDate = '';
         if (data['date'] != null) {
           try {
@@ -107,7 +107,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           }
         }
 
-        // Créer un objet transaction formaté pour l'affichage
+        
         return {
           'id': doc.id,
           'type': data['type'] ?? 'Inconnu',
@@ -148,12 +148,12 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           throw Exception('Utilisateur non connecté');
         }
 
-        // Mettre à jour le solde dans Firestore
+        
         await FirebaseFirestore.instance.collection('users').doc(currentUser.uid).update({
           'solde': FieldValue.increment(amount.toDouble()),
         });
 
-        // Enregistrer la transaction dans Firestore
+        
         await FirebaseFirestore.instance.collection('transactions').add({
           'userId': currentUser.uid,
           'amount': amount.toDouble(),
@@ -165,7 +165,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           'description': 'Rechargement de solde via KKiaPay',
         });
 
-        // Recharger les données
+        
         await _loadUserData();
         await _loadTransactions();
 
@@ -214,7 +214,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
   });
 
   try {
-    // Récupérer les informations de l'utilisateur depuis Firestore
+    
     DocumentSnapshot userDoc = await FirebaseFirestore.instance
         .collection('users')
         .doc(currentUser.uid)
@@ -232,16 +232,16 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
     
     final phone = userData['phone'] ?? '';
 
-    // Configurer KKiaPay avec les informations utilisateur
+    
     final kkiapay = KKiaPay(
       amount: amount,
-      countries: ["BJ"], // Bénin
-      phone: phone, // Numéro de téléphone de l'utilisateur
-      name: fullName, // Nom complet de l'utilisateur
+      countries: ["BJ"], 
+      phone: phone, 
+      name: fullName, 
       email: currentUser.email ?? "",
       reason: 'Rechargement de solde Djaye',
       data: 'userId:${currentUser.uid}',
-      sandbox: true, // Mode test, à remplacer par false en production
+      sandbox: true, 
       apikey: dotenv.env['KKIAPAY_PUBLIC_KEY'] ?? '',
       callback: _handlePaymentCallback,
       theme: "#6C4BFB", 
@@ -295,13 +295,13 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
       body: TabBarView(
         controller: _tabController,
         children: [
-          // Tab 1: Historique des transactions
+          
           RefreshIndicator(
             onRefresh: _loadTransactions,
             child: _buildTransactionsTab(),
           ),
           
-          // Tab 2: Recharger le compte
+          
           _buildRechargeTab(),
         ],
       ),
@@ -311,7 +311,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
   Widget _buildTransactionsTab() {
     return Column(
       children: [
-        // Carte du solde
+        
         Container(
           width: double.infinity,
           margin: EdgeInsets.all(16),
@@ -357,7 +357,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           ),
         ),
         
-        // Liste des transactions
+        
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Row(
@@ -382,7 +382,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           ),
         ),
 
-        // Contenu de la liste
+        
         Expanded(
           child: _isLoading
               ? Center(child: CircularProgressIndicator())
@@ -431,7 +431,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           SizedBox(height: 24),
           ElevatedButton(
             onPressed: () {
-              _tabController.animateTo(1); // Naviguer vers l'onglet de recharge
+              _tabController.animateTo(1); 
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: DjayeColors.primary,
@@ -550,7 +550,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Solde actuel
+            
             Container(
               width: double.infinity,
               padding: EdgeInsets.all(20),
@@ -583,7 +583,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
             
             SizedBox(height: 24),
             
-            // Formulaire de recharge
+            
             Card(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -603,7 +603,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                     ),
                     SizedBox(height: 16),
                     
-                    // Sélection rapide de montants
+                    
                     Text(
                       'Montant prédéfini',
                       style: TextStyle(
@@ -623,7 +623,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                     ),
                     SizedBox(height: 24),
                     
-                    // Champ de montant personnalisé
+                    
                     Text(
                       'Montant personnalisé (FCFA)',
                       style: TextStyle(
@@ -652,7 +652,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                     ),
                     SizedBox(height: 24),
                     
-                    // Bouton de paiement
+                    
                     SizedBox(
                       width: double.infinity,
                       height: 48,
@@ -679,7 +679,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
               ),
             ),
             
-            // Informations sur les paiements
+            
             SizedBox(height: 24),
             Card(
               shape: RoundedRectangleBorder(
@@ -783,7 +783,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
               imagePath,
               width: 40,
               height: 24,
-              // Si les images ne sont pas disponibles, vous pouvez les remplacer par des icônes
+              
               errorBuilder: (context, error, stackTrace) => Icon(
                 Icons.payment,
                 color: DjayeColors.primary,

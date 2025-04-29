@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye/notifications/services/push_notifications.dart';
+import 'package:djaye/services/notifications/push_notifications.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-enum NotificationType { message, event, system, alert }
+enum NotificationType { message, event, system, alert, friend_request }
 
 class NotificationModel {
   final String id;
@@ -12,6 +12,7 @@ class NotificationModel {
   final String body;
   final String? lieuId;
   final String? eventId;
+  final String? friendshipId;
   final NotificationType type;
   final Timestamp timestamp;
   bool isRead;
@@ -25,6 +26,7 @@ class NotificationModel {
     required this.type,
     this.lieuId,
     this.eventId,
+    this.friendshipId,
     required this.timestamp,
     this.isRead = false,
   });
@@ -37,6 +39,7 @@ class NotificationModel {
       'body': body,
       'lieuId': lieuId,
       'eventId': eventId,
+      'friendshipId': friendshipId,
       'type': type.name,
       'timestamp': timestamp,
       'isRead': isRead,
@@ -56,6 +59,7 @@ class NotificationModel {
       ),
       lieuId: map['lieuId'] as String?,
       eventId: map['eventId'] as String?,
+      friendshipId: map['friendshipId'] as String?,
       timestamp: map['timestamp'] as Timestamp? ?? Timestamp.now(),
       isRead: map['isRead'] as bool? ?? false,
     );
@@ -89,6 +93,7 @@ class NotificationService {
     required NotificationType type,
     String? lieuId,
     String? eventId,
+    String? friendshipId,
   }) async {
     try {
       final currentUserId = _auth.currentUser?.uid;
@@ -105,6 +110,7 @@ class NotificationService {
         type: type,
         lieuId: lieuId,
         eventId: eventId,
+        friendshipId: friendshipId,
         timestamp: Timestamp.now(),
       );
 
@@ -119,13 +125,14 @@ class NotificationService {
             "type": type.name,
             "lieuId": lieuId ?? "",
             "eventId": eventId ?? "",
+            "friendshipId": friendshipId ?? "",
           },
         ),
       ]);
 
-      print('Notification envoyé avec succès');
+      print('Notification envoyée avec succès');
     } catch (e, stack) {
-      print('Erreur lors de l envoi de la  notification: $e');
+      print('Erreur lors de l\'envoi de la notification: $e');
       print(stack.toString());
       rethrow;
     }
@@ -143,5 +150,17 @@ class NotificationService {
         .toList();
   }
 
- 
+  Future<void> markNotificationAsRead(String notificationId) async {
+    await _firestore
+        .collection('notifications')
+        .doc(notificationId)
+        .update({'isRead': true});
+  }
+
+  Future<void> deleteNotification(String notificationId) async {
+    await _firestore
+        .collection('notifications')
+        .doc(notificationId)
+        .delete();
+  }
 }

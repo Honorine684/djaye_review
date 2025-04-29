@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye/pages/common/place_detail_screen.dart';
-import 'package:djaye/pages/detail/page_detail_evenement.dart';
+import 'package:djaye/pages/detail/place/place_detail_screen.dart';
+import 'package:djaye/pages/detail/event/page_detail_evenement.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter/material.dart';

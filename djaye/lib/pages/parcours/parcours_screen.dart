@@ -8,7 +8,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'dart:ui';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:djaye/services/saved_parcours_service.dart';
+import 'package:djaye/services/parcours/saved_parcours_service.dart';
 
 class ParcoursScreen extends StatefulWidget {
   final Parcours parcours;

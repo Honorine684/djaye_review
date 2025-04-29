@@ -34,7 +34,7 @@ class TransactionDetailScreen extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // En-tête avec montant
+            
             Container(
               width: double.infinity,
               decoration: BoxDecoration(
@@ -103,7 +103,7 @@ class TransactionDetailScreen extends StatelessWidget {
               ),
             ),
             
-            // Détails de la transaction
+            
             Padding(
               padding: const EdgeInsets.all(20.0),
               child: Column(
@@ -118,21 +118,21 @@ class TransactionDetailScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 16),
                   
-                  // Type de transaction
+                  
                   _buildDetailRow(
                     icon: Icons.category,
                     label: 'Type',
                     value: transaction['type'],
                   ),
                   
-                  // Date
+                  
                   _buildDetailRow(
                     icon: Icons.calendar_today,
                     label: 'Date',
                     value: transaction['date'],
                   ),
                   
-                  // Méthode de paiement
+                  
                   if (transaction['method'] != null)
                     _buildDetailRow(
                       icon: Icons.payment,
@@ -140,14 +140,14 @@ class TransactionDetailScreen extends StatelessWidget {
                       value: transaction['method'],
                     ),
                   
-                  // Référence
+                  
                   _buildDetailRow(
                     icon: Icons.receipt_long,
                     label: 'Référence',
                     value: transaction['reference'],
                   ),
                   
-                  // Description
+                  
                   if (transaction['description'] != null && transaction['description'].isNotEmpty)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

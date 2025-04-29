@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye/notifications/services/notification_model.dart';
+import 'package:djaye/services/friendship/friendship_service.dart';
+import 'package:djaye/services/notifications/notification_model.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
   bool _isLoading = true;
   List<NotificationModel> _notifications = [];
   late AnimationController _animationController;
+  final FriendshipService _friendshipService = FriendshipService();
 
   @override
   void initState() {
@@ -141,6 +143,57 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
       print('Erreur lors de la mise à jour des notifications: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Erreur lors de la mise à jour des notifications')),
+      );
+    }
+  }
+
+  // Méthode pour gérer les demandes d'amitié
+  Future<void> _handleFriendRequest(String? friendshipId, bool accept, NotificationModel notification) async {
+    if (friendshipId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Identifiant de demande d\'amitié invalide')),
+      );
+      return;
+    }
+
+    setState(() {
+      // Optimistic UI update - marquer la notification comme lue
+      final index = _notifications.indexWhere((n) => n.id == notification.id);
+      if (index != -1) {
+        _notifications[index].isRead = true;
+      }
+    });
+    
+    try {
+      bool success;
+      if (accept) {
+        success = await _friendshipService.acceptFriendRequest(friendshipId);
+        if (success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Demande d\'ami acceptée'), backgroundColor: Colors.green),
+          );
+        }
+      } else {
+        success = await _friendshipService.rejectFriendRequest(friendshipId);
+        if (success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Demande d\'ami rejetée')),
+          );
+        }
+      }
+      
+      // Marquer la notification comme lue sur Firebase
+      await FirebaseFirestore.instance
+          .collection('notifications')
+          .doc(notification.id)
+          .update({'isRead': true});
+      
+      // Recharger les notifications
+      _loadNotifications();
+    } catch (e) {
+      print('Erreur lors du traitement de la demande d\'ami: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Une erreur est survenue'), backgroundColor: Colors.red),
       );
     }
   }
@@ -301,16 +354,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                   ...notificationsForDate.map((notification) {
                     return Column(
                       children: [
-                        GestureDetector(
-                          onTap: () {
-                            if (!notification.isRead) {
-                              _markAsRead(notification.id);
-                            }
-                            // Action au clic sur la notification
-                            _handleNotificationTap(notification);
-                          },
-                          child: _buildNotificationCard(notification),
-                        ),
+                        notification.type == NotificationType.friend_request
+                            ? _buildFriendRequestCard(notification)
+                            : GestureDetector(
+                                onTap: () {
+                                  if (!notification.isRead) {
+                                    _markAsRead(notification.id);
+                                  }
+                                  // Action au clic sur la notification
+                                  _handleNotificationTap(notification);
+                                },
+                                child: _buildNotificationCard(notification),
+                              ),
                         const SizedBox(height: 12),
                       ],
                     );
@@ -351,6 +406,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Notification d\'alerte')),
         );
+        break;
+      case NotificationType.friend_request:
+        // Déjà géré par le widget _buildFriendRequestCard
         break;
     }
   }
@@ -393,6 +451,170 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                 fontWeight: FontWeight.w500,
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFriendRequestCard(NotificationModel notification) {
+    // Ce widget spécial gère les notifications de demande d'amitié avec des boutons d'action
+    final notificationStyle = {
+      'icon': Icons.person_add_outlined,
+      'color': Colors.green[700],
+    };
+    
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          decoration: BoxDecoration(
+            color: notification.isRead 
+                ? Colors.white.withOpacity(0.1) 
+                : DjayeColors.primary.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.2),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                spreadRadius: 1,
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: notificationStyle['color'] as Color,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: (notificationStyle['color'] as Color).withOpacity(0.3),
+                            blurRadius: 8,
+                            spreadRadius: 1,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Icon(
+                          notificationStyle['icon'] as IconData,
+                          color: Colors.white,
+                          size: 25,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            notification.title,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16,
+                              color: notification.isRead 
+                                  ? DjayeColors.darkText 
+                                  : DjayeColors.primary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            notification.body,
+                            style: TextStyle(
+                              color: Colors.grey[700],
+                              fontSize: 12,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            DateFormat('HH:mm', 'fr_FR').format(notification.timestamp.toDate()),
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 10,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    if (!notification.isRead)
+                      Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: DjayeColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              
+              // Boutons d'action pour les demandes d'amitié
+              if (!notification.isRead && notification.friendshipId != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => _handleFriendRequest(
+                            notification.friendshipId, 
+                            false, 
+                            notification
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.grey[700],
+                            side: BorderSide(color: Colors.grey[400]!),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: const Text('Rejeter'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => _handleFriendRequest(
+                            notification.friendshipId, 
+                            true, 
+                            notification
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: DjayeColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: const Text('Accepter'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -533,6 +755,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
       case 'system':
         return {
           'icon': Icons.info_outlined,
+          'color': Colors.green[700],
+        };
+      case 'friend_request':
+        return {
+          'icon': Icons.person_add_outlined,
           'color': Colors.green[700],
         };
       default:

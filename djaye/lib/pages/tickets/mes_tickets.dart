@@ -7,7 +7,7 @@ import 'package:intl/intl.dart';
 class MesTicketsScreen extends StatelessWidget {
   const MesTicketsScreen({Key? key}) : super(key: key);
 
-// Récupérer les tickets d'un utilisateur
+
   Stream<List<Map<String, dynamic>>> getUserTickets(String userId) {
     return FirebaseFirestore.instance
         .collection('reservations')
@@ -23,12 +23,12 @@ class MesTicketsScreen extends StatelessWidget {
             }).toList());
   }
 
-// Envoyer le ticket par email
+
 /*Future<void> envoyerTicketParEmail(String reservationId) async {
-  // 1. Générer le PDF du ticket
+  
   final pdfFile = await genererTicketPDF(reservationId);
   
-  // 2. Récupérer les détails de la réservation
+  
   final reservationDoc = await FirebaseFirestore.instance
       .collection('reservations')
       .doc(reservationId)
@@ -41,7 +41,7 @@ class MesTicketsScreen extends StatelessWidget {
   final reservationData = reservationDoc.data()!;
   final email = reservationData['personneInfo']['email'];
   
-  // 3. Récupérer les détails de l'événement
+  
   final eventDoc = await FirebaseFirestore.instance
       .collection('evenements')
       .doc(reservationData['eventId'])
@@ -49,10 +49,10 @@ class MesTicketsScreen extends StatelessWidget {
       
   final eventData = eventDoc.data()!;
   
-  // 4. Envoyer l'email avec le PDF en pièce jointe
-  // Utiliser Firebase Cloud Functions ou un service d'emails comme SendGrid
   
-  // Exemple avec Cloud Functions (il faudra implémenter cette fonction côté serveur)
+  
+  
+  
   await FirebaseFunctions.instance.httpsCallable('sendTicketEmail').call({
     'email': email,
     'eventName': eventData['nom'],
@@ -184,7 +184,7 @@ class MesTicketsScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(16),
                       child: Column(
                         children: [
-                          // Section image et statut
+                          
                           Stack(
                             children: [
                               ClipRRect(
@@ -241,7 +241,7 @@ class MesTicketsScreen extends StatelessWidget {
                             ],
                           ),
 
-                          // Informations du ticket
+                          
                           Padding(
                             padding: EdgeInsets.all(16),
                             child: Column(
@@ -261,7 +261,7 @@ class MesTicketsScreen extends StatelessWidget {
                                 ),
                                 SizedBox(height: 8),
 
-                                // Date et lieu
+                                
                                 Row(
                                   children: [
                                     Icon(Icons.event,
@@ -307,7 +307,7 @@ class MesTicketsScreen extends StatelessWidget {
                                 ),
                                 SizedBox(height: 8),
 
-                                // Type de ticket et prix
+                                
                                 Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,

@@ -1,10 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/components/simple_notification_badge.dart';
 import 'package:djaye/components/theme_toggle_icon.dart';
-import 'package:djaye/pages/common/place_detail_screen.dart';
+import 'package:djaye/pages/detail/place/place_detail_screen.dart';
 import 'package:djaye/pages/common/search_results_screen.dart';
 import 'package:djaye/pages/common/vocal_search_popup.dart';
-import 'package:djaye/pages/detail/page_detail_evenement.dart';
+import 'package:djaye/pages/detail/event/page_detail_evenement.dart';
 import 'package:djaye/pages/home/glassmorphic_icon.dart';
 import 'package:djaye/pages/home/mar/emoji_category_icons.dart';
 import 'package:djaye/pages/notification/notification_screen.dart';
@@ -37,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen>
   
   bool _isLoadingPlaces = true;
   bool _isLoadingEvents = true;
+    bool _isLoadingPromotions = true;
   List<Map<String, dynamic>> _places = [];
   List<Map<String, dynamic>> _events = [];
   List<Map<String, dynamic>> _trendingPlaces = [];
@@ -48,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen>
   List<Map<String, dynamic>> _categories = [];
   String? _selectedCategory;
   String _userName = 'Utilisateur';
+    List<Map<String, dynamic>> _promotions = [];
 
   
   final List<Map<String, dynamic>> _defaultCategories = [
@@ -136,12 +138,111 @@ class _HomeScreenState extends State<HomeScreen>
     _loadCategories();
     _loadPlaces();
     _loadEvents();
+    _loadPromotions();
 
     
     Future.delayed(Duration(seconds: 5), () {
       _autoScrollPromo();
     });
   }
+
+   Future<void> _loadPromotions() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingPromotions = true;
+    });
+
+    try {
+      //
+      final now = Timestamp.now();
+      final QuerySnapshot promoSnapshot = await FirebaseFirestore.instance
+          .collection('promotions')
+          .where('validDe', isLessThanOrEqualTo: now)
+          .where('validJusquAu', isGreaterThanOrEqualTo: now)
+          .get();
+
+      final List<Map<String, dynamic>> promotions = [];
+
+      
+      for (var doc in promoSnapshot.docs) {
+        final data = doc.data() as Map<String, dynamic>;
+        
+        
+        if (data['typeCible'] == 'lieu' && data['cible_id'] != null) {
+          final String cibleId = data['cible_id'];
+          
+          
+          try {
+            final placeDoc = await FirebaseFirestore.instance
+                .collection('lieux')
+                .doc(cibleId)
+                .get();
+                
+            if (placeDoc.exists) {
+              final placeData = placeDoc.data() as Map<String, dynamic>;
+              
+              
+              Color promoColor;
+              if (placeData['categorieId'] != null) {
+                final categoryDoc = await FirebaseFirestore.instance
+                    .collection('categories')
+                    .doc(placeData['categorieId'])
+                    .get();
+                    
+                if (categoryDoc.exists && categoryDoc.data()?['couleur'] != null) {
+                  promoColor = Color(int.parse(categoryDoc.data()?['couleur'].replaceAll('#', '0xFF')));
+                } else {
+                  
+                  final colors = [
+                    Color(0xFFE94D97),
+                    Color(0xFF6C4BFB),
+                    Color(0xFFFF6B81),
+                    Color(0xFF43A047),
+                    Color(0xFF3949AB),
+                  ];
+                  promoColor = colors[promotions.length % colors.length];
+                }
+              } else {
+                promoColor = Color(0xFF6C4BFB); 
+              }
+              
+              promotions.add({
+                'id': doc.id,
+                'placeId': cibleId,
+                'title': data['titre'] ?? 'Promotion spéciale',
+                'description': data['description'] ?? '',
+                'remiseType': data['remiseType'] ?? 'percentage',
+                'remiseValue': data['valeurRemise'] ?? '0',
+                'image': placeData['photoCouverture'] ?? '',
+                'placeName': placeData['nom'] ?? 'Lieu partenaire',
+                'placeCategory': placeData['categorieNom'] ?? 'Lieu',
+                'color': promoColor,
+                'validUntil': data['validJusquAu'],
+              });
+            }
+          } catch (e) {
+            print('Erreur lors du chargement du lieu pour la promotion: $e');
+          }
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _promotions = promotions;
+          _isLoadingPromotions = false;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des promotions: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingPromotions = false;
+        });
+      }
+    }
+  }
+
 
   
   void _handleSearchResult(String query) {
@@ -616,7 +717,6 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildPromoCarousel(BuildContext context) {
-    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -633,7 +733,12 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
               ),
               TextButton(
-                onPressed: () {},
+                onPressed: () {
+                  
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Voir toutes les promotions')),
+                  );
+                },
                 child: Text('Voir tout'),
               ),
             ],
@@ -642,42 +747,54 @@ class _HomeScreenState extends State<HomeScreen>
         SizedBox(height: 15),
         SizedBox(
           height: 180,
-          child: PageView.builder(
-            controller: _promoController,
-            itemCount: _promos.length,
-            onPageChanged: (index) {
-              setState(() {
-                _currentPromoIndex = index;
-              });
-            },
-            itemBuilder: (context, index) {
-              final promo = _promos[index];
-              return AnimatedBuilder(
-                animation: _promoController,
-                builder: (context, child) {
-                  double value = 1.0;
-                  if (_promoController.position.haveDimensions) {
-                    value = (_promoController.page! - index).abs();
-                    value = (1 - (value * 0.3)).clamp(0.0, 1.0);
-                  }
-                  return Transform.scale(
-                    scale: Curves.easeInOut.transform(value),
-                    child: child,
-                  );
-                },
-                child: Container(
-                  margin: EdgeInsets.symmetric(horizontal: 10),
-                  child: _buildPromoCard(context, promo),
-                ),
-              );
-            },
-          ),
+          child: _isLoadingPromotions
+              ? Center(child: CircularProgressIndicator())
+              : _promotions.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Aucune promotion en cours',
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontSize: 14,
+                        ),
+                      ),
+                    )
+                  : PageView.builder(
+                      controller: _promoController,
+                      itemCount: _promotions.length,
+                      onPageChanged: (index) {
+                        setState(() {
+                          _currentPromoIndex = index;
+                        });
+                      },
+                      itemBuilder: (context, index) {
+                        final promo = _promotions[index];
+                        return AnimatedBuilder(
+                          animation: _promoController,
+                          builder: (context, child) {
+                            double value = 1.0;
+                            if (_promoController.position.haveDimensions) {
+                              value = (_promoController.page! - index).abs();
+                              value = (1 - (value * 0.3)).clamp(0.0, 1.0);
+                            }
+                            return Transform.scale(
+                              scale: Curves.easeInOut.transform(value),
+                              child: child,
+                            );
+                          },
+                          child: Container(
+                            margin: EdgeInsets.symmetric(horizontal: 10),
+                            child: _buildPromoCard(context, promo),
+                          ),
+                        );
+                      },
+                    ),
         ),
         SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(
-            _promos.length,
+            _isLoadingPromotions ? 0 : _promotions.length,
             (index) => AnimatedContainer(
               duration: Duration(milliseconds: 300),
               margin: EdgeInsets.symmetric(horizontal: 3),
@@ -697,110 +814,222 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildPromoCard(BuildContext context, Map<String, dynamic> promo) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Container(
-              color: promo['color'].withOpacity(0.3),
-              child: Image.network(
-                promo['image'],
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: promo['color'].withOpacity(0.5),
-                  child: Center(
-                    child: Icon(
-                      Icons.image_not_supported_outlined,
-                      size: 40,
-                      color: Colors.white70,
-                    ),
+    
+    String validUntilText = '';
+    if (promo['validUntil'] != null) {
+      final validUntil = (promo['validUntil'] as Timestamp).toDate();
+      validUntilText = 'Valable jusqu\'au ${validUntil.day}/${validUntil.month}/${validUntil.year}';
+    }
+    
+    
+    String remiseText = '';
+    if (promo['remiseType'] == 'percentage') {
+      remiseText = '-${promo['remiseValue']}%';
+    } else if (promo['remiseType'] == 'fixed') {
+      remiseText = '-${promo['remiseValue']} FCFA';
+    }
+    
+    return GestureDetector(
+      onTap: () {
+        
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PlaceDetailScreen(placeId: promo['placeId']),
+          ),
+        );
+      },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          children: [
+            
+            Positioned.fill(
+              child: Container(
+                color: promo['color'].withOpacity(0.3),
+                child: promo['image'].isNotEmpty
+                    ? Image.network(
+                        promo['image'],
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          color: promo['color'].withOpacity(0.5),
+                          child: Center(
+                            child: Icon(
+                              Icons.image_not_supported_outlined,
+                              size: 40,
+                              color: Colors.white70,
+                            ),
+                          ),
+                        ),
+                      )
+                    : Container(
+                        color: promo['color'].withOpacity(0.5),
+                        child: Center(
+                          child: Icon(
+                            Icons.place,
+                            size: 40,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+            
+            
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.7),
+                    ],
                   ),
                 ),
               ),
             ),
-          ),
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withOpacity(0.7),
+            
+            
+            if (remiseText.isNotEmpty)
+              Positioned(
+                top: 16,
+                right: 16,
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.red,
+                    borderRadius: BorderRadius.circular(30),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.3),
+                        blurRadius: 5,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    remiseText,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ),
+            
+            
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: promo['color'],
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: Text(
+                        promo['placeCategory'],
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    
+                    
+                    Text(
+                      promo['title'],
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    SizedBox(height: 4),
+                    
+                    
+                    Text(
+                      'Chez ${promo['placeName']}',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.9),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    
+                    SizedBox(height: 4),
+                    
+                    
+                    if (validUntilText.isNotEmpty)
+                      Text(
+                        validUntilText,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.8),
+                          fontSize: 12,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    
+                    SizedBox(height: 8),
+                    
+                    
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          child: Text(
+                            'Explorer',
+                            style: TextStyle(
+                              color: promo['color'],
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.2),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.arrow_forward,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
             ),
-          ),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    promo['title'],
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    promo['description'],
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.9),
-                      fontSize: 14,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: promo['color'],
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: Text(
-                          'Explorer',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.3),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.arrow_forward,
-                          color: Colors.white,
-                          size: 16,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

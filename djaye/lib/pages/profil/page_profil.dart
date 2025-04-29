@@ -131,17 +131,17 @@ class ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // Wallet card avec couleurs sobres pour dark et light mode
+  
   Widget _buildWalletCard(BuildContext context) {
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
 
-    // Couleurs plus sobres pour dark et light mode
+    
     final List<Color> gradientColors = isDark
-        ? [Color(0xFF2D2D3A), Color(0xFF1E1E2C)] // Couleurs sombres plus sobres
+        ? [Color(0xFF2D2D3A), Color(0xFF1E1E2C)] 
         : [
             Color(0xFFF5F7FA),
             Color(0xFFE4EBF5)
-          ]; // Couleurs claires plus sobres
+          ]; 
 
     final Color textColor = isDark ? Colors.white : Color(0xFF2D3748);
     final Color accentColor =
@@ -530,14 +530,14 @@ class ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 15),
 
-          // Nouveaux éléments ajoutés
+          
           _buildUtilityItem(
             context,
             icon: Icons.confirmation_number_outlined,
             iconColor: Colors.amber.shade600,
             title: 'Mes tickets',
             onTap: () {
-              // Navigation vers la page des tickets
+              
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -556,7 +556,7 @@ class ProfilePageState extends State<ProfilePage> {
             iconColor: Colors.green.shade600,
             title: 'Mes parcours',
             onTap: () {
-              // Navigation vers la page des parcours
+              
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -588,7 +588,7 @@ class ProfilePageState extends State<ProfilePage> {
             iconColor: Colors.purple.shade300,
             title: 'Usage Analytics',
             onTap: () {
-              // Action pour Usage Analytics
+              
               print('Usage Analytics tapped');
             },
             isBeginning: false,
@@ -602,7 +602,7 @@ class ProfilePageState extends State<ProfilePage> {
             iconColor: Colors.blue.shade300,
             title: 'Ask Help-Desk',
             onTap: () {
-              // Action pour Ask Help-Desk
+              
               print('Help Desk tapped');
             },
             isBeginning: false,
@@ -626,11 +626,11 @@ class ProfilePageState extends State<ProfilePage> {
                   ),
                   TextButton(
                     onPressed: () async {
-                      // Fermez d'abord le dialogue
+                      
                       Navigator.pop(dialogContext);
-                      // Puis déconnectez-vous
+                      
                       await Auth().logout();
-                      // Utilisez pushAndRemoveUntil pour retourner à la page de redirection
+                      
                       Navigator.of(context).pushAndRemoveUntil(
                         MaterialPageRoute(
                             builder: (context) => RedirectionPage()),

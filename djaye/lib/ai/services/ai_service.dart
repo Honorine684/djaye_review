@@ -106,7 +106,6 @@ Renvoie ta réponse au format JSON avec cette structure:
         throw Exception('Clé API OpenAI non définie dans .env');
       }
 
-      // Préparer un sous-ensemble de données pertinentes pour chaque lieu
       final simplifiedPlaces = availablePlaces.map((place) {
         return {
           'id': place['id'],
@@ -121,7 +120,6 @@ Renvoie ta réponse au format JSON avec cette structure:
         };
       }).toList();
 
-      // Prompt pour la génération du parcours
       final prompt = '''
 Je dois créer un parcours personnalisé pour un utilisateur au Bénin.
 
@@ -159,7 +157,6 @@ Renvoie un JSON avec cette structure:
 }
 ''';
 
-      // Appel à l'API OpenAI
       final response = await http.post(
         Uri.parse('$baseUrl/chat/completions'),
         headers: {

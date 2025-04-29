@@ -16,7 +16,7 @@ class TicketDetailScreen extends StatelessWidget {
   const TicketDetailScreen({Key? key, required this.reservationId}) : super(key: key);
   
   Future<File> genererTicketPDF(String reservationId) async {
-    // Récupérer les données de la réservation
+    //
     final reservationDoc = await FirebaseFirestore.instance
         .collection('reservations')
         .doc(reservationId)
@@ -28,7 +28,7 @@ class TicketDetailScreen extends StatelessWidget {
     
     final reservationData = reservationDoc.data()!;
     
-    // Récupérer les détails de l'événement
+    
     final eventDoc = await FirebaseFirestore.instance
         .collection('evenements')
         .doc(reservationData['eventId'])
@@ -40,10 +40,10 @@ class TicketDetailScreen extends StatelessWidget {
     
     final eventData = eventDoc.data()!;
     
-    // Créer un document PDF
+    
     final pdf = pw.Document();
     
-    // Ajouter une page au document
+    
     pdf.addPage(
       pw.Page(
         build: (pw.Context context) {
@@ -53,7 +53,7 @@ class TicketDetailScreen extends StatelessWidget {
               pw.Text('TICKET D\'ENTRÉE', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 20),
               
-              // Informations sur l'événement
+              
               pw.Text(eventData['nom'], style: pw.TextStyle(fontSize: 20)),
               pw.SizedBox(height: 10),
               pw.Text('Date: ${DateFormat('dd/MM/yyyy à HH:mm').format((eventData['dateDebut'] as Timestamp).toDate())}'),
@@ -66,7 +66,7 @@ class TicketDetailScreen extends StatelessWidget {
               pw.Divider(),
               pw.SizedBox(height: 20),
               
-              // Informations sur le ticket
+              
               pw.Text('TYPE DE TICKET: ${reservationData['ticketData']['nom']}', 
                   style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 5),
@@ -77,7 +77,7 @@ class TicketDetailScreen extends StatelessWidget {
               
               pw.SizedBox(height: 30),
               
-              // QR Code (à implémenter)
+              
               pw.Container(
                 width: 200,
                 height: 200,
@@ -101,7 +101,7 @@ class TicketDetailScreen extends StatelessWidget {
       ),
     );
     
-    // Enregistrer le PDF dans un fichier temporaire
+    
     final directory = await getTemporaryDirectory();
     final filePath = '${directory.path}/${reservationData['ticketId']}.pdf';
     final file = File(filePath);
@@ -148,7 +148,7 @@ class TicketDetailScreen extends StatelessWidget {
                 return Center(child: Text('Événement non trouvé'));
               }
               
-              // Formater les dates
+              
               final dateEvent = (eventData['dateDebut'] as Timestamp).toDate();
               final dateReservation = reservationData['dateReservation'] != null
                   ? (reservationData['dateReservation'] as Timestamp).toDate()
@@ -160,7 +160,7 @@ class TicketDetailScreen extends StatelessWidget {
               return SingleChildScrollView(
                 child: Column(
                   children: [
-                    // Image de l'événement
+                    
                     Container(
                       height: 200,
                       decoration: BoxDecoration(
@@ -177,7 +177,7 @@ class TicketDetailScreen extends StatelessWidget {
                       ),
                     ),
                     
-                    // Informations de l'événement
+                    
                     Container(
                       padding: EdgeInsets.all(16),
                       color: Theme.of(context).primaryColor,
@@ -232,7 +232,7 @@ class TicketDetailScreen extends StatelessWidget {
                       ),
                     ),
                     
-                    // QR Code
+                    
                     Container(
                       padding: EdgeInsets.all(24),
                       child: Column(
@@ -304,7 +304,7 @@ class TicketDetailScreen extends StatelessWidget {
                       ),
                     ),
                     
-                    // Détails du ticket
+                    
                     Container(
                       padding: EdgeInsets.all(16),
                       margin: EdgeInsets.symmetric(horizontal: 16),
@@ -411,7 +411,7 @@ class TicketDetailScreen extends StatelessWidget {
                     
                     SizedBox(height: 24),
                     
-                    // Boutons d'action
+                    
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16),
                       child: Row(

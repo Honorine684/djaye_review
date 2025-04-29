@@ -22,6 +22,9 @@ export 'src/services/promotion_service.dart';
 export 'src/services/mapbox_service.dart';
 export 'src/services/parcours_service.dart';
 export 'src/services/place_analytics_service.dart';
+export 'src/services/chat_service.dart';
+// export 'src/services/friendship_service.dart';
+
 
 
 // Export des utilitaires

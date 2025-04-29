@@ -11,7 +11,7 @@ class ThemeProvider extends ChangeNotifier {
     _loadThemeFromPrefs();
   }
 
-  // Chargement du thème depuis les préférences
+  
   Future<void> _loadThemeFromPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     _isDarkMode = prefs.getBool(THEME_KEY) ?? false;
@@ -30,7 +30,7 @@ class ThemeProvider extends ChangeNotifier {
   Future<void> setDarkMode(bool isDark) async {
     _isDarkMode = isDark;
     
-    // Sauvegarde de la préférence
+    
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(THEME_KEY, _isDarkMode);
     
@@ -45,7 +45,7 @@ class ThemeProvider extends ChangeNotifier {
     }
   }
 
-  // Thème sombre
+  
   ThemeData _getDarkTheme() {
     return ThemeData.dark().copyWith(
       primaryColor: Color(0xFFE94D97),
@@ -61,11 +61,11 @@ class ThemeProvider extends ChangeNotifier {
         backgroundColor: Color(0xFF1A1625),
         elevation: 0,
       ),
-      // fontFamily: 'Comic Neue',
+      
     );
   }
 
-  // Thème clair
+  
   ThemeData _getLightTheme() {
     return ThemeData.light().copyWith(
       primaryColor: Color(0xFFE94D97),
@@ -82,7 +82,7 @@ class ThemeProvider extends ChangeNotifier {
         elevation: 0,
         foregroundColor: Colors.black87,
       ),
-      // fontFamily: 'Comic Neue',
+      
     );
   }
 }

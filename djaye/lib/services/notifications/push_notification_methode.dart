@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye/notifications/services/notification_model.dart';
+import 'package:djaye/services/notifications/notification_model.dart';
 
 class PushNotificationMethode {
 Future<void> envoyerNotificationCreationLieu(String lieuId, String lieuNom, String userId) async {

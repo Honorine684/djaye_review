@@ -1,6 +1,6 @@
 import 'package:djaye/pages/parcours/parcours_screen.dart';
 import 'package:djaye/providers/theme_constants.dart';
-import 'package:djaye/services/saved_parcours_service.dart';
+import 'package:djaye/services/parcours/saved_parcours_service.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
