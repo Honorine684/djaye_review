@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:djaye_plus/providers/theme_provider.dart';
 import 'package:provider/provider.dart';
+import 'dart:io';
 
 class AddEvent extends StatefulWidget {
   const AddEvent({super.key});
@@ -18,7 +19,7 @@ class AddEvent extends StatefulWidget {
 }
 
 class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin {
-  final PageController _pageController = PageController();
+  final PageController _pageController = PageController(keepPage: true);
   
   final EventService _eventService = EventService();
 
@@ -37,7 +38,12 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   final List<String> _facilities = [];
   Map<String, dynamic> _locationData = {};
   StorageService storageService = StorageService();
- final GlobalKey<PhotoUploadState> photoUploadKey = GlobalKey<PhotoUploadState>();
+  final GlobalKey<PhotoUploadState> photoUploadKey = GlobalKey<PhotoUploadState>();
+  
+  
+  List<String> _imageUrls = [];
+  List<File> _selectedImages = [];
+  int _coverImageIndex = 0;
   
   DateTime _dateDebut = DateTime.now().add(Duration(days: 1));
   DateTime _dateFin = DateTime.now().add(Duration(days: 1, hours: 3));
@@ -99,9 +105,11 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       });
     } catch (e) {
       debugPrint('Erreur chargement catégories: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors du chargement des catégories'))
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur lors du chargement des catégories'))
+        );
+      }
     }
   }
 
@@ -111,24 +119,46 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     _animationController!.dispose();
     _nomController.dispose();
     _descriptionController.dispose();
+    _prixEntreeController.dispose();
     super.dispose();
   }
 
   void _nextPage() {
     if (_currentPage < _totalPages - 1) {
       if (_formPageKeys[_currentPage].currentState!.validate()) {
+        if (_currentPage == 3) {
+          
+          _savePhotoUploadState();
+        }
         _pageController.nextPage(
           duration: Duration(milliseconds: 500),
           curve: Curves.easeInOutCubic,
         );
       }
     } else {
+      _savePhotoUploadState(); 
       _submitForm();
+    }
+  }
+
+  
+  void _savePhotoUploadState() {
+    final photoState = photoUploadKey.currentState;
+    if (photoState != null) {
+      setState(() {
+        _selectedImages = photoState.selectedImages;
+        _imageUrls = photoState.allImageUrls;
+        _coverImageIndex = photoState.coverImageIndex ?? 0;
+      });
     }
   }
 
   void _previousPage() {
     if (_currentPage > 0) {
+      if (_currentPage == 3) {
+        
+        _savePhotoUploadState();
+      }
       _pageController.previousPage(
         duration: Duration(milliseconds: 500),
         curve: Curves.easeInOutCubic,
@@ -137,93 +167,80 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   }
 
   void _submitForm() async {
-    if (_isUploading) return;
-    if (!_validateForm()) return;
-      if (!mounted) return;
-    
-    setState(() => _isUploading = true);
+  if (_isUploading) return;
+  if (!_validateForm()) return;
+  
+  setState(() => _isUploading = true);
 
-    try {
-          if (photoUploadKey.currentState == null || !photoUploadKey.currentContext!.mounted) {
+  try {
+    
+    final totalImages = _imageUrls.length + _selectedImages.length;
+    if (totalImages == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Erreur: Le formulaire photo n'est pas disponible"))
+        SnackBar(content: Text("Veuillez ajouter au moins une image"))
       );
+      setState(() => _isUploading = false);
       return;
     }
-      User? currentUser = FirebaseAuth.instance.currentUser;
-    
-      if (currentUser == null) {
-        print("Aucun utilisateur connecté");
-        return;
-      }
-      
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(currentUser.uid)
-          .get();
-          
-      String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
-  final photoUploadState = photoUploadKey.currentState;
-if (photoUploadState == null) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text("Erreur: État du widget PhotoUpload non disponible"))
-  );
-  return;
-}
 
-final totalImages = photoUploadState.allImageUrls.length + photoUploadState.selectedImages.length;
-if (totalImages == 0) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text("Veuillez ajouter au moins une image"))
-  );
-  return;
-}
-      
-      final formData = await _prepareFormData();
-      
-      final eventRef = await _eventService.addEvent(
-        currentUser.uid,
-        adminNom,
-        formData['nom'],
-        formData['description'],
-        formData['lieuId'],
-        formData['lieuNom'],
-        formData['latitude'],
-        formData['longitude'],
-        formData['adresse'],
-        formData['ville'],
-        formData['categorieId'],
-        formData['categorieNom'],
-        formData['dateDebut'],
-        formData['dateFin'],
-        formData['prixEntree'],
-        formData['equipements'],
-        formData['images'],
-        formData['tags'],
-        formData['imageCouverture'],
-      );
-      
-      await ActivityService().addActivity(
-        elementId: eventRef.id,
-        elementName: formData['nom'],
-        actionType: 'create',
-        elementType: 'evenement',
-        userId: currentUser.uid,
-      );
-      
-      _handleSuccess(eventRef.id);
-    } catch (e) {
-      _handleError(e);
-    } finally {
-      if (mounted) setState(() => _isUploading = false);
+    User? currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) {
+      print("Aucun utilisateur connecté");
+      setState(() => _isUploading = false);
+      return;
     }
+    
+    DocumentSnapshot userDoc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(currentUser.uid)
+        .get();
+        
+    String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
+    
+    final formData = await _prepareFormData();
+    
+    final eventRef = await _eventService.addEvent(
+      currentUser.uid,
+      adminNom,
+      formData['nom'] ?? '',
+      formData['description'] ?? '',
+      formData['lieuId'] ?? '',
+      formData['lieuNom'] ?? '',
+      formData['latitude'] ?? 0.0,
+      formData['longitude'] ?? 0.0,
+      formData['adresse'] ?? '',
+      formData['ville'] ?? '',
+      formData['categorieId'] ?? '',
+      formData['categorieNom'] ?? '',
+      formData['dateDebut'],
+      formData['dateFin'],
+      formData['prixEntree'] ?? 0.0,
+      formData['equipements'] ?? [],
+      formData['images'] ?? [],
+      formData['tags'] ?? [],
+      formData['photoCouverture'] ?? '', 
+    );
+    
+    await ActivityService().addActivity(
+      elementId: eventRef.id,
+      elementName: formData['nom'] ?? 'Nouvel événement',
+      actionType: 'create',
+      elementType: 'evenement',
+      userId: currentUser.uid,
+    );
+    
+    _handleSuccess(eventRef.id);
+  } catch (e) {
+    _handleError(e);
+  } finally {
+    if (mounted) setState(() => _isUploading = false);
   }
+}
 
   bool _validateForm() {
     if (_formPageKeys[_currentPage].currentState?.validate() != true) {
       return false;
     }
-
 
     if (selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -249,24 +266,48 @@ if (totalImages == 0) {
     return true;
   }
 
-Future<Map<String, dynamic>> _prepareFormData() async {
-  final photoUploadState = photoUploadKey.currentState!;
-  
-  final imageUrls = await storageService.uploadImages(photoUploadState.selectedImages);
-  
-  final allImageUrls = [...photoUploadState.allImageUrls, ...imageUrls];
-  
-  if (allImageUrls.isEmpty) {
-    throw Exception("Aucune image disponible après upload");
-  }
-  
-  
-  final coverImageIndex = (photoUploadState.coverImageIndex ?? 0).clamp(0, allImageUrls.length - 1);
+  Future<Map<String, dynamic>> _prepareFormData() async {
+  try {
+    
+    List<String> uploadedImageUrls = [];
+    
+    if (_selectedImages.isNotEmpty) {
+      print("Téléchargement de ${_selectedImages.length} images");
+      uploadedImageUrls = await storageService.uploadImages(_selectedImages);
+      
+      
+      uploadedImageUrls = uploadedImageUrls.where((url) => url != null && url.isNotEmpty).toList();
+      print("URLs téléchargées: $uploadedImageUrls");
+    }
+    
+    
+    final filteredImageUrls = _imageUrls.where((url) => url != null && url.isNotEmpty).toList();
+    final allImageUrls = [...filteredImageUrls, ...uploadedImageUrls];
+    
+    print("Toutes les URLs d'images: $allImageUrls");
+    
+    if (allImageUrls.isEmpty) {
+      throw Exception("Aucune image disponible après upload");
+    }
+    
+    
+    final safeIndex = _coverImageIndex.clamp(0, allImageUrls.length - 1);
+    print("Index de couverture: $safeIndex pour ${allImageUrls.length} images");
+    
+    
+    final photoCouverture = allImageUrls[safeIndex];
+    if (photoCouverture == null || photoCouverture.isEmpty) {
+      throw Exception("L'URL de la photo de couverture est invalide");
+    }
+    
+    print("URL de la photo de couverture: $photoCouverture");
 
+    
     if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
       throw Exception("Le nom et la description sont obligatoires");
     }
 
+    
     return {
       'nom': _nomController.text,
       'description': _descriptionController.text,
@@ -282,32 +323,32 @@ Future<Map<String, dynamic>> _prepareFormData() async {
       'dateFin': _dateFin,
       'prixEntree': double.tryParse(_prixEntreeController.text) ?? 0.0,
       'equipements': _facilities,
-    'images': allImageUrls,
-    'photoCouverture': allImageUrls[coverImageIndex],
+      'images': allImageUrls,
+      'photoCouverture': photoCouverture,
       'tags': _tags
     };
+  } catch (e) {
+    print("Erreur dans _prepareFormData: $e");
+    rethrow;
   }
-
-  void _handleSuccess(String lieuId) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text('Evenement créé avec succès!'),
-      backgroundColor: Colors.green,
-      duration: Duration(seconds: 2), 
-    ),
-  );
-
-  
-  Navigator.pushReplacement(
-    context,
-    MaterialPageRoute(
-      builder: (_) => EventManagementScreen(),
-    ),
-  );
-  
-
 }
 
+  void _handleSuccess(String eventId) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Evenement créé avec succès!'),
+        backgroundColor: Colors.green,
+        duration: Duration(seconds: 2), 
+      ),
+    );
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EventManagementScreen(),
+      ),
+    );
+  }
 
   void _handleError(dynamic error) {
     debugPrint('Erreur lors de la soumission: $error');
@@ -325,6 +366,15 @@ Future<Map<String, dynamic>> _prepareFormData() async {
         backgroundColor: Colors.red,
       )
     );
+  }
+
+  
+  void _updateImagesData(List<String> imageUrls, List<File> selectedImages, int coverIndex) {
+    setState(() {
+      _imageUrls = imageUrls;
+      _selectedImages = selectedImages;
+      _coverImageIndex = coverIndex;
+    });
   }
 
   @override
@@ -683,6 +733,8 @@ Future<Map<String, dynamic>> _prepareFormData() async {
   }
 
   Widget _buildDateLocationForm() {
+    final theme = Theme.of(context);
+    
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[1], 
@@ -694,13 +746,14 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
               ),
             ),
             SizedBox(height: 8),
             Text(
               'Quand et où se déroulera l\'événement ?',
               style: TextStyle(
-                color: Colors.grey[600],
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
                 fontSize: 14,
               ),
             ),
@@ -779,7 +832,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               decoration: InputDecoration(
                 labelText: 'Prix',
                 hintText: 'A renseigner uniquement si pas de ticket',
-              
                 prefixIcon: Icon(Icons.money, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -792,9 +844,8 @@ Future<Map<String, dynamic>> _prepareFormData() async {
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
-                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4),fontSize: 12),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4), fontSize: 12),
               ),
-              
             ),
             SizedBox(height: 20),
 
@@ -850,18 +901,28 @@ Future<Map<String, dynamic>> _prepareFormData() async {
     );
   }
   
- Widget _buildPhotosForm(ThemeData theme) {
-  return AnimatedCard(
-    child: Form(
-      key: _formPageKeys[3],
-      child: PhotoUpload(
-        key: photoUploadKey,
-        initialImageUrls: [],
-        initialCoverIndex: 0,
+  Widget _buildPhotosForm(ThemeData theme) {
+    return AnimatedCard(
+      child: Form(
+        key: _formPageKeys[3],
+        child: PhotoUpload(
+          key: photoUploadKey,
+          initialImageUrls: _imageUrls,
+          initialCoverIndex: _coverImageIndex,
+          onImagesChanged: (selectedFiles, coverIndex) {
+            setState(() {
+              _selectedImages = selectedFiles;
+              if (coverIndex != null) {
+                _coverImageIndex = coverIndex;
+              }
+            });
+          },
+          isEditMode: false,
+        ),
       ),
-    ),
-  );
-}}
+    );
+  }
+}
 
 class AnimatedCard extends StatelessWidget {
   final Widget child;
