@@ -623,10 +623,11 @@ class _HomeScreenState extends State<HomeScreen>
               _buildPromoCarousel(context),
               SizedBox(height: 25),
               _buildCategorySection(context),
-              SizedBox(height: 25),
-              _buildLocationSections(context),
               SizedBox(height: 20),
               _buildEventSection(context),
+              SizedBox(height: 25),
+              _buildLocationSections(context),
+              
             ],
           ),
         ),
