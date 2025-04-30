@@ -42,7 +42,6 @@ Future<void> _setup() async {
     _flutterLocalNotificationsPlugin.initialize(initializationSettings);
   }
 
-  // Demande la permission pour recevoir des notifications
   Future<void>_requestPermission() async {
     FirebaseMessaging messaging = FirebaseMessaging.instance;
     NotificationSettings settings = await messaging.requestPermission(
@@ -136,7 +135,7 @@ void _handleNotificationClick(RemoteMessage message) {
   // Obtenir un token d'accès Firebase
   Future<String> _getAccessToken() async {
     final serviceAccountJson = jsonDecode(
-      await rootBundle.loadString('assets/keys/djaye-cef95-5c4df6df0017.json'),
+      await rootBundle.loadString('assets/keys/djaye-3161c-ceeccaf0d617.json'),
     );
 
     List<String> scopes = [
@@ -166,7 +165,7 @@ void _handleNotificationClick(RemoteMessage message) {
     }
 
     final response = await http.post(
-      Uri.parse('https://fcm.googleapis.com/v1/projects/djaye/messages:send'),
+      Uri.parse('https://fcm.googleapis.com/v1/projects/djaye-3161c/messages:send'),
       headers: {
         "Content-Type": "application/json",
         "Authorization": "Bearer ${await _getAccessToken()}",
