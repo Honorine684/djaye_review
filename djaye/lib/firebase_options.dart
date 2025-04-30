@@ -50,21 +50,21 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDF5fi73hu9afmHeRlNj82y6n1K9thZBTI',
-    appId: '1:844016282536:android:8b98826dede6c873174b9d',
-    messagingSenderId: '844016282536',
-    projectId: 'djaye-cef95',
-    storageBucket: 'djaye-cef95.firebasestorage.app',
+    apiKey: 'AIzaSyATxCNOv6cyjYrW6zr3rCmiZNB0ohew-ms',
+    appId: '1:418628532458:android:cd07a75aef453eed24bf93',
+    messagingSenderId: '418628532458',
+    projectId: 'djaye-3161c',
+    storageBucket: 'djaye-3161c.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyCyIhKXfeRb5ZPrKBXoYEnHhuq1BE6Mebo',
-    appId: '1:844016282536:ios:86643630bed5c9f5174b9d',
-    messagingSenderId: '844016282536',
-    projectId: 'djaye-cef95',
-    storageBucket: 'djaye-cef95.firebasestorage.app',
-    androidClientId: '844016282536-nfcev37kbha7m8900esnu0cuhe9aj4jj.apps.googleusercontent.com',
-    iosClientId: '844016282536-g3goia4s0e6qosuoti2hc1gc7klr7mqv.apps.googleusercontent.com',
+    apiKey: 'AIzaSyDzafSB9HwsB-TDpgMn4qwCfeBZnxYxYtk',
+    appId: '1:418628532458:ios:97e13f75af307f1624bf93',
+    messagingSenderId: '418628532458',
+    projectId: 'djaye-3161c',
+    storageBucket: 'djaye-3161c.firebasestorage.app',
+    androidClientId: '418628532458-69renjhc292mfphtntbrq2qc2iahqike.apps.googleusercontent.com',
+    iosClientId: '418628532458-vmi02lo04uc7e58s4c985497hsbv496j.apps.googleusercontent.com',
     iosBundleId: 'com.example.djaye',
   );
 }
