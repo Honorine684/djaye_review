@@ -1,3 +1,4 @@
+import 'package:djaye/pages/community/friends/all-activities-screen.dart';
 import 'package:djaye/services/friendship/friendship_service.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -6,7 +7,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:djaye/components/glassmorphic_container.dart';
 import 'package:djaye/pages/chat/chat_page.dart';
 import 'package:djaye/utils/mood_emojis.dart';
+import 'package:icons_plus/icons_plus.dart';
 import 'dart:ui';
+import 'package:intl/intl.dart';
 
 class FriendProfileScreen extends StatefulWidget {
   final String userId;
@@ -26,13 +29,16 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
   final FriendshipService _friendshipService = FriendshipService();
   
   bool _isLoading = true;
+  bool _isLoadingActivities = true;
   Map<String, dynamic> _userData = {};
   String _friendshipStatus = 'none';
+  List<Map<String, dynamic>> _userActivities = [];
   
   @override
   void initState() {
     super.initState();
     _loadUserData();
+    _loadUserActivities();
   }
   
   Future<void> _loadUserData() async {
@@ -57,14 +63,18 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
       final bool isOnline = statusDoc.exists ? 
           (statusDoc.data() as Map<String, dynamic>)['isOnline'] ?? false : false;
       
-      // Récupération du statut d'amitié
+      
       final friendshipStatus = await _friendshipService.getFriendshipStatus(widget.userId);
+      
+      
+      final int friendsCount = await _calculateFriendsCount(widget.userId);
       
       setState(() {
         _userData = {
           ...userData,
           'id': widget.userId,
           'isOnline': isOnline,
+          'friendsCount': friendsCount, 
         };
         _friendshipStatus = friendshipStatus;
         _isLoading = false;
@@ -77,6 +87,113 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
       setState(() {
         _isLoading = false;
       });
+    }
+  }
+  
+  
+  Future<int> _calculateFriendsCount(String userId) async {
+    try {
+      final friendshipsSnapshot = await _firestore
+          .collection('friendships')
+          .where('users', arrayContains: userId)
+          .where('status', isEqualTo: 'accepted')
+          .get();
+      
+      return friendshipsSnapshot.docs.length;
+    } catch (e) {
+      print('Erreur lors du calcul du nombre d\'amis: $e');
+      return 0;
+    }
+  }
+  
+  Future<void> _loadUserActivities() async {
+    setState(() {
+      _isLoadingActivities = true;
+    });
+    
+    try {
+      
+      final activitiesSnapshot = await _firestore
+          .collection('user_activities')
+          .where('userId', isEqualTo: widget.userId)
+          .where('visible', isEqualTo: true)
+          .orderBy('timestamp', descending: true)
+          .limit(5)
+          .get();
+      
+      List<Map<String, dynamic>> activities = [];
+      
+      for (var doc in activitiesSnapshot.docs) {
+        final data = doc.data();
+        final Timestamp timestamp = data['timestamp'] ?? Timestamp.now();
+        final String type = data['type'] ?? '';
+        
+        
+        String title = '';
+        IconData icon = Icons.event_note;
+        Color color = Colors.blue;
+        
+        if (type == 'visit') {
+          title = 'A visité ${data['placeName'] ?? 'un lieu'}';
+          icon = Icons.place;
+          color = Colors.blue;
+        } else if (type == 'attendance') {
+          title = 'A participé à ${data['eventName'] ?? 'un événement'}';
+          icon = Icons.event;
+          color = Colors.purple;
+        } else if (type == 'review_place') {
+          title = 'A noté ${data['placeName'] ?? 'un lieu'}';
+          icon = Icons.star;
+          color = Colors.amber;
+        } else if (type == 'review_event') {
+          title = 'A noté ${data['eventName'] ?? 'un événement'}';
+          icon = Icons.star_border;
+          color = Colors.amber;
+        } else if (type == 'parcours') {
+          title = 'A effectué un parcours: ${data['parcoursName'] ?? 'parcours'}';
+          icon = Icons.map;
+          color = Theme.of(context).colorScheme.secondary;
+        }
+        
+        activities.add({
+          'id': doc.id,
+          'title': title,
+          'type': type,
+          'timestamp': timestamp,
+          'time': _formatTimestamp(timestamp),
+          'icon': icon,
+          'color': color,
+          'data': data,
+        });
+      }
+      
+      setState(() {
+        _userActivities = activities;
+        _isLoadingActivities = false;
+      });
+    } catch (e) {
+      print('Erreur lors du chargement des activités: $e');
+      setState(() {
+        _isLoadingActivities = false;
+      });
+    }
+  }
+  
+  String _formatTimestamp(Timestamp timestamp) {
+    final date = timestamp.toDate();
+    final now = DateTime.now();
+    final difference = now.difference(date);
+    
+    if (difference.inDays < 1) {
+      if (difference.inHours < 1) {
+        return 'Il y a ${difference.inMinutes} minutes';
+      } else {
+        return 'Il y a ${difference.inHours} heures';
+      }
+    } else if (difference.inDays < 7) {
+      return 'Il y a ${difference.inDays} jours';
+    } else {
+      return DateFormat('dd MMMM', 'fr_FR').format(date);
     }
   }
   
@@ -110,7 +227,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
   
   Future<void> _cancelFriendRequest() async {
     try {
-      // Trouver la demande d'ami en attente
+      
       final querySnapshot = await _firestore
           .collection('friendships')
           .where('senderId', isEqualTo: _auth.currentUser!.uid)
@@ -120,7 +237,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
           .get();
           
       if (querySnapshot.docs.isNotEmpty) {
-        // Suppression de la demande
+        
         await querySnapshot.docs.first.reference.delete();
         
         setState(() {
@@ -141,7 +258,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
   
   Future<void> _unfriend() async {
     try {
-      // Trouver le document d'amitié
+      
       final querySnapshot = await _firestore
           .collection('friendships')
           .where('users', arrayContains: _auth.currentUser!.uid)
@@ -150,7 +267,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
       for (var doc in querySnapshot.docs) {
         final List<String> users = List<String>.from(doc.data()['users']);
         if (users.contains(widget.userId)) {
-          // Suppression de l'amitié
+          
           await doc.reference.delete();
           
           setState(() {
@@ -215,7 +332,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
         background: Stack(
           fit: StackFit.expand,
           children: [
-            // Image d'arrière-plan
+            
             photoUrl.isNotEmpty
                 ? CachedNetworkImage(
                     imageUrl: photoUrl,
@@ -250,7 +367,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
                     ),
                   ),
             
-            // Overlay gradient
+            
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -264,7 +381,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
               ),
             ),
             
-            // Informations de l'utilisateur
+            
             Positioned(
               left: 0,
               right: 0,
@@ -443,11 +560,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
           _buildActionButton(
             icon: Icons.share,
             label: 'Partager',
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Fonctionnalité de partage à venir'))
-              );
-            },
+            onTap: _shareUserProfile,
           ),
         ],
       ),
@@ -496,8 +609,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize:
-                   14,
+                  fontSize: 14,
                   color: buttonColor,
                   fontWeight: FontWeight.w500,
                 ),
@@ -644,7 +756,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
           Expanded(
             child: _buildStatCard(
               icon: Icons.place_outlined,
-              value: '12',
+              value: '${_userData['visitedPlaces'] ?? '0'}',
               label: 'Lieux visités',
             ),
           ),
@@ -652,7 +764,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
           Expanded(
             child: _buildStatCard(
               icon: Icons.event_outlined,
-              value: '5',
+              value: '${_userData['attendedEvents'] ?? '0'}',
               label: 'Événements',
             ),
           ),
@@ -660,7 +772,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
           Expanded(
             child: _buildStatCard(
               icon: Icons.people_outline,
-              value: '8',
+              value: '${_userData['friendsCount'] ?? '0'}',
               label: 'Amis',
             ),
           ),
@@ -733,47 +845,77 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
           ),
           SizedBox(height: 12),
           
-          // Activité simulée
-          _buildActivityItem(
-            icon: Icons.place,
-            color: Colors.blue,
-            title: 'A visité Plage Obama',
-            time: 'Il y a 2 jours',
-          ),
-          
-          _buildActivityItem(
-            icon: Icons.event,
-            color: Colors.purple,
-            title: 'A participé à Festival des Arts',
-            time: 'La semaine dernière',
-          ),
-          
-          _buildActivityItem(
-            icon: Icons.restaurant,
-            color: Colors.orange,
-            title: 'A apprécié Restaurant Le Privilège',
-            time: 'Il y a 2 semaines',
-          ),
-          
-          // Bouton pour voir plus
-          Center(
-            child: OutlinedButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Fonctionnalité à venir'))
-                );
-              },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.primary,
-                side: BorderSide(color: Theme.of(context).colorScheme.primary),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          if (_isLoadingActivities)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32.0),
+                child: CircularProgressIndicator(),
               ),
-              child: Text('Voir toutes les activités'),
+            )
+          else if (_userActivities.isEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32.0),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.hourglass_empty,
+                      size: 48,
+                      color: Colors.grey[400],
+                    ),
+                    SizedBox(height: 16),
+                    Text(
+                      'Aucune activité récente',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 16,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            
+            Column(
+              children: _userActivities.map((activity) {
+                return _buildActivityItem(
+                  icon: activity['icon'],
+                  color: activity['color'],
+                  title: activity['title'],
+                  time: activity['time'],
+                );
+              }).toList(),
             ),
-          ),
+          
+          
+          if (_userActivities.isNotEmpty)
+            Center(
+              child: OutlinedButton(
+                onPressed: () {
+                  
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => AllActivitiesScreen(
+                        userId: widget.userId,
+                        userName: _userData['pseudo'] ?? 
+                                '${_userData['prenom'] ?? ''} ${_userData['nom'] ?? ''}'.trim(),
+                      ),
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                ),
+                child: Text('Voir toutes les activités'),
+              ),
+            ),
         ],
       ),
     );
@@ -938,6 +1080,144 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  
+  Future<void> _shareUserProfile() async {
+    try {
+      final String name = _userData['pseudo'] ?? 
+                        '${_userData['prenom'] ?? ''} ${_userData['nom'] ?? ''}'.trim();
+      
+      
+      final String shareText = 'Découvre le profil de $name sur Djaye!\n\n'
+          'Rejoins-moi sur l\'application pour explorer ensemble les meilleurs lieux '
+          'et événements du Bénin. Tu pourras y créer des parcours personnalisés '
+          'et rester connecté avec tes amis.';
+      
+      
+      await showModalBottomSheet(
+        context: context,
+        builder: (BuildContext context) {
+          return Container(
+            padding: EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Partager le profil',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _buildShareOption(
+                      icon: Icons.message,
+                      label: 'Message',
+                      onTap: () {
+                        Navigator.pop(context);
+                        
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Profil partagé par message'))
+                        );
+                      },
+                    ),
+                    _buildShareOption(
+                      icon: Icons.email,
+                      label: 'Email',
+                      onTap: () {
+                        Navigator.pop(context);
+                        
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Profil partagé par email'))
+                        );
+                      },
+                    ),
+                    _buildShareOption(
+                      icon: Iconsax.whatsapp_outline,
+                      label: 'WhatsApp',
+                      onTap: () {
+                        Navigator.pop(context);
+                        
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Profil partagé via WhatsApp'))
+                        );
+                      },
+                    ),
+                    _buildShareOption(
+                      icon: Icons.copy,
+                      label: 'Copier',
+                      onTap: () {
+                        Navigator.pop(context);
+                        
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Lien du profil copié'))
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                SizedBox(height: 20),
+                
+                OutlinedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: Size(double.infinity, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text('Annuler'),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      print('Erreur lors du partage: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Une erreur est survenue lors du partage'))
+      );
+    }
+  }
+  
+  Widget _buildShareOption({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              icon,
+              color: Theme.of(context).colorScheme.primary,
+              size: 24,
+            ),
+          ),
+          SizedBox(height: 8),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+            ),
+          ),
+        ],
       ),
     );
   }

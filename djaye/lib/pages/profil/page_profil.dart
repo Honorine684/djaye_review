@@ -582,7 +582,7 @@ class ProfilePageState extends State<ProfilePage> {
           }, isBeginning: false, isEnd: false),
           const SizedBox(height: 5),
 
-          _buildUtilityItem(
+         /*  _buildUtilityItem(
             context,
             icon: Icons.bar_chart_outlined,
             iconColor: Colors.purple.shade300,
@@ -608,7 +608,7 @@ class ProfilePageState extends State<ProfilePage> {
             isBeginning: false,
             isEnd: false,
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 5), */
 
           _buildUtilityItem(context,
               icon: Icons.logout_outlined,
