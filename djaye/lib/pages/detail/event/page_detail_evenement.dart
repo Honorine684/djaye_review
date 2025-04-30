@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
-
+import 'package:djaye/components/friend_selector.dart';
+import 'package:djaye/components/rating_component.dart';
 import 'package:djaye/pages/detail/event/carousel_images.dart';
 import 'package:djaye/pages/detail/event/share_bouton.dart';
 import 'package:djaye/pages/tickets/mes_tickets.dart';
@@ -34,6 +35,7 @@ class PageDetailEvenement extends StatefulWidget {
 
 class _PageDetailEvenementState extends State<PageDetailEvenement> {
   final EventService _serviceEvenement = EventService();
+  final FeedbackService _feedbackService = FeedbackService();
 
   final TextEditingController _prenomController = TextEditingController();
   final TextEditingController _nomController = TextEditingController();
@@ -44,6 +46,11 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
   bool estEnChargement = true;
   List<Map<String, dynamic>> tickets = [];
   Map<String, dynamic>? selectedTicket;
+
+  List<Map<String, dynamic>> _reviews = [];
+  bool _isLoadingReviews = true;
+  bool _hasUserRated = false;
+  bool _hasUserAttended = false;
 
   @override
   void initState() {
@@ -87,6 +94,9 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         }
         estEnChargement = false;
       });
+      
+      //
+      _loadReviews();
     } catch (e) {
       setState(() {
         estEnChargement = false;
@@ -94,6 +104,125 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Erreur de chargement: $e')),
       );
+    }
+  }
+
+  Future<void> _loadReviews() async {
+    if (widget.evenementId.isEmpty) return;
+    
+    setState(() {
+      _isLoadingReviews = true;
+    });
+    
+    try {
+      final reviews = await _feedbackService.getEventReviews(widget.evenementId);
+      final hasRated = await _feedbackService.hasUserRatedEvent(widget.evenementId);
+      final hasAttended = await _feedbackService.hasUserAttendedEvent(widget.evenementId);
+      
+      setState(() {
+        _reviews = reviews;
+        _hasUserRated = hasRated;
+        _hasUserAttended = hasAttended;
+        _isLoadingReviews = false;
+      });
+    } catch (e) {
+      print('Erreur lors du chargement des avis: $e');
+      setState(() {
+        _isLoadingReviews = false;
+      });
+    }
+  }
+
+  
+  Future<void> _markAsAttended() async {
+    if (donneesEvenement == null) return;
+    
+    try {
+      final result = await _feedbackService.markEventAsAttended(widget.evenementId);
+      
+      if (result) {
+        setState(() {
+          _hasUserAttended = true;
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Événement marqué comme participé'),
+            backgroundColor: Colors.green,
+          )
+        );
+      }
+    } catch (e) {
+      print('Erreur lors du marquage comme participé: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Une erreur est survenue'),
+          backgroundColor: Colors.red,
+        )
+      );
+    }
+  }
+
+  
+  Future<void> _rateEvent() async {
+    if (donneesEvenement == null) return;
+    
+    showDialog(
+      context: context,
+      builder: (context) => RatingDialog(
+        title: 'Noter ${donneesEvenement!['nom']}',
+        onSubmitted: (rating, comment) async {
+          try {
+            final result = await _feedbackService.rateEvent(
+              widget.evenementId,
+              rating,
+              comment,
+            );
+            
+            if (result) {
+              _loadReviews(); 
+              
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Merci pour votre avis !'),
+                  backgroundColor: Colors.green,
+                )
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Une erreur est survenue'),
+                  backgroundColor: Colors.red,
+                )
+              );
+            }
+          } catch (e) {
+            print('Erreur lors de la notation: $e');
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Une erreur est survenue'),
+                backgroundColor: Colors.red,
+              )
+            );
+          }
+        },
+      ),
+    );
+  }
+
+  
+  Future<void> _shareEvent() async {
+    if (donneesEvenement == null) return;
+    
+    final result = await showFriendSelectorDialog(
+      context,
+      itemId: widget.evenementId,
+      itemType: 'event',
+      itemName: donneesEvenement!['nom'],
+    );
+    
+    if (result ?? false) {
+      
     }
   }
 
@@ -392,6 +521,104 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         SnackBar(content: Text('Erreur: ${e.toString()}')),
       );
     }
+  }
+  
+  
+  Widget _buildEventActions() {
+    return Container(
+      padding: EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _buildActionButton(
+            icon: _hasUserAttended ? Icons.check_circle : Icons.event_available,
+            label: _hasUserAttended ? 'Participé' : 'J\'y étais',
+            onTap: _hasUserAttended ? null : _markAsAttended,
+            color: _hasUserAttended ? Colors.green : null,
+          ),
+          _buildActionButton(
+            icon: _hasUserRated ? Icons.star : Icons.star_border,
+            label: _hasUserRated ? 'Noté' : 'Noter',
+            onTap: _rateEvent,
+            color: _hasUserRated ? Colors.amber : null,
+          ),
+          _buildActionButton(
+            icon: Icons.share,
+            label: 'Partager',
+            onTap: _shareEvent,
+          ),
+        ],
+      ),
+    );
+  }
+
+  
+  Widget _buildActionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback? onTap,
+    Color? color,
+  }) {
+    final theme = Theme.of(context);
+    final buttonColor = color ?? theme.colorScheme.primary;
+    
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Opacity(
+        opacity: onTap == null ? 0.6 : 1.0,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: buttonColor.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: buttonColor,
+                size: 24,
+              ),
+            ),
+            SizedBox(height: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: buttonColor,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  
+  Widget _buildReviewsSection() {
+    if (_isLoadingReviews) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32.0),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+    
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: ReviewsSection(
+        reviews: _reviews,
+        onAddReview: _rateEvent,
+        hasUserReviewed: _hasUserRated,
+        currentUserId: currentUserId,
+      ),
+    );
   }
 
   
@@ -1075,12 +1302,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                           ),
                           child: IconButton(
                             icon: const Icon(Icons.share, color: Colors.white),
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                    content: Text('Partage de l\'événement')),
-                              );
-                            },
+                            onPressed: _shareEvent,
                           ),
                         ),
                       ),
@@ -1125,6 +1347,9 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                       
                       if (tickets.isNotEmpty) _buildTicketsSection(),
 
+                      _buildEventActions(),
+                      const SizedBox(height: 16),
+
                       const Text(
                         'Description',
                         style: TextStyle(
@@ -1155,6 +1380,11 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                       ],
 
                       const SizedBox(height: 24),
+                      
+                      _buildReviewsSection(),
+                      
+                      const SizedBox(height: 24),
+
                       ShareButtons(
                         evenementId: widget.evenementId,
                         nom: donneesEvenement!['nom'],

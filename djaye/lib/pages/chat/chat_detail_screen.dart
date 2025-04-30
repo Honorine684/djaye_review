@@ -324,7 +324,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           IconButton(
             icon: Icon(Icons.video_call_outlined),
             onPressed: () {
-              // Fonctionnalité d'appel vidéo
+              
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Appel vidéo - Fonctionnalité à venir')),
               );
@@ -333,7 +333,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           IconButton(
             icon: Icon(Icons.call_outlined),
             onPressed: () {
-              // Fonctionnalité d'appel audio
+              
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Appel audio - Fonctionnalité à venir')),
               );
@@ -359,12 +359,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         ),
         child: Column(
           children: [
-            // Liste des messages
+            
             Expanded(
               child: _buildMessagesList(),
             ),
             
-            // Affichage de l'image sélectionnée
+            
             if (_selectedImage != null)
               Container(
                 padding: EdgeInsets.all(8),
@@ -420,7 +420,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 ),
               ),
             
-            // Zone de saisie des messages
+            
             GlassmorphicContainer(
               blur: 10,
               opacity: isDarkMode ? 0.2 : 0.1,
@@ -431,14 +431,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
               child: Row(
                 children: [
-                  // Bouton pour choisir une image
+                  
                   IconButton(
                     icon: Icon(Icons.image),
                     color: DjayeColors.secondary,
                     onPressed: _pickImage,
                   ),
                   
-                  // Champ de texte
+                  
                   Expanded(
                     child: Container(
                       decoration: BoxDecoration(
@@ -469,7 +469,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     ),
                   ),
                   
-                  // Bouton d'envoi
+                  
                   Container(
                     width: 45,
                     height: 45,
@@ -574,7 +574,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           }
         });
         
-        // Marquer les messages non lus comme lus
+        
         for (var doc in messages) {
           final data = doc.data() as Map<String, dynamic>;
           if (data['senderId'] == widget.recipientId) {
@@ -601,8 +601,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             final text = data['messageText'] as String?;
             final imageUrl = data['imageUrl'] as String?;
             
-            // Date header
-            // Date header
+            
+            
             final bool showDateHeader = index == messages.length - 1 || 
     _shouldShowDateHeader(
       timestamp, 
@@ -656,7 +656,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       headerText = 'Hier';
     } else {
       headerText = DateFormat('EEEE d MMMM yyyy', 'fr_FR').format(date);
-      // Première lettre en majuscule
+      
       headerText = headerText[0].toUpperCase() + headerText.substring(1);
     }
     

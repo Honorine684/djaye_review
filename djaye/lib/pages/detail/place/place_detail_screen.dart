@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:djaye/components/friend_selector.dart';
+import 'package:djaye/components/rating_component.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
-// import 'package:maps_launcher/maps_launcher.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 
@@ -21,10 +23,17 @@ class PlaceDetailScreen extends StatefulWidget {
 
 class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   final PlaceAnalyticsService _analyticsService = PlaceAnalyticsService();
+  final FeedbackService _feedbackService = FeedbackService();
+  
   Place? _place;
   bool _isLoading = true;
   bool _isFavorite = false;
   String? _errorMessage;
+  
+  List<Map<String, dynamic>> _reviews = [];
+  bool _isLoadingReviews = true;
+  bool _hasUserRated = false;
+  bool _hasUserVisited = false;
   
   @override
   void initState() {
@@ -69,6 +78,9 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
           _isFavorite = isPlaceFavorite;
           _isLoading = false;
         });
+        
+        
+        _loadReviews();
       }
     } catch (e) {
       print('Erreur lors du chargement des détails du lieu: $e');
@@ -78,6 +90,32 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
           _isLoading = false;
         });
       }
+    }
+  }
+  
+  Future<void> _loadReviews() async {
+    if (widget.placeId.isEmpty) return;
+    
+    setState(() {
+      _isLoadingReviews = true;
+    });
+    
+    try {
+      final reviews = await _feedbackService.getPlaceReviews(widget.placeId);
+      final hasRated = await _feedbackService.hasUserRatedPlace(widget.placeId);
+      final hasVisited = await _feedbackService.hasUserVisitedPlace(widget.placeId);
+      
+      setState(() {
+        _reviews = reviews;
+        _hasUserRated = hasRated;
+        _hasUserVisited = hasVisited;
+        _isLoadingReviews = false;
+      });
+    } catch (e) {
+      print('Erreur lors du chargement des avis: $e');
+      setState(() {
+        _isLoadingReviews = false;
+      });
     }
   }
   
@@ -104,11 +142,105 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   
   void _openMap() {
     if (_place != null && _place!.latitude != 0 && _place!.longitude != 0) {
-      
+      final url = 'https://www.google.com/maps/search/?api=1&query=${_place!.latitude},${_place!.longitude}';
+      launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Impossible d\'ouvrir la carte')),
       );
+    }
+  }
+  
+  // Méthode pour marquer comme visité
+  Future<void> _markAsVisited() async {
+    if (_place == null) return;
+    
+    try {
+      final result = await _feedbackService.markPlaceAsVisited(widget.placeId);
+      
+      if (result) {
+        setState(() {
+          _hasUserVisited = true;
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Lieu marqué comme visité'),
+            backgroundColor: Colors.green,
+          )
+        );
+      }
+    } catch (e) {
+      print('Erreur lors du marquage comme visité: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Une erreur est survenue'),
+          backgroundColor: Colors.red,
+        )
+      );
+    }
+  }
+
+  //
+  Future<void> _ratePlace() async {
+    if (_place == null) return;
+    
+    showDialog(
+      context: context,
+      builder: (context) => RatingDialog(
+        title: 'Noter ${_place!.name}',
+        onSubmitted: (rating, comment) async {
+          try {
+            final result = await _feedbackService.ratePlace(
+              widget.placeId,
+              rating,
+              comment,
+            );
+            
+            if (result) {
+              _loadReviews(); 
+              
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Merci pour votre avis !'),
+                  backgroundColor: Colors.green,
+                )
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Une erreur est survenue'),
+                  backgroundColor: Colors.red,
+                )
+              );
+            }
+          } catch (e) {
+            print('Erreur lors de la notation: $e');
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Une erreur est survenue'),
+                backgroundColor: Colors.red,
+              )
+            );
+          }
+        },
+      ),
+    );
+  }
+
+  
+  Future<void> _sharePlace() async {
+    if (_place == null) return;
+    
+    final result = await showFriendSelectorDialog(
+      context,
+      itemId: widget.placeId,
+      itemType: 'place',
+      itemName: _place!.name,
+    );
+    
+    if (result ?? false) {
+      
     }
   }
   
@@ -155,11 +287,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
             ),
             child: IconButton(
               icon: Icon(Icons.share, color: Colors.white),
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Partage en cours de développement')),
-                );
-              },
+              onPressed: _sharePlace,
             ),
           ),
         ],
@@ -175,6 +303,9 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   }
   
   Widget _buildContent() {
+    
+    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
+    
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,41 +488,12 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                 SizedBox(height: 24),
                 
                 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _buildActionButton(
-                      icon: Icons.call,
-                      label: 'Appeler',
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Fonction d\'appel en développement')),
-                        );
-                      },
-                    ),
-                    _buildActionButton(
-                      icon: Icons.restaurant_menu,
-                      label: 'Menu',
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Menu en développement')),
-                        );
-                      },
-                    ),
-                    _buildActionButton(
-                      icon: Icons.bookmark,
-                      label: 'Réserver',
-                      isPrimary: true,
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Réservation en développement')),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                _buildActionButtons(),
                 
-                SizedBox(height: 40),
+                
+                _buildReviewsSection(userId),
+                
+                SizedBox(height: 24),
               ],
             ),
           ),
@@ -431,20 +533,55 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                 ),
           
           
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withOpacity(0.7),
-                  ],
-                  stops: [0.7, 1.0],
-                ),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withOpacity(0.1),
+                  Colors.black.withOpacity(0.7),
+                ],
+                stops: [0.7, 1.0],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildActionButtons() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _buildActionButton(
+            icon: Icons.call,
+            label: 'Appeler',
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Fonction d\'appel en développement')),
+              );
+            },
+          ),
+          _buildActionButton(
+            icon: _hasUserVisited ? Icons.check_circle : Icons.add_circle_outline,
+            label: _hasUserVisited ? 'Visité' : 'Visiter',
+            onTap: _hasUserVisited ? null : _markAsVisited,
+            color: _hasUserVisited ? Colors.green : null,
+          ),
+          _buildActionButton(
+            icon: _hasUserRated ? Icons.star : Icons.star_border,
+            label: _hasUserRated ? 'Noté' : 'Noter',
+            onTap: _ratePlace,
+            color: _hasUserRated ? Colors.amber : null,
+          ),
+          _buildActionButton(
+            icon: Icons.share,
+            label: 'Partager',
+            onTap: _sharePlace,
           ),
         ],
       ),
@@ -454,39 +591,65 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   Widget _buildActionButton({
     required IconData icon,
     required String label,
-    required VoidCallback onTap,
-    bool isPrimary = false,
+    required VoidCallback? onTap,
+    Color? color,
   }) {
+    final theme = Theme.of(context);
+    final buttonColor = color ?? theme.colorScheme.primary;
+    
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isPrimary
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.primary.withOpacity(0.1),
-              shape: BoxShape.circle,
+      borderRadius: BorderRadius.circular(12),
+      child: Opacity(
+        opacity: onTap == null ? 0.6 : 1.0,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: buttonColor.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: buttonColor,
+                size: 24,
+              ),
             ),
-            child: Icon(
-              icon,
-              color: isPrimary ? Colors.white : Theme.of(context).colorScheme.primary,
-              size: 24,
+            SizedBox(height: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: buttonColor,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-          ),
-          SizedBox(height: 8),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+  
+  Widget _buildReviewsSection(String currentUserId) {
+    if (_isLoadingReviews) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32.0),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 0),
+      child: ReviewsSection(
+        reviews: _reviews,
+        onAddReview: _ratePlace,
+        hasUserReviewed: _hasUserRated,
+        currentUserId: currentUserId,
+      ),
+    );
   }
+}
