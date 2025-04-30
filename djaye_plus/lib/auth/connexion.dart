@@ -231,7 +231,7 @@ class _ConnexionpageState extends State<ConnexionPage> {
   ),
 ),
             const SizedBox(height: 24),
-            Row(
+           /* Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const Text('Nouveau sur djayePlus?'),
@@ -245,7 +245,7 @@ class _ConnexionpageState extends State<ConnexionPage> {
                   child: const Text('Créer un compte'),
                 ),
               ],
-            ),
+            ),*/
           ],
         ),
       ),

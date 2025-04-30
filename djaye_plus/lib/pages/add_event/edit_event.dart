@@ -137,7 +137,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
     }
   }
 
- Future<void> _loadEventData() async {
+Future<void> _loadEventData() async {
     try {
       final doc = await FirebaseFirestore.instance
           .collection('evenements')
@@ -171,7 +171,19 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
           print("Données de lieu chargées: ${_locationData['lieuNom']} (${_locationData['adresse']})");
 
           _initialImageUrls = List<String>.from(data['images'] ?? []);
+          
+          // Récupération de l'image de couverture - vérifier les deux champs possibles
           _initialCoverIndex = data['coverImageIndex'] as int?;
+          
+          // Si photoCouverture existe, il a priorité sur coverImageIndex
+          if (data['photoCouverture'] != null) {
+            String photoCouverture = data['photoCouverture'];
+            int index = _initialImageUrls.indexOf(photoCouverture);
+            if (index >= 0) {
+              _initialCoverIndex = index;
+            }
+          }
+          
           print(
               "${_initialImageUrls.length} images initiales chargées, coverIndex: $_initialCoverIndex");
           String? idCategorie = data['categorieId'];
@@ -195,7 +207,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
     }
   }
 
-  void _submitForm() async {
+void _submitForm() async {
     User? currentUser = FirebaseAuth.instance.currentUser;
     
     if (currentUser == null) {
@@ -235,24 +247,29 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
 
       if (photoState != null && photoState.selectedImages.isNotEmpty) {
         print("Nouvelles images détectées, téléchargement en cours...");
-        final newImageUrls =
-            await _cloudinaryService.uploadImages(photoState.selectedImages);
+        final newImageUrls = await StorageService().uploadImages(photoState.selectedImages);
 
         imageUrls.addAll(newImageUrls);
 
         if (coverImageIndex! >= photoState.allImageUrls.length) {
           coverImageIndex = photoState.allImageUrls.length +
               (photoState.coverImageIndex! - photoState.allImageUrls.length);
-        // ignore: unnecessary_null_comparison
         } else if (coverImageIndex == null && imageUrls.isNotEmpty) {
           coverImageIndex = 0;
         }
 
         print("${newImageUrls.length} nouvelles images téléchargées");
       }
+      
       print("Vérification des données de localisation");
       if (_locationData.isEmpty) {
         throw Exception("Veuillez sélectionner une localisation");
+      }
+
+      String? photoCouverture = null;
+      if (imageUrls.isNotEmpty && coverImageIndex != null && coverImageIndex < imageUrls.length) {
+        photoCouverture = imageUrls[coverImageIndex];
+        print("Image de couverture définie: $photoCouverture");
       }
 
       print("Préparation des données de mise à jour");
@@ -272,6 +289,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
         'updatedAt': FieldValue.serverTimestamp(),
         'images': imageUrls,
         'tags': _selectedTags,
+        'photoCouverture': photoCouverture, 
       };
 
       print("Mise à jour de l'evenement dans Firestore");

@@ -114,7 +114,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
     });
   }
 
-  Future<void> _loadLocationData() async {
+ Future<void> _loadLocationData() async {
     try {
       final doc = await FirebaseFirestore.instance
           .collection('lieux')
@@ -135,9 +135,22 @@ class EditLocationScreenState extends State<EditLocationScreen>
           _prixEntreeController.text = (data['prixEntree'] as num?)?.toString() ?? '0.0';
 
           _facilities = List<String>.from(data['equipements'] ?? []);
-           _selectedTags = List<String>.from(data['tags'] ?? []);
+          _selectedTags = List<String>.from(data['tags'] ?? []);
           _initialImageUrls = List<String>.from(data['images'] ?? []);
+          
+          // Récupération de l'image de couverture - vérifier les deux champs possibles
           _initialCoverIndex = data['coverImageIndex'] as int?;
+          
+          // Si photoCouverture existe, il a priorité sur coverImageIndex
+          if (data['photoCouverture'] != null) {
+            String photoCouverture = data['photoCouverture'];
+            // Rechercher l'index de cette photo dans la liste des images
+            int index = _initialImageUrls.indexOf(photoCouverture);
+            if (index >= 0) {
+              _initialCoverIndex = index;
+            }
+          }
+          
           print(
               "${_initialImageUrls.length} images initiales chargées, coverIndex: $_initialCoverIndex");
           String? idCategorie = data['categorieId'];
@@ -175,7 +188,6 @@ class EditLocationScreenState extends State<EditLocationScreen>
       );
     }
   }
-
   HoursManager _parseHoursManager(String horairesString) {
     final manager = HoursManager();
 
@@ -266,116 +278,123 @@ class EditLocationScreenState extends State<EditLocationScreen>
   }
 
   void _submitForm() async {
-     User? currentUser = FirebaseAuth.instance.currentUser;
+  User? currentUser = FirebaseAuth.instance.currentUser;
       
-      if (currentUser == null) {
-        print("Aucun utilisateur connecté");
-        return;
-      }
-
-    print("Début de la mise à jour du lieu");
-
-    if (_isUploading) {
-      print("Mise à jour déjà en cours, sortie anticipée");
-      return;
-    }
-
-    if (_currentPage < 3 &&
-        (_formPageKeys[_currentPage].currentState == null ||
-            !_formPageKeys[_currentPage].currentState!.validate())) {
-      print("Validation du formulaire échouée ou état null");
-      return;
-    }
-
-    print("Formulaire validé avec succès");
-    setState(() => _isUploading = true);
-
-    try {
-      print("Vérification des données obligatoires");
-      final photoState = _photoUploadKey.currentState;
-
-      print("Vérification de la catégorie sélectionnée");
-      if (selectedCategory == null) {
-        throw Exception("Veuillez sélectionner une catégorie");
-      }
-
-      print("Vérification des données de localisation");
-      if (locationData.isEmpty) {
-        throw Exception("Veuillez sélectionner une localisation");
-      }
-
-      List<String> imageUrls = photoState?.allImageUrls ?? [];
-      int? coverImageIndex = photoState?.coverImageIndex;
-
-      if (photoState != null && photoState.selectedImages.isNotEmpty) {
-        print("Nouvelles images détectées, téléchargement en cours...");
-        final newImageUrls =
-            await _cloudinaryService.uploadImages(photoState.selectedImages);
-
-        imageUrls.addAll(newImageUrls);
-
-        if (coverImageIndex! >= photoState.allImageUrls.length) {
-          coverImageIndex = photoState.allImageUrls.length +
-              (photoState.coverImageIndex! - photoState.allImageUrls.length);
-        // ignore: unnecessary_null_comparison
-        } else if (coverImageIndex == null && imageUrls.isNotEmpty) {
-          coverImageIndex = 0;
-        }
-
-        print("${newImageUrls.length} nouvelles images téléchargées");
-      }
-
-      print("Récupération des horaires");
-      final formattedHours =
-          _currentHoursManager?.getFormattedSchedule(context);
-      if (formattedHours == 'Aucun horaire défini') {
-        throw Exception("Veuillez définir au moins un horaire d'ouverture");
-      }
-
-      print("Préparation des données de mise à jour");
-      final updateData = {
-        'nom': _nomController.text,
-        'description': _descriptionController.text,
-        'categorieId': selectedCategory!.idCategorie,
-        'categorieNom': selectedCategory!.nom,
-        'adresse': _adresseController.text,
-        'ville': _villeController.text,
-        'latitude': locationData['latitude'] ?? 0.0,
-        'longitude': locationData['longitude'] ?? 0.0,
-        'prixEntree': _prixEntree,
-        'equipements': _facilities,
-        'heureOuverture': formattedHours,
-        'updatedAt': FieldValue.serverTimestamp(),
-        'images': imageUrls,
-      };
-
-      print("Mise à jour du lieu dans Firestore");
-      await PlaceService().updateLieu(widget.locationId, updateData);
-      await ActivityService().addActivity(
-  elementId: widget.locationId,
-  elementName: _nomController.text,
-  actionType: 'update',
-  elementType: 'lieu',
-  userId: currentUser.uid,
-);
-
-      print("Lieu mis à jour avec succès");
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Lieu mis à jour avec succès!'),
-        backgroundColor: Colors.green,
-      ));
-
-      Navigator.pop(context, true);
-    } catch (e) {
-      print("Erreur lors de la mise à jour: $e");
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Erreur: ${e.toString()}'),
-        backgroundColor: Colors.red,
-      ));
-    } finally {
-      setState(() => _isUploading = false);
-    }
-  }
+  if (currentUser == null) {
+     print("Aucun utilisateur connecté");
+     return;
+   }
+  
+  print("Début de la mise à jour du lieu");
+  if (_isUploading) {
+   print("Mise à jour déjà en cours, sortie anticipée");
+   return;
+ }
+   
+  if (_currentPage < 3 &&
+     (_formPageKeys[_currentPage].currentState == null ||
+         !_formPageKeys[_currentPage].currentState!.validate())) {
+   print("Validation du formulaire échouée ou état null");
+   return;
+ }
+  
+  print("Formulaire validé avec succès");
+ setState(() => _isUploading = true);
+  
+  try {
+   print("Vérification des données obligatoires");
+   final photoState = _photoUploadKey.currentState;
+    
+   print("Vérification de la catégorie sélectionnée");
+   if (selectedCategory == null) {
+     throw Exception("Veuillez sélectionner une catégorie");
+   }
+    
+   print("Vérification des données de localisation");
+   if (locationData.isEmpty) {
+     throw Exception("Veuillez sélectionner une localisation");
+   }
+    
+    List<String> imageUrls = photoState?.allImageUrls ?? [];
+   int? coverImageIndex = photoState?.coverImageIndex;
+    
+    if (photoState != null && photoState.selectedImages.isNotEmpty) {
+     print("Nouvelles images détectées, téléchargement en cours...");
+     final newImageUrls = await StorageService().uploadImages(photoState.selectedImages);
+      
+     imageUrls.addAll(newImageUrls);
+      
+     if (coverImageIndex! >= photoState.allImageUrls.length) {
+       coverImageIndex = photoState.allImageUrls.length +
+           (photoState.coverImageIndex! - photoState.allImageUrls.length);
+     } else if (coverImageIndex == null && imageUrls.isNotEmpty) {
+       coverImageIndex = 0;
+     }
+      
+     print("${newImageUrls.length} nouvelles images téléchargées");
+   }
+    
+    print("Récupération des horaires");
+   final formattedHours =
+       _currentHoursManager?.getFormattedSchedule(context);
+   if (formattedHours == 'Aucun horaire défini') {
+     throw Exception("Veuillez définir au moins un horaire d'ouverture");
+   }
+   
+   // Définir l'image de couverture
+   String? photoCouverture = null;
+   if (imageUrls.isNotEmpty && coverImageIndex != null && coverImageIndex < imageUrls.length) {
+     photoCouverture = imageUrls[coverImageIndex];
+     print("Image de couverture définie: $photoCouverture");
+   }
+    
+    print("Préparation des données de mise à jour");
+   final updateData = {
+     'nom': _nomController.text,
+     'description': _descriptionController.text,
+     'categorieId': selectedCategory!.idCategorie,
+     'categorieNom': selectedCategory!.nom,
+     'adresse': _adresseController.text,
+     'ville': _villeController.text,
+     'latitude': locationData['latitude'] ?? 0.0,
+     'longitude': locationData['longitude'] ?? 0.0,
+     'prixEntree': _prixEntree,
+     'equipements': _facilities,
+     'tags': _selectedTags ?? [],
+     'heureOuverture': formattedHours,
+     'updatedAt': FieldValue.serverTimestamp(),
+     'images': imageUrls,
+     'coverImageIndex': coverImageIndex,
+     'photoCouverture': photoCouverture,  // Ajout du champ photoCouverture
+   };
+    
+    print("Mise à jour du lieu dans Firestore");
+   await PlaceService().updateLieu(widget.locationId, updateData);
+   await ActivityService().addActivity(
+     elementId: widget.locationId,
+     elementName: _nomController.text,
+     actionType: 'update',
+     elementType: 'lieu',
+     userId: currentUser.uid,
+   );
+    
+    print("Lieu mis à jour avec succès");
+   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+     content: Text('Lieu mis à jour avec succès!'),
+     backgroundColor: Colors.green,
+   ));
+    
+    Navigator.pop(context, true);
+ } catch (e) {
+   print("Erreur lors de la mise à jour: $e");
+   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+     content: Text('Erreur: ${e.toString()}'),
+     backgroundColor: Colors.red,
+   ));
+ } finally {
+   setState(() => _isUploading = false);
+ }
+}
 
   @override
   Widget build(BuildContext context) {

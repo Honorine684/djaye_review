@@ -3,6 +3,7 @@ import 'package:djaye_plus/components/date_time_picker.dart';
 import 'package:djaye_plus/components/location_picker.dart';
 import 'package:djaye_plus/components/photo_upload.dart';
 import 'package:djaye_plus/components/tag_selection.dart';
+import 'package:djaye_plus/notification/push_notification_methode.dart';
 import 'package:djaye_plus/pages/add_event/event_management_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -220,6 +221,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       formData['tags'] ?? [],
       formData['photoCouverture'] ?? '', 
     );
+     await PushNotificationMethode().envoyerNotificationAuxFollowers(formData['lieuId'],eventRef.id, formData['nom']);
     
     await ActivityService().addActivity(
       elementId: eventRef.id,
@@ -276,12 +278,12 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       uploadedImageUrls = await storageService.uploadImages(_selectedImages);
       
       
-      uploadedImageUrls = uploadedImageUrls.where((url) => url != null && url.isNotEmpty).toList();
+      uploadedImageUrls = uploadedImageUrls.where((url) => url.isNotEmpty).toList();
       print("URLs téléchargées: $uploadedImageUrls");
     }
     
     
-    final filteredImageUrls = _imageUrls.where((url) => url != null && url.isNotEmpty).toList();
+    final filteredImageUrls = _imageUrls.where((url) => url.isNotEmpty).toList();
     final allImageUrls = [...filteredImageUrls, ...uploadedImageUrls];
     
     print("Toutes les URLs d'images: $allImageUrls");
@@ -296,7 +298,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     
     
     final photoCouverture = allImageUrls[safeIndex];
-    if (photoCouverture == null || photoCouverture.isEmpty) {
+    if (photoCouverture.isEmpty) {
       throw Exception("L'URL de la photo de couverture est invalide");
     }
     
@@ -369,13 +371,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   }
 
   
-  void _updateImagesData(List<String> imageUrls, List<File> selectedImages, int coverIndex) {
-    setState(() {
-      _imageUrls = imageUrls;
-      _selectedImages = selectedImages;
-      _coverImageIndex = coverIndex;
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
