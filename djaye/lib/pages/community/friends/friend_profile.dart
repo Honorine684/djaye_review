@@ -1,3 +1,4 @@
+import 'package:clipboard/clipboard.dart';
 import 'package:djaye/pages/community/friends/all-activities-screen.dart';
 import 'package:djaye/services/friendship/friendship_service.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,8 @@ import 'package:djaye/utils/mood_emojis.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'dart:ui';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class FriendProfileScreen extends StatefulWidget {
   final String userId;
@@ -1085,23 +1088,36 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
   }
 
   
+  // Fonction de partage du profil utilisateur
   Future<void> _shareUserProfile() async {
     try {
       final String name = _userData['pseudo'] ?? 
                         '${_userData['prenom'] ?? ''} ${_userData['nom'] ?? ''}'.trim();
+      final String userId = widget.userId;
       
+      // Création d'un deep link pour l'application (à adapter selon votre configuration)
+      final String profileDeepLink = 'djaye://profile/$userId';
       
+      // Création d'un lien web de secours (fallback) pour les utilisateurs qui n'ont pas l'app
+      final String webProfileLink = 'https://djaye.com/profile/$userId';
+      
+      // Création d'un texte de partage
       final String shareText = 'Découvre le profil de $name sur Djaye!\n\n'
           'Rejoins-moi sur l\'application pour explorer ensemble les meilleurs lieux '
           'et événements du Bénin. Tu pourras y créer des parcours personnalisés '
-          'et rester connecté avec tes amis.';
+          'et rester connecté avec tes amis.\n\n'
+          '$webProfileLink';
       
-      
+      // Affichage des options de partage
       await showModalBottomSheet(
         context: context,
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
         builder: (BuildContext context) {
           return Container(
-            padding: EdgeInsets.all(16),
+            padding: EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1112,58 +1128,50 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                SizedBox(height: 20),
+                SizedBox(height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _buildShareOption(
                       icon: Icons.message,
                       label: 'Message',
-                      onTap: () {
-                        Navigator.pop(context);
-                        
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Profil partagé par message'))
-                        );
-                      },
+                      onTap: () => _shareBySMS(shareText),
                     ),
                     _buildShareOption(
                       icon: Icons.email,
                       label: 'Email',
-                      onTap: () {
-                        Navigator.pop(context);
-                        
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Profil partagé par email'))
-                        );
-                      },
+                      onTap: () => _shareByEmail(name, shareText),
                     ),
                     _buildShareOption(
                       icon: Iconsax.whatsapp_outline,
                       label: 'WhatsApp',
-                      onTap: () {
-                        Navigator.pop(context);
-                        
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Profil partagé via WhatsApp'))
-                        );
-                      },
+                      onTap: () => _shareByWhatsApp(shareText),
                     ),
                     _buildShareOption(
                       icon: Icons.copy,
                       label: 'Copier',
-                      onTap: () {
-                        Navigator.pop(context);
-                        
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Lien du profil copié'))
-                        );
-                      },
+                      onTap: () => _copyToClipboard(shareText),
                     ),
                   ],
                 ),
                 SizedBox(height: 20),
-                
+                ElevatedButton.icon(
+                  icon: Icon(Icons.share),
+                  label: Text('Autres options'),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _shareGeneral(shareText);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Colors.white,
+                    minimumSize: Size(double.infinity, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 12),
                 OutlinedButton(
                   onPressed: () => Navigator.pop(context),
                   style: OutlinedButton.styleFrom(
@@ -1183,6 +1191,122 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
       print('Erreur lors du partage: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Une erreur est survenue lors du partage'))
+      );
+    }
+  }
+  
+  // Partage général via le sélecteur natif
+  Future<void> _shareGeneral(String text) async {
+    try {
+      await Share.share(text, subject: 'Profil Djaye');
+    } catch (e) {
+      print('Erreur lors du partage général: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Impossible de partager le profil'))
+      );
+    }
+  }
+  
+  // Partage par SMS
+  Future<void> _shareBySMS(String text) async {
+    try {
+      Navigator.pop(context); // Fermer la modal
+      
+      // Encode le message pour l'URL
+      final encodedMessage = Uri.encodeComponent(text);
+      final uri = Uri.parse('sms:?body=$encodedMessage');
+      
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri);
+      } else {
+        // Utiliser la méthode générale si l'app SMS ne peut pas être lancée
+        _shareGeneral(text);
+      }
+    } catch (e) {
+      print('Erreur lors du partage par SMS: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Impossible d\'ouvrir l\'application de messagerie'))
+      );
+    }
+  }
+  
+  // Partage par Email
+  Future<void> _shareByEmail(String name, String text) async {
+    try {
+      Navigator.pop(context); // Fermer la modal
+      
+      // Encode le sujet et le corps pour l'URL
+      final encodedSubject = Uri.encodeComponent('Découvre le profil de $name sur Djaye');
+      final encodedBody = Uri.encodeComponent(text);
+      final uri = Uri.parse('mailto:?subject=$encodedSubject&body=$encodedBody');
+      
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri);
+      } else {
+        // Utiliser la méthode générale si l'app email ne peut pas être lancée
+        _shareGeneral(text);
+      }
+    } catch (e) {
+      print('Erreur lors du partage par email: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Impossible d\'ouvrir l\'application de messagerie'))
+      );
+    }
+  }
+  
+  // Partage via WhatsApp
+  Future<void> _shareByWhatsApp(String text) async {
+    try {
+      Navigator.pop(context); // Fermer la modal
+      
+      // Encode le message pour l'URL
+      final encodedMessage = Uri.encodeComponent(text);
+      
+      // URI pour Android
+      final uriAndroid = Uri.parse('whatsapp://send?text=$encodedMessage');
+      
+      // URI pour iOS 
+      final uriIOS = Uri.parse('https://api.whatsapp.com/send?text=$encodedMessage');
+      
+      // Tenter d'abord l'URI Android
+      if (await canLaunchUrl(uriAndroid)) {
+        await launchUrl(uriAndroid);
+      } 
+      // Ensuite essayer l'URI iOS si Android ne fonctionne pas
+      else if (await canLaunchUrl(uriIOS)) {
+        await launchUrl(uriIOS);
+      } 
+      // Utiliser la méthode générale en dernier recours
+      else {
+        _shareGeneral(text);
+      }
+    } catch (e) {
+      print('Erreur lors du partage via WhatsApp: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('WhatsApp n\'est pas installé ou accessible'))
+      );
+    }
+  }
+  
+  // Copier dans le presse-papier
+  Future<void> _copyToClipboard(String text) async {
+    try {
+      Navigator.pop(context); // Fermer la modal
+      
+      await FlutterClipboard.copy(text);
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Lien copié dans le presse-papier'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 2),
+        )
+      );
+    } catch (e) {
+      print('Erreur lors de la copie dans le presse-papier: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Impossible de copier le lien'))
       );
     }
   }
@@ -1215,6 +1339,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
             label,
             style: TextStyle(
               fontSize: 12,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
