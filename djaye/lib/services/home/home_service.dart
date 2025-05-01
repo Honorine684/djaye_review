@@ -1,26 +1,124 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
+import 'dart:math';
 
 class HomeService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  
-  /// Récupère les promotions actives
-  Future<List<Map<String, dynamic>>> getPromotions({int limit = 5}) async {
+  final int _limitPerSection = 5;
+
+  // Récupération du nom d'utilisateur
+  Future<String> getUserName() async {
+    try {
+      final currentUser = _auth.currentUser;
+      if (currentUser != null) {
+        final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+
+        if (userDoc.exists) {
+          final userData = userDoc.data() as Map<String, dynamic>;
+          final pseudo = userData['pseudo'];
+          final prenom = userData['prenom'];
+
+          return pseudo ?? prenom ?? 'Utilisateur';
+        }
+      }
+      return 'Utilisateur';
+    } catch (e) {
+      print('Erreur lors du chargement des informations utilisateur: $e');
+      return 'Utilisateur';
+    }
+  }
+
+  // Récupération des catégories de lieux
+  Future<List<Map<String, dynamic>>> getCategories() async {
+    try {
+      final snapshot = await _firestore
+          .collection('categories')
+          .where('type', isEqualTo: 'place')
+          .orderBy('order')
+          .get();
+
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+        final id = doc.id;
+
+        String emoji = _getEmojiForCategory(data['nom']?.toLowerCase() ?? '');
+
+        final color1 = data['couleur'] != null
+            ? Color(int.parse(data['couleur'].replaceAll('#', '0xFF')))
+            : Color(0xFFFF5E7A);
+        final color2 = color1.withOpacity(0.7);
+
+        return {
+          'id': id,
+          'name': data['nom'] ?? 'Catégorie',
+          'emoji': emoji,
+          'colors': [color1, color2],
+        };
+      }).toList();
+    } catch (e) {
+      print('Erreur lors du chargement des catégories: $e');
+      return [];
+    }
+  }
+
+  // Chargement des événements
+  Future<List<Map<String, dynamic>>> getEvents() async {
     try {
       final now = Timestamp.now();
-      final QuerySnapshot promoSnapshot = await _firestore
+      final snapshot = await _firestore
+          .collection('evenements')
+          .where('visibilite', isEqualTo: true)
+          .where('dateFin', isGreaterThan: now)
+          .orderBy('dateFin')
+          .limit(_limitPerSection)
+          .get();
+
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+
+        String formattedDate = 'Date à venir';
+        if (data['dateDebut'] != null) {
+          final dateDebut = (data['dateDebut'] as Timestamp).toDate();
+          formattedDate = '${dateDebut.day}/${dateDebut.month}/${dateDebut.year}';
+        }
+
+        return {
+          'id': doc.id,
+          'name': data['nom'] ?? 'Sans nom',
+          'category': data['categorieNom'] ?? 'Événement',
+          'price': data['prixEntree'] != null ? '${data['prixEntree']} FCFA' : 'Gratuit',
+          'priceValue': data['prixEntree'] ?? 0,
+          'date': formattedDate,
+          'image': data['photoCouverture'] ?? '',
+          'description': data['description'] ?? '',
+          'location': data['lieuNom'] ?? '',
+          'address': data['adresse'] ?? '',
+        };
+      }).toList();
+    } catch (e) {
+      print('Erreur lors du chargement des événements: $e');
+      return [];
+    }
+  }
+
+  // Récupération des promotions actives
+  Future<List<Map<String, dynamic>>> getPromotions() async {
+    try {
+      final now = Timestamp.now();
+      final promoSnapshot = await _firestore
           .collection('promotions')
           .where('validDe', isLessThanOrEqualTo: now)
           .where('validJusquAu', isGreaterThanOrEqualTo: now)
-          .limit(limit)
+          .limit(_limitPerSection)
           .get();
 
       final List<Map<String, dynamic>> promotions = [];
-      
+
       for (var doc in promoSnapshot.docs) {
-        final data = doc.data() as Map<String, dynamic>;
+        final data = doc.data();
         
         if (data['typeCible'] == 'lieu' && data['cible_id'] != null) {
           final String cibleId = data['cible_id'];
@@ -34,7 +132,8 @@ class HomeService {
             if (placeDoc.exists) {
               final placeData = placeDoc.data() as Map<String, dynamic>;
               
-              Color promoColor;
+              // Déterminer la couleur
+              int promoColor;
               if (placeData['categorieId'] != null) {
                 final categoryDoc = await _firestore
                     .collection('categories')
@@ -42,19 +141,20 @@ class HomeService {
                     .get();
                     
                 if (categoryDoc.exists && categoryDoc.data()?['couleur'] != null) {
-                  promoColor = Color(int.parse(categoryDoc.data()?['couleur'].replaceAll('#', '0xFF')));
+                  promoColor = int.parse(categoryDoc.data()?['couleur'].replaceAll('#', '0xFF'));
                 } else {
+                  // Couleurs par défaut
                   final colors = [
-                    Color(0xFFE94D97),
-                    Color(0xFF6C4BFB),
-                    Color(0xFFFF6B81),
-                    Color(0xFF43A047),
-                    Color(0xFF3949AB),
+                    0xFFE94D97,
+                    0xFF6C4BFB,
+                    0xFFFF6B81,
+                    0xFF43A047,
+                    0xFF3949AB,
                   ];
                   promoColor = colors[promotions.length % colors.length];
                 }
               } else {
-                promoColor = Color(0xFF6C4BFB); 
+                promoColor = 0xFF6C4BFB; // Couleur par défaut
               }
               
               promotions.add({
@@ -67,7 +167,7 @@ class HomeService {
                 'image': placeData['photoCouverture'] ?? '',
                 'placeName': placeData['nom'] ?? 'Lieu partenaire',
                 'placeCategory': placeData['categorieNom'] ?? 'Lieu',
-                'color': promoColor,
+                'color': Color(promoColor),
                 'validUntil': data['validJusquAu'],
               });
             }
@@ -83,279 +183,315 @@ class HomeService {
       return [];
     }
   }
-  
-  /// Récupère les lieux à proximité de l'utilisateur
-  Future<List<Map<String, dynamic>>> getNearbyPlaces({int limit = 5}) async {
+
+  // Récupération du lieux à proximité
+  Future<List<Map<String, dynamic>>> getNearbyPlaces() async {
     try {
-      // TODO: Implémenter la logique de proximité avec MapBox API
-      // Pour l'instant, on utilise des lieux aléatoires
-      final QuerySnapshot snapshot = await _firestore
+      // Obtenir la position actuelle
+      final position = await _getCurrentLocation();
+      if (position == null) {
+        return [];
+      }
+
+      // Définir la distance maximale (en kilomètres)
+      final double maxDistance = 10.0; // 10 km
+
+      // Récupération des les lieux visibles
+      final snapshot = await _firestore
           .collection('lieux')
           .where('visibilite', isEqualTo: true)
-          .limit(limit)
+          .limit(50) 
           .get();
 
-      final List<Map<String, dynamic>> places = [];
-      for (var doc in snapshot.docs) {
-        final data = doc.data() as Map<String, dynamic>;
-        places.add(_formatPlaceData(doc.id, data));
-      }
+      List<Map<String, dynamic>> nearbyPlaces = [];
       
-      // On mélange pour simuler la proximité aléatoire
-      places.shuffle();
-      return places;
+      for (var doc in snapshot.docs) {
+        final data = doc.data();
+        
+        // Récupération de la position depuis le champ position (GeoPoint)
+        final GeoPoint? positionGeoPoint = data['position'];
+        
+        if (positionGeoPoint == null) continue;
+        
+        final double lat = positionGeoPoint.latitude;
+        final double lng = positionGeoPoint.longitude;
+        
+        // Calcul de la distance
+        final distance = _calculateDistance(
+          position.latitude, position.longitude,
+          lat, lng
+        );
+        
+        // Si dans le rayon souhaité, ajout à la liste
+        if (distance <= maxDistance) {
+          nearbyPlaces.add({
+            'id': doc.id,
+            'name': data['nom'] ?? 'Sans nom',
+            'category': data['categorieNom'] ?? 'Lieu',
+            'rating': (data['rating'] ?? 0).toDouble(),
+            'price': data['prixEntree'] != null ? '${data['prixEntree']} FCFA' : 'Gratuit',
+            'priceValue': data['prixEntree'] ?? 0,
+            'distance': '${distance.toStringAsFixed(1)} km',
+            'image': data['photoCouverture'] ?? '',
+            'address': data['adresse'] ?? '',
+            'description': data['description'] ?? '',
+            'latitude': lat,
+            'longitude': lng,
+          });
+        }
+      }
+
+      // Tri par distance et limite
+      nearbyPlaces.sort((a, b) {
+        final distanceA = double.tryParse(a['distance'].split(' ')[0]) ?? 0;
+        final distanceB = double.tryParse(b['distance'].split(' ')[0]) ?? 0;
+        return distanceA.compareTo(distanceB);
+      });
+      
+      if (nearbyPlaces.length > _limitPerSection) {
+        nearbyPlaces = nearbyPlaces.sublist(0, _limitPerSection);
+      }
+
+      return nearbyPlaces;
     } catch (e) {
       print('Erreur lors du chargement des lieux à proximité: $e');
       return [];
     }
   }
-  
-  /// Récupère les nouveaux lieux
-  Future<List<Map<String, dynamic>>> getNewPlaces({int limit = 5}) async {
+
+  // Récupération des nouveaux lieux
+  Future<List<Map<String, dynamic>>> getNewPlaces() async {
     try {
-      final QuerySnapshot snapshot = await _firestore
+      final snapshot = await _firestore
           .collection('lieux')
           .where('visibilite', isEqualTo: true)
           .orderBy('createdAt', descending: true)
-          .limit(limit)
+          .limit(_limitPerSection)
           .get();
 
-      final List<Map<String, dynamic>> places = [];
-      for (var doc in snapshot.docs) {
-        final data = doc.data() as Map<String, dynamic>;
-        places.add(_formatPlaceData(doc.id, data));
-      }
-      
-      return places;
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+        final GeoPoint? position = data['position'];
+        
+        return {
+          'id': doc.id,
+          'name': data['nom'] ?? 'Sans nom',
+          'category': data['categorieNom'] ?? 'Lieu',
+          'rating': (data['rating'] ?? 0).toDouble(),
+          'price': data['prixEntree'] != null ? '${data['prixEntree']} FCFA' : 'Gratuit',
+          'priceValue': data['prixEntree'] ?? 0,
+          'distance': '-- km',
+          'image': data['photoCouverture'] ?? '',
+          'address': data['adresse'] ?? '',
+          'description': data['description'] ?? '',
+          'latitude': position?.latitude ?? 0.0,
+          'longitude': position?.longitude ?? 0.0,
+        };
+      }).toList();
     } catch (e) {
       print('Erreur lors du chargement des nouveaux lieux: $e');
       return [];
     }
   }
-  
-  /// Récupère les lieux tendances (bien notés)
-  Future<List<Map<String, dynamic>>> getTrendingPlaces({int limit = 5}) async {
+
+  // Récupération des lieux tendances
+  Future<List<Map<String, dynamic>>> getTrendingPlaces() async {
     try {
-      final QuerySnapshot snapshot = await _firestore
+      final snapshot = await _firestore
           .collection('lieux')
           .where('visibilite', isEqualTo: true)
           .orderBy('rating', descending: true)
-          .limit(limit)
+          .limit(_limitPerSection)
           .get();
 
-      final List<Map<String, dynamic>> places = [];
-      for (var doc in snapshot.docs) {
-        final data = doc.data() as Map<String, dynamic>;
-        places.add(_formatPlaceData(doc.id, data));
-      }
-      
-      return places;
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+        final GeoPoint? position = data['position'];
+        
+        return {
+          'id': doc.id,
+          'name': data['nom'] ?? 'Sans nom',
+          'category': data['categorieNom'] ?? 'Lieu',
+          'rating': (data['rating'] ?? 0).toDouble(),
+          'price': data['prixEntree'] != null ? '${data['prixEntree']} FCFA' : 'Gratuit',
+          'priceValue': data['prixEntree'] ?? 0,
+          'distance': '-- km',
+          'image': data['photoCouverture'] ?? '',
+          'address': data['adresse'] ?? '',
+          'description': data['description'] ?? '',
+          'latitude': position?.latitude ?? 0.0,
+          'longitude': position?.longitude ?? 0.0,
+        };
+      }).toList();
     } catch (e) {
-      print('Erreur lors du chargement des lieux tendance: $e');
+      print('Erreur lors du chargement des lieux tendances: $e');
       return [];
     }
   }
-  
-  /// Récupère les lieux recommandés pour l'utilisateur
-  Future<List<Map<String, dynamic>>> getRecommendedPlaces({int limit = 5}) async {
+
+  // Récupération des lieux recommandés basés sur les favoris de l'utilisateur
+  Future<List<Map<String, dynamic>>> getRecommendedPlaces() async {
     try {
       final currentUser = _auth.currentUser;
       if (currentUser == null) {
         return [];
       }
-      
-      // Récupérer les catégories favorites de l'utilisateur
-      final userDoc = await _firestore
-          .collection('users')
-          .doc(currentUser.uid)
-          .get();
-      
-      List<String> followedPlaces = [];
-      List<String> favoriteCategories = [];
-      
-      if (userDoc.exists) {
-        final userData = userDoc.data();
-        followedPlaces = List<String>.from(userData?['followedPlaces'] ?? []);
-        favoriteCategories = List<String>.from(userData?['favoriteCategories'] ?? []);
-      }
-      
-      // Si l'utilisateur a des catégories favorites, on priorise les lieux de ces catégories
-      if (favoriteCategories.isNotEmpty) {
-        final QuerySnapshot snapshot = await _firestore
-            .collection('lieux')
-            .where('visibilite', isEqualTo: true)
-            .where('categorieId', whereIn: favoriteCategories.take(10).toList())
-            .limit(limit)
-            .get();
 
-        final List<Map<String, dynamic>> places = [];
-        for (var doc in snapshot.docs) {
-          final data = doc.data() as Map<String, dynamic>;
-          places.add(_formatPlaceData(doc.id, data));
+      // Récupération des favoris/suivis de l'utilisateur
+      List<String> favoritePlaceIds = [];
+      List<String> favoriteCategories = [];
+
+      // Récupération des lieux suivis par l'utilisateur
+      final lieuQuery = await _firestore
+          .collection('lieux')
+          .where('followers', arrayContains: currentUser.uid)
+          .limit(10)
+          .get();
+
+      for (var doc in lieuQuery.docs) {
+        favoritePlaceIds.add(doc.id);
+        if (doc.data()['categorieId'] != null) {
+          favoriteCategories.add(doc.data()['categorieId']);
         }
-        
-        if (places.length >= limit) {
-          return places;
-        }
-        
-        // Si on n'a pas assez de lieux, on complète avec d'autres
-        final int remainingPlaces = limit - places.length;
-        
-        final QuerySnapshot otherSnapshot = await _firestore
-            .collection('lieux')
-            .where('visibilite', isEqualTo: true)
-            .orderBy('rating', descending: true)
-            .limit(remainingPlaces)
-            .get();
-            
-        for (var doc in otherSnapshot.docs) {
-          // On évite les doublons
-          if (!places.any((p) => p['id'] == doc.id)) {
-            final data = doc.data() as Map<String, dynamic>;
-            places.add(_formatPlaceData(doc.id, data));
-          }
-        }
-        
-        return places;
-      } else {
-        // Utiliser les lieux tendance comme recommandations par défaut
-        return getTrendingPlaces(limit: limit);
       }
+
+      if (favoriteCategories.isEmpty) {
+        return await getTrendingPlaces();
+      }
+
+      // Récupération des lieux similaires basés sur les catégories préférées
+      final snapshot = await _firestore
+          .collection('lieux')
+          .where('visibilite', isEqualTo: true)
+          .where('categorieId', whereIn: favoriteCategories.length > 10 
+              ? favoriteCategories.sublist(0, 10) // Firestore limite à 10 valeurs pour whereIn
+              : favoriteCategories)
+          .limit(_limitPerSection)
+          .get();
+
+      List<Map<String, dynamic>> recommendedPlaces = snapshot.docs
+          .where((doc) => !favoritePlaceIds.contains(doc.id)) 
+          .map((doc) {
+            final data = doc.data();
+            final GeoPoint? position = data['position'];
+            
+            return {
+              'id': doc.id,
+              'name': data['nom'] ?? 'Sans nom',
+              'category': data['categorieNom'] ?? 'Lieu',
+              'rating': (data['rating'] ?? 0).toDouble(),
+              'price': data['prixEntree'] != null ? '${data['prixEntree']} FCFA' : 'Gratuit',
+              'priceValue': data['prixEntree'] ?? 0,
+              'distance': '-- km',
+              'image': data['photoCouverture'] ?? '',
+              'address': data['adresse'] ?? '',
+              'description': data['description'] ?? '',
+              'latitude': position?.latitude ?? 0.0,
+              'longitude': position?.longitude ?? 0.0,
+            };
+          })
+          .toList();
+
+      // Si aucune recommandation, retourner les lieux les mieux notés
+      if (recommendedPlaces.isEmpty) {
+        return await getTrendingPlaces();
+      }
+
+      return recommendedPlaces;
     } catch (e) {
       print('Erreur lors du chargement des lieux recommandés: $e');
       return [];
     }
   }
-  
-  /// Récupère les événements à venir
-  Future<List<Map<String, dynamic>>> getUpcomingEvents({int limit = 5}) async {
+
+  // Récupération des lieux filtrés par catégorie
+  Future<List<Map<String, dynamic>>> getFilteredPlaces(String? categoryName) async {
     try {
-      final now = Timestamp.now();
-      final QuerySnapshot snapshot = await _firestore
-          .collection('evenements')
-          .where('visibilite', isEqualTo: true)
-          .where('dateFin', isGreaterThan: now)
-          .orderBy('dateFin')
-          .limit(limit)
-          .get();
-
-      final List<Map<String, dynamic>> events = [];
-      for (var doc in snapshot.docs) {
-        final data = doc.data() as Map<String, dynamic>;
-        
-        String formattedDate = 'Date à venir';
-        if (data['dateDebut'] != null) {
-          final dateDebut = (data['dateDebut'] as Timestamp).toDate();
-          formattedDate = '${dateDebut.day}/${dateDebut.month}/${dateDebut.year}';
-        }
-
-        events.add({
-          'id': doc.id,
-          'name': data['nom'] ?? 'Sans nom',
-          'category': data['categorieNom'] ?? 'Événement',
-          'price': data['prixEntree'] != null
-              ? '${data['prixEntree']} FCFA'
-              : 'Gratuit',
-          'priceValue': data['prixEntree'] ?? 0,
-          'date': formattedDate,
-          'image': data['photoCouverture'] ?? '',
-          'description': data['description'] ?? '',
-          'location': data['lieuNom'] ?? '',
-          'address': data['adresse'] ?? '',
-        });
+      Query query = _firestore
+          .collection('lieux')
+          .where('visibilite', isEqualTo: true);
+          
+      if (categoryName != null) {
+        query = query.where('categorieNom', isEqualTo: categoryName);
       }
       
-      return events;
+      final snapshot = await query.limit(20).get();
+
+      return snapshot.docs.map((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        final GeoPoint? position = data['position'];
+        
+        return {
+          'id': doc.id,
+          'name': data['nom'] ?? 'Sans nom',
+          'category': data['categorieNom'] ?? 'Lieu',
+          'rating': (data['rating'] ?? 0).toDouble(),
+          'price': data['prixEntree'] != null ? '${data['prixEntree']} FCFA' : 'Gratuit',
+          'priceValue': data['prixEntree'] ?? 0,
+          'distance': '-- km',
+          'image': data['photoCouverture'] ?? '',
+          'address': data['adresse'] ?? '',
+          'description': data['description'] ?? '',
+          'latitude': position?.latitude ?? 0.0,
+          'longitude': position?.longitude ?? 0.0,
+        };
+      }).toList();
     } catch (e) {
-      print('Erreur lors du chargement des événements: $e');
+      print('Erreur lors du chargement des lieux filtrés: $e');
       return [];
     }
   }
-  
-  /// Récupère les catégories de lieux
-  Future<List<Map<String, dynamic>>> getCategories() async {
+
+  // Méthodes utilitaires
+
+  // Obtenir la position actuelle
+  Future<Position?> _getCurrentLocation() async {
     try {
-      final QuerySnapshot snapshot = await _firestore
-          .collection('categories')
-          .where('type', isEqualTo: 'place')
-          .get();
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        return null;
+      }
 
-      final List<Map<String, dynamic>> categories = snapshot.docs.map((doc) {
-        final data = doc.data() as Map<String, dynamic>;
-        final id = doc.id;
-
-        String emoji = _getEmojiForCategory(data['nom']?.toLowerCase() ?? '');
-
-        Color color1 = data['couleur'] != null
-            ? Color(int.parse(data['couleur'].replaceAll('#', '0xFF')))
-            : Color(0xFFFF5E7A);
-        Color color2 = color1.withOpacity(0.7);
-
-        return {
-          'id': id,
-          'name': data['nom'] ?? 'Catégorie',
-          'emoji': emoji,
-          'colors': [color1, color2],
-        };
-      }).toList();
-      
-      return categories;
-    } catch (e) {
-      print('Erreur lors du chargement des catégories: $e');
-      return _getDefaultCategories();
-    }
-  }
-  
-  /// Récupère le nom d'utilisateur
-  Future<String> getUserName() async {
-    try {
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) {
-        return 'Utilisateur';
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          return null;
+        }
       }
       
-      final userDoc = await _firestore
-          .collection('users')
-          .doc(currentUser.uid)
-          .get();
-
-      if (userDoc.exists) {
-        final userData = userDoc.data() as Map<String, dynamic>;
-        final pseudo = userData['pseudo'];
-        final prenom = userData['prenom'];
-
-        return pseudo ?? prenom ?? 'Utilisateur';
+      if (permission == LocationPermission.deniedForever) {
+        return null;
       }
-      
-      return 'Utilisateur';
+
+      return await Geolocator.getCurrentPosition();
     } catch (e) {
-      print('Erreur lors du chargement du nom d\'utilisateur: $e');
-      return 'Utilisateur';
+      print('Erreur lors de la récupération de la position: $e');
+      return null;
     }
   }
-  
-  /// Formatte les données d'un lieu
-  Map<String, dynamic> _formatPlaceData(String id, Map<String, dynamic> data) {
-    return {
-      'id': id,
-      'name': data['nom'] ?? 'Sans nom',
-      'category': data['categorieNom'] ?? 'Lieu',
-      'rating': (data['rating'] ?? 0).toDouble(),
-      'price': data['prixEntree'] != null
-          ? '${data['prixEntree']} FCFA'
-          : 'Gratuit',
-      'priceValue': data['prixEntree'] ?? 0,
-      'distance': '-- km', 
-      'image': data['photoCouverture'] ?? '',
-      'address': data['adresse'] ?? '',
-      'description': data['description'] ?? '',
-      'latitude': data['latitude'] ?? 0.0,
-      'longitude': data['longitude'] ?? 0.0,
-      'createdAt': data['createdAt'],
-    };
+
+  // Calculer la distance entre deux points
+  double _calculateDistance(double lat1, double lon1, double lat2, double lon2) {
+    const double earthRadius = 6371; // Rayon de la terre en km
+    final double dLat = _toRadians(lat2 - lat1);
+    final double dLon = _toRadians(lon2 - lon1);
+
+    final double a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(_toRadians(lat1)) * cos(_toRadians(lat2)) *
+        sin(dLon / 2) * sin(dLon / 2);
+    final double c = 2 * atan2(sqrt(a), sqrt(1 - a));
+    final double distance = earthRadius * c;
+
+    return distance;
   }
-  
-  /// Emoji par défaut pour chaque catégorie
+
+  // Convertir les degrés en radians
+  double _toRadians(double degree) {
+    return degree * pi / 180;
+  }
+
+  // Obtenir un emoji pour une catégorie
   String _getEmojiForCategory(String categoryName) {
     final name = categoryName.toLowerCase();
 
@@ -391,50 +527,36 @@ class HomeService {
     
     return '📍';
   }
-  
-  /// Catégories par défaut
-  List<Map<String, dynamic>> _getDefaultCategories() {
-    return [
-      {
-        'name': 'Restaurants',
-        'emoji': '🍽️',
-        'colors': [Color(0xFFFF5E7A), Color(0xFFFF9945)],
-      },
-      {
-        'name': 'Bars',
-        'emoji': '🍻',
-        'colors': [Color(0xFF36D1DC), Color(0xFF5B86E5)],
-      },
-      {
-        'name': 'Plages',
-        'emoji': '🏖️',
-        'colors': [Color(0xFF00C9FF), Color(0xFF92FE9D)],
-      },
-      {
-        'name': 'Musées',
-        'emoji': '🏛️',
-        'colors': [Color(0xFFB721FF), Color(0xFF21D4FD)],
-      },
-      {
-        'name': 'Parcs',
-        'emoji': '🌳',
-        'colors': [Color(0xFF56AB2F), Color(0xFFA8E063)],
-      },
-      {
-        'name': 'Hôtels',
-        'emoji': '🏨',
-        'colors': [Color(0xFFFF8008), Color(0xFFFFC837)],
-      },
-      {
-        'name': 'Sports',
-        'emoji': '⚽',
-        'colors': [Color(0xFFBC4E9C), Color(0xFFF80759)],
-      },
-      {
-        'name': 'Shopping',
-        'emoji': '🛍️',
-        'colors': [Color(0xFF396AFC), Color(0xFF2948FF)],
-      },
-    ];
+
+  Future<Map<String, dynamic>> getDebugUserLocation() async {
+    try {
+      final position = await _getCurrentLocation();
+      if (position == null) {
+        return {
+          'success': false,
+          'message': 'Impossible d\'obtenir la position',
+          'data': null
+        };
+      }
+
+      return {
+        'success': true,
+        'message': 'Position obtenue avec succès',
+        'data': {
+          'latitude': position.latitude,
+          'longitude': position.longitude,
+          'accuracy': position.accuracy,
+          'altitude': position.altitude,
+          'speed': position.speed,
+          'timestamp': position.timestamp?.toIso8601String(),
+        }
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Erreur: ${e.toString()}',
+        'data': null
+      };
+    }
   }
 }
