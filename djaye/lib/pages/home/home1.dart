@@ -966,30 +966,40 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   void _navigateToSeeAll(
-      String title, List<Map<String, dynamic>> items, String type) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => GenericListScreen(
-          title: title,
-          items: items,
-          type: type,
-          loadMoreFunction: () async {
-            if (title == 'À proximité') {
-              return _homeService.getNearbyPlaces();
-            } else if (title == 'Nouveautés') {
-              return _homeService.getNewPlaces();
-            } else if (title == 'Tendances') {
-              return _homeService.getTrendingPlaces();
-            } else if (title == 'Recommandés pour vous') {
-              return _homeService.getRecommendedPlaces();
-            }
-            return [];
-          },
-        ),
+    String title, List<Map<String, dynamic>> items, String type) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => GenericListScreen(
+        title: title,
+        items: items,
+        type: type,
+        loadMoreFunction: () async {
+          if (title == 'À proximité') {
+            return _homeService.getAllNearbyPlaces();
+          } else if (title == 'Nouveautés') {
+            return _homeService.getAllNewPlaces();
+          } else if (title == 'Tendances') {
+            return _homeService.getAllTrendingPlaces();
+          } else if (title == 'Recommandés pour vous') {
+            return _homeService.getAllRecommendedPlaces();
+          } else if (title == 'Événements à venir') {
+            return _homeService.getAllEvents();
+          } else if (title == 'Promotions') {
+            return _homeService.getAllPromotions();
+          } else if (title.startsWith('Catégorie:')) {
+            final categoryName = title.substring('Catégorie: '.length);
+            return _homeService.getFilteredPlaces(categoryName);
+          }
+          return [];
+        },
+        categoryFilter: title.startsWith('Catégorie:') 
+            ? title.substring('Catégorie: '.length) 
+            : null,
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildPlacesSection(
     BuildContext context, {

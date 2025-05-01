@@ -4,9 +4,10 @@ import 'package:djaye/pages/detail/event/page_detail_evenement.dart';
 
 class GenericListScreen extends StatefulWidget {
   final String title;
-  final List<Map<String, dynamic>> items;
-  final String type; 
+  final List<Map<String, dynamic>> items; // Items initiaux
+  final String type; // 'place' ou 'event'
   final Future<List<Map<String, dynamic>>> Function()? loadMoreFunction;
+  final String? categoryFilter; // Filtre optionnel de catégorie
 
   const GenericListScreen({
     Key? key,
@@ -14,6 +15,7 @@ class GenericListScreen extends StatefulWidget {
     required this.items,
     required this.type,
     this.loadMoreFunction,
+    this.categoryFilter,
   }) : super(key: key);
 
   @override
@@ -23,6 +25,8 @@ class GenericListScreen extends StatefulWidget {
 class _GenericListScreenState extends State<GenericListScreen> {
   List<Map<String, dynamic>> _items = [];
   bool _isLoading = false;
+  bool _hasMoreItems = true;
+  int _page = 1;
   final ScrollController _scrollController = ScrollController();
   bool _isGridView = true; // Par défaut en mode grille
   
@@ -33,6 +37,11 @@ class _GenericListScreenState extends State<GenericListScreen> {
     
     if (widget.loadMoreFunction != null) {
       _scrollController.addListener(_onScroll);
+      
+      // Chargement initial si les items sont peu nombreux
+      if (_items.length < 10) {
+        _loadMore();
+      }
     }
   }
   
@@ -45,13 +54,14 @@ class _GenericListScreenState extends State<GenericListScreen> {
   void _onScroll() {
     if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent * 0.8 && 
         !_isLoading && 
+        _hasMoreItems &&
         widget.loadMoreFunction != null) {
       _loadMore();
     }
   }
   
   Future<void> _loadMore() async {
-    if (_isLoading) return;
+    if (_isLoading || !_hasMoreItems) return;
     
     setState(() {
       _isLoading = true;
@@ -60,6 +70,7 @@ class _GenericListScreenState extends State<GenericListScreen> {
     try {
       final moreItems = await widget.loadMoreFunction!();
       
+      // Filtre les doublons
       final newItems = moreItems.where((newItem) {
         return !_items.any((existingItem) => existingItem['id'] == newItem['id']);
       }).toList();
@@ -68,6 +79,12 @@ class _GenericListScreenState extends State<GenericListScreen> {
         setState(() {
           _items.addAll(newItems);
           _isLoading = false;
+          _page++;
+          
+          // Si aucun nouvel élément n'a été récupéré, on considère qu'il n'y a plus d'items
+          if (newItems.isEmpty) {
+            _hasMoreItems = false;
+          }
         });
       }
     } catch (e) {
@@ -78,6 +95,16 @@ class _GenericListScreenState extends State<GenericListScreen> {
         });
       }
     }
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _page = 1;
+      _hasMoreItems = true;
+      _items = widget.items;
+    });
+    
+    await _loadMore();
   }
 
   void _toggleViewMode() {
@@ -104,18 +131,23 @@ class _GenericListScreenState extends State<GenericListScreen> {
           ),
         ],
       ),
-      body: _items.isEmpty
-          ? Center(
-              child: Text(
-                'Aucun élément à afficher',
-                style: TextStyle(
-                  color: isDark ? Colors.white70 : Colors.black54,
-                ),
-              ),
-            )
-          : _isGridView 
-              ? _buildGridView(isDark)
-              : _buildListView(isDark),
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: _items.isEmpty && _isLoading
+            ? Center(child: CircularProgressIndicator())
+            : _items.isEmpty
+                ? Center(
+                    child: Text(
+                      'Aucun élément à afficher',
+                      style: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54,
+                      ),
+                    ),
+                  )
+                : _isGridView 
+                    ? _buildGridView(isDark)
+                    : _buildListView(isDark),
+      ),
     );
   }
 
