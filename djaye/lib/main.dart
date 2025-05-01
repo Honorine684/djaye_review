@@ -3,7 +3,7 @@ import 'package:djaye/firebase_options.dart';
 import 'package:djaye/pages/auth/redirection_page.dart';
 import 'package:djaye/pages/community/community_screen.dart';
 import 'package:djaye/pages/community/enhanced_community_screen.dart';
-import 'package:djaye/pages/home/home.dart';
+import 'package:djaye/pages/home/home1.dart';
 import 'package:djaye/pages/mood/mood_selection_screen.dart';
 import 'package:djaye/pages/parcours/parcours_creation_page.dart';
 import 'package:djaye/pages/parcours/parcours_screen.dart';
@@ -15,6 +15,7 @@ import 'package:djaye/utils/mood_emojis.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/services.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:provider/provider.dart';
@@ -24,6 +25,11 @@ import 'package:intl/date_symbol_data_local.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
 
   await initializeDateFormatting('fr_FR');
   

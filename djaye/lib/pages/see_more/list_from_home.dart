@@ -24,12 +24,12 @@ class _GenericListScreenState extends State<GenericListScreen> {
   List<Map<String, dynamic>> _items = [];
   bool _isLoading = false;
   final ScrollController _scrollController = ScrollController();
+  bool _isGridView = true; // Par défaut en mode grille
   
   @override
   void initState() {
     super.initState();
     _items = widget.items;
-    
     
     if (widget.loadMoreFunction != null) {
       _scrollController.addListener(_onScroll);
@@ -60,7 +60,6 @@ class _GenericListScreenState extends State<GenericListScreen> {
     try {
       final moreItems = await widget.loadMoreFunction!();
       
-      
       final newItems = moreItems.where((newItem) {
         return !_items.any((existingItem) => existingItem['id'] == newItem['id']);
       }).toList();
@@ -81,6 +80,12 @@ class _GenericListScreenState extends State<GenericListScreen> {
     }
   }
 
+  void _toggleViewMode() {
+    setState(() {
+      _isGridView = !_isGridView;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
@@ -91,6 +96,13 @@ class _GenericListScreenState extends State<GenericListScreen> {
         title: Text(widget.title),
         elevation: 0,
         backgroundColor: isDark ? Color(0xFF1A1625) : Colors.white,
+        actions: [
+          IconButton(
+            icon: Icon(_isGridView ? Icons.view_list : Icons.grid_view),
+            onPressed: _toggleViewMode,
+            tooltip: _isGridView ? 'Vue liste' : 'Vue grille',
+          ),
+        ],
       ),
       body: _items.isEmpty
           ? Center(
@@ -101,42 +113,206 @@ class _GenericListScreenState extends State<GenericListScreen> {
                 ),
               ),
             )
-          : GridView.builder(
-              controller: _scrollController,
-              padding: EdgeInsets.all(16),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                childAspectRatio: 0.75,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
-              ),
-              itemCount: _isLoading ? _items.length + 2 : _items.length,
-              itemBuilder: (context, index) {
-                if (index >= _items.length) {
-                  return Center(child: CircularProgressIndicator());
-                }
-                
-                return widget.type == 'place'
-                    ? _buildPlaceCard(context, _items[index])
-                    : _buildEventCard(context, _items[index]);
-              },
-            ),
+          : _isGridView 
+              ? _buildGridView(isDark)
+              : _buildListView(isDark),
     );
   }
 
-  Widget _buildPlaceCard(BuildContext context, Map<String, dynamic> place) {
+  Widget _buildGridView(bool isDark) {
+    return GridView.builder(
+      controller: _scrollController,
+      padding: EdgeInsets.all(16),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        childAspectRatio: 0.6, 
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+      ),
+      itemCount: _isLoading ? _items.length + 2 : _items.length,
+      itemBuilder: (context, index) {
+        if (index >= _items.length) {
+          return Center(child: CircularProgressIndicator());
+        }
+        
+        return widget.type == 'place'
+            ? _buildPlaceCard(context, _items[index], isGridItem: true)
+            : _buildEventCard(context, _items[index], isGridItem: true);
+      },
+    );
+  }
+
+  Widget _buildListView(bool isDark) {
+    return ListView.builder(
+      controller: _scrollController,
+      padding: EdgeInsets.all(16),
+      itemCount: _isLoading ? _items.length + 1 : _items.length,
+      itemBuilder: (context, index) {
+        if (index >= _items.length) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+        
+        return widget.type == 'place'
+            ? _buildPlaceCard(context, _items[index], isGridItem: false)
+            : _buildEventCard(context, _items[index], isGridItem: false);
+      },
+    );
+  }
+
+  Widget _buildPlaceCard(BuildContext context, Map<String, dynamic> place, {required bool isGridItem}) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => PlaceDetailScreen(placeId: place['id']),
+    if (isGridItem) {
+      return GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PlaceDetailScreen(placeId: place['id']),
+            ),
+          );
+        },
+        child: Container(
+          decoration: BoxDecoration(
+            color: isDark ? Colors.white.withOpacity(0.1) : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: Offset(0, 5),
+              ),
+            ],
           ),
-        );
-      },
-      child: Container(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: place['image'].isNotEmpty
+                            ? Image.network(
+                                place['image'],
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) => Container(
+                                  color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                                  child: Center(
+                                    child: Icon(
+                                      Icons.image_not_supported_outlined,
+                                      color: isDark ? Colors.white70 : Colors.black54,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : Container(
+                                color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                                child: Center(
+                                  child: Icon(
+                                    Icons.place,
+                                    color: isDark ? Colors.white70 : Colors.black54,
+                                  ),
+                                ),
+                              ),
+                      ),
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            place['category'],
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          place['name'],
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.star,
+                              color: Colors.amber,
+                              size: 14,
+                            ),
+                            SizedBox(width: 2),
+                            Text(
+                              (place['rating'] ?? 0.0).toString(),
+                              style: TextStyle(
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          place['priceFormatted'] ?? place['price'] ?? 'Gratuit',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context).colorScheme.secondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          place['address'] ?? place['distance'] ?? '',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.white70 : Colors.black54,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } else {
+      // Mode liste
+      return Container(
+        margin: EdgeInsets.only(bottom: 16),
+        height: 160,
         decoration: BoxDecoration(
           color: isDark ? Colors.white.withOpacity(0.1) : Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -148,130 +324,159 @@ class _GenericListScreenState extends State<GenericListScreen> {
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 3,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: place['image'].isNotEmpty
-                          ? Image.network(
-                              place['image'],
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
-                                color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-                                child: Center(
-                                  child: Icon(
-                                    Icons.image_not_supported_outlined,
-                                    color: isDark ? Colors.white70 : Colors.black54,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : Container(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => PlaceDetailScreen(placeId: place['id']),
+                ),
+              );
+            },
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 120,
+                  height: double.infinity,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(16),
+                      bottomLeft: Radius.circular(16),
+                    ),
+                    clipBehavior: Clip.hardEdge,
+                    child: place['image'].isNotEmpty
+                        ? Image.network(
+                            place['image'],
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Container(
                               color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
                               child: Center(
                                 child: Icon(
-                                  Icons.place,
+                                  Icons.image_not_supported_outlined,
                                   color: isDark ? Colors.white70 : Colors.black54,
                                 ),
                               ),
                             ),
-                    ),
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          place['category'],
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Padding(
-                  padding: EdgeInsets.all(8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        place['name'],
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.star,
-                            color: Colors.amber,
-                            size: 14,
-                          ),
-                          SizedBox(width: 2),
-                          Text(
-                            (place['rating'] ?? 0.0).toString(),
-                            style: TextStyle(
-                              fontSize: 12,
+                          )
+                        : Container(
+                            color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                            child: Center(
+                              child: Icon(
+                                Icons.place,
+                                color: isDark ? Colors.white70 : Colors.black54,
+                              ),
                             ),
                           ),
-                        ],
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        place['priceFormatted'] ?? place['price'] ?? 'Gratuit',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.secondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        place['address'] ?? place['distance'] ?? '',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark ? Colors.white70 : Colors.black54,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
                   ),
                 ),
-              ),
-            ],
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            place['category'],
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          place['name'],
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.star,
+                              color: Colors.amber,
+                              size: 16,
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              (place['rating'] ?? 0.0).toString(),
+                              style: TextStyle(
+                                fontSize: 12,
+                              ),
+                            ),
+                            SizedBox(width: 12),
+                            Text(
+                              place['priceFormatted'] ?? place['price'] ?? 'Gratuit',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Theme.of(context).colorScheme.secondary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_on_outlined,
+                              color: isDark ? Colors.white70 : Colors.black54,
+                              size: 14,
+                            ),
+                            SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                place['address'] ?? place['distance'] ?? '',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark ? Colors.white70 : Colors.black54,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 4),
+                        if (place['description'] != null && place['description'].isNotEmpty)
+                          Text(
+                            place['description'],
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark ? Colors.white70 : Colors.black54,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+    }
   }
 
-  Widget _buildEventCard(BuildContext context, Map<String, dynamic> event) {
+  Widget _buildEventCard(BuildContext context, Map<String, dynamic> event, {required bool isGridItem}) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    
     
     String formattedDate = '';
     if (event['dateDebut'] != null) {
@@ -285,16 +490,174 @@ class _GenericListScreenState extends State<GenericListScreen> {
       formattedDate = event['date'] ?? '';
     }
 
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => PageDetailEvenement(evenementId: event['id']),
+    if (isGridItem) {
+      return GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PageDetailEvenement(evenementId: event['id']),
+            ),
+          );
+        },
+        child: Container(
+          decoration: BoxDecoration(
+            color: isDark ? Colors.white.withOpacity(0.1) : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: Offset(0, 5),
+              ),
+            ],
           ),
-        );
-      },
-      child: Container(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: event['photoCouverture']?.isNotEmpty == true
+                            ? Image.network(
+                                event['photoCouverture'],
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) => Container(
+                                  color: Theme.of(context).colorScheme.secondary.withOpacity(0.2),
+                                  child: Center(
+                                    child: Icon(
+                                      Icons.image_not_supported_outlined,
+                                      color: isDark ? Colors.white70 : Colors.black54,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : (event['image']?.isNotEmpty == true
+                                ? Image.network(
+                                    event['image'],
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) => Container(
+                                      color: Theme.of(context).colorScheme.secondary.withOpacity(0.2),
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.image_not_supported_outlined,
+                                          color: isDark ? Colors.white70 : Colors.black54,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                : Container(
+                                    color: Theme.of(context).colorScheme.secondary.withOpacity(0.2),
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.event,
+                                        color: isDark ? Colors.white70 : Colors.black54,
+                                      ),
+                                    ),
+                                  )),
+                      ),
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.secondary.withOpacity(0.7),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            event['categorieNom'] ?? event['category'] ?? '',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          event['nom'] ?? event['name'] ?? '',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.calendar_today,
+                              color: isDark ? Colors.white70 : Colors.black54,
+                              size: 14,
+                            ),
+                            SizedBox(width: 2),
+                            Expanded(
+                              child: Text(
+                                formattedDate,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          event['prixEntree'] != null 
+                              ? (event['prixEntree'] > 0 
+                                  ? '${event['prixEntree']} FCFA' 
+                                  : 'Gratuit')
+                              : (event['price'] ?? 'Gratuit'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context).colorScheme.secondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          event['lieuNom'] ?? event['adresse'] ?? event['location'] ?? '',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.white70 : Colors.black54,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } else {
+      // Mode liste
+      return Container(
+        margin: EdgeInsets.only(bottom: 16),
+        height: 160,
         decoration: BoxDecoration(
           color: isDark ? Colors.white.withOpacity(0.1) : Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -306,103 +669,109 @@ class _GenericListScreenState extends State<GenericListScreen> {
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 3,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: event['photoCouverture']?.isNotEmpty == true
-                          ? Image.network(
-                              event['photoCouverture'],
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
-                                color: Theme.of(context).colorScheme.secondary.withOpacity(0.2),
-                                child: Center(
-                                  child: Icon(
-                                    Icons.image_not_supported_outlined,
-                                    color: isDark ? Colors.white70 : Colors.black54,
-                                  ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => PageDetailEvenement(evenementId: event['id']),
+                ),
+              );
+            },
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 120,
+                  height: double.infinity,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(16),
+                      bottomLeft: Radius.circular(16),
+                    ),
+                    child: event['photoCouverture']?.isNotEmpty == true
+                        ? Image.network(
+                            event['photoCouverture'],
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Container(
+                              color: Theme.of(context).colorScheme.secondary.withOpacity(0.2),
+                              child: Center(
+                                child: Icon(
+                                  Icons.image_not_supported_outlined,
+                                  color: isDark ? Colors.white70 : Colors.black54,
                                 ),
                               ),
-                            )
-                          : (event['image']?.isNotEmpty == true
-                              ? Image.network(
-                                  event['image'],
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) => Container(
-                                    color: Theme.of(context).colorScheme.secondary.withOpacity(0.2),
-                                    child: Center(
-                                      child: Icon(
-                                        Icons.image_not_supported_outlined,
-                                        color: isDark ? Colors.white70 : Colors.black54,
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              : Container(
+                            ),
+                          )
+                        : (event['image']?.isNotEmpty == true
+                            ? Image.network(
+                                event['image'],
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) => Container(
                                   color: Theme.of(context).colorScheme.secondary.withOpacity(0.2),
                                   child: Center(
                                     child: Icon(
-                                      Icons.event,
+                                      Icons.image_not_supported_outlined,
                                       color: isDark ? Colors.white70 : Colors.black54,
                                     ),
                                   ),
-                                )),
-                    ),
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.secondary.withOpacity(0.7),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          event['categorieNom'] ?? event['category'] ?? '',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                                ),
+                              )
+                            : Container(
+                                color: Theme.of(context).colorScheme.secondary.withOpacity(0.2),
+                                child: Center(
+                                  child: Icon(
+                                    Icons.event,
+                                    color: isDark ? Colors.white70 : Colors.black54,
+                                  ),
+                                ),
+                              )),
+                  ),
                 ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Padding(
-                  padding: EdgeInsets.all(8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        event['nom'] ?? event['name'] ?? '',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.calendar_today,
-                            color: isDark ? Colors.white70 : Colors.black54,
-                            size: 14,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.secondary.withOpacity(0.7),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          SizedBox(width: 2),
-                          Expanded(
-                            child: Text(
+                          child: Text(
+                            event['categorieNom'] ?? event['category'] ?? '',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          event['nom'] ?? event['name'] ?? '',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.calendar_today,
+                              color: isDark ? Colors.white70 : Colors.black54,
+                              size: 16,
+                            ),
+                            SizedBox(width: 4),
+                            Text(
                               formattedDate,
                               style: TextStyle(
                                 fontSize: 12,
@@ -410,42 +779,73 @@ class _GenericListScreenState extends State<GenericListScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
+                          ],
+                        ),
+                        SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.monetization_on_outlined,
+                              color: isDark ? Colors.white70 : Colors.black54,
+                              size: 16,
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              event['prixEntree'] != null 
+                                  ? (event['prixEntree'] > 0 
+                                      ? '${event['prixEntree']} FCFA' 
+                                      : 'Gratuit')
+                                  : (event['price'] ?? 'Gratuit'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Theme.of(context).colorScheme.secondary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_on_outlined,
+                              color: isDark ? Colors.white70 : Colors.black54,
+                              size: 14,
+                            ),
+                            SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                event['lieuNom'] ?? event['adresse'] ?? event['location'] ?? '',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark ? Colors.white70 : Colors.black54,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 4),
+                        if (event['description'] != null && event['description'].toString().isNotEmpty)
+                          Text(
+                            event['description'].toString(),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark ? Colors.white70 : Colors.black54,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ],
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        event['prixEntree'] != null 
-                            ? (event['prixEntree'] > 0 
-                                ? '${event['prixEntree']} FCFA' 
-                                : 'Gratuit')
-                            : (event['price'] ?? 'Gratuit'),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.secondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        event['lieuNom'] ?? event['adresse'] ?? event['location'] ?? '',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark ? Colors.white70 : Colors.black54,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+    }
   }
 }

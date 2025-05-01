@@ -613,7 +613,7 @@ class ProfilePageState extends State<ProfilePage> {
           _buildUtilityItem(context,
               icon: Icons.logout_outlined,
               iconColor: Colors.orange.shade300,
-              title: 'Log-Out', onTap: () {
+              title: 'Déconnexion', onTap: () {
             showDialog(
               context: context,
               builder: (dialogContext) => AlertDialog(
