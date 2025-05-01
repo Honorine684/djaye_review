@@ -5,7 +5,6 @@ import 'package:djaye/pages/common/search_results_screen.dart';
 import 'package:djaye/pages/common/vocal_search_popup.dart';
 import 'package:djaye/pages/detail/event/page_detail_evenement.dart';
 import 'package:djaye/pages/detail/place/place_detail_screen.dart';
-import 'package:djaye/pages/home/glassmorphic_icon.dart';
 import 'package:djaye/pages/home/mar/emoji_category_icons.dart';
 import 'package:djaye/pages/notification/notification_screen.dart';
 import 'package:djaye/pages/see_more/all_categories_screen.dart';
@@ -364,14 +363,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
         ),
         ThemeToggleIcon(),
-        IconButton(
-          icon: Icon(Icons.map_outlined),
-          onPressed: () {
-            setState(() {
-              _showSearchPopup = true;
-            });
-          },
-        ),
       ],
     );
   }
@@ -397,12 +388,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             children: [
               _buildWelcomeSection(context),
               SizedBox(height: 10),
-              _buildPromoCarousel(context),
-              SizedBox(height: 25),
+              _promotions.isNotEmpty ?
+              _buildPromoCarousel(context) : SizedBox.shrink(),
+              _promotions.isNotEmpty ?
+              SizedBox(height: 25) : SizedBox.shrink(),
               _buildCategorySection(context),
               SizedBox(height: 20),
-              _buildEventSection(context),
-              SizedBox(height: 25),
+               _events.isNotEmpty ?
+              _buildEventSection(context) : SizedBox.shrink(),
+               _events.isNotEmpty ?
+              SizedBox(height: 25) : SizedBox.shrink(),
               _buildLocationSections(context),
             ],
           ),
@@ -1151,16 +1146,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
         ],
       ),
-      child: GestureDetector(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => PlaceDetailScreen(placeId: place['id']),
-            ),
-          );
-        },
-        child: ClipRRect(
+      child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1348,23 +1334,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ],
           ),
         ),
-      ),
     );
   }
 
   Widget _buildEventCard(BuildContext context, Map<String, dynamic> event) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => PageDetailEvenement(evenementId: event['id']),
-          ),
-        );
-      },
-      child: Container(
+    return Container(
         width: 280,
         margin: EdgeInsets.only(right: 16),
         decoration: BoxDecoration(
@@ -1554,7 +1530,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }
