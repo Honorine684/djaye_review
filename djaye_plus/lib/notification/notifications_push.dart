@@ -135,7 +135,7 @@ void _handleNotificationClick(RemoteMessage message) {
   // Obtenir un token d'accès Firebase
   Future<String> _getAccessToken() async {
     final serviceAccountJson = jsonDecode(
-      await rootBundle.loadString('assets/keys/djaye-cef95-5c4df6df0017.json'),
+      await rootBundle.loadString('assets/keys/djaye-3161c-ceeccaf0d617.json'),
     );
 
     List<String> scopes = [

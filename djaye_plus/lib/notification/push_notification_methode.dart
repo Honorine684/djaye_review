@@ -45,7 +45,7 @@ class PushNotificationMethode {
         await notificationService.sendNotification(
           receiverId: followerId.toString(),
           title: "Nouvel événement dans un lieu que vous suivez",
-          body: "Un nouvel événement '$eventNom' a été ajouté à ${lieuData['lieuNom']}",
+          body: "Un nouvel événement '$eventNom' a été ajouté à ${lieuData['nom']}",
           type: NotificationType.event,
           eventId: eventId,
           lieuId: lieuId,
@@ -67,4 +67,54 @@ class PushNotificationMethode {
     
     throw Exception("Aucun administrateur trouvé");
   }
+  Future<void> notifierFollowersDeLaCategorie({
+  required String nouveauLieuId,
+  required String nouveauLieuNom,
+  required String categorieId,
+  required String categorieNom,
+}) async {
+  try {
+    final usersSnapshot = await FirebaseFirestore.instance
+        .collection('users')
+        .where('role', isEqualTo: 'client')
+        .get();
+
+    final notificationService = await NotificationService.initialize();
+    FirebaseFirestore.instance.batch();
+
+    for (var userDoc in usersSnapshot.docs) {
+      final userId = userDoc.id;
+      
+      final lieuSuiviQuery = await FirebaseFirestore.instance
+          .collection('lieux')
+          .where('categorieId', isEqualTo: categorieId)
+          .where('followers', arrayContains: userId)
+          .limit(1)
+          .get();
+
+      if (lieuSuiviQuery.docs.isNotEmpty) {
+        await notificationService.sendNotification(
+          receiverId: userId,
+          title: "Nouveau lieu recommandé",
+          body: "Le lieu '$nouveauLieuNom' ($categorieNom) rejoint vos catégories suivies !",
+          type: NotificationType.system,
+          lieuId: nouveauLieuId,
+        );
+      }
+    }
+
+   /* final adminId = await obtenirIdAdmin();
+    await notificationService.sendNotification(
+      receiverId: adminId,
+      title: "Nouveau lieu créé",
+      body: "Le lieu '$nouveauLieuNom' attend validation",
+      type: NotificationType.system,
+      lieuId: nouveauLieuId,
+    );*/
+
+  } catch (e) {
+    print("Erreur dans notifierFollowersDeLaCategorie: $e");
+    rethrow;
+  }
+}
 }

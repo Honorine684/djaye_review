@@ -342,7 +342,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
    }
    
    // Définir l'image de couverture
-   String? photoCouverture = null;
+   String? photoCouverture;
    if (imageUrls.isNotEmpty && coverImageIndex != null && coverImageIndex < imageUrls.length) {
      photoCouverture = imageUrls[coverImageIndex];
      print("Image de couverture définie: $photoCouverture");

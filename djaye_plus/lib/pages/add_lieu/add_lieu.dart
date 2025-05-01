@@ -3,6 +3,7 @@ import 'package:djaye_plus/components/photo_upload.dart';
 import 'package:djaye_plus/components/pick_availableHours.dart';
 import 'package:djaye_plus/components/pick_maps.dart';
 import 'package:djaye_plus/components/tag_selection.dart';
+import 'package:djaye_plus/notification/push_notification_methode.dart';
 import 'package:djaye_plus/pages/add_lieu/location_management_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:djaye_plus/providers/theme_provider.dart';
@@ -194,6 +195,10 @@ if (totalImages == 0) {
       formData['imageCouverture'],
       formData['horaires'],
     );
+    await PushNotificationMethode().notifierFollowersDeLaCategorie(nouveauLieuId: lieuRef.id,nouveauLieuNom: formData['nom'],categorieId:formData['categorieId'],categorieNom: formData['categorieNom'] );
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Notification envoyer avec succès aux followers de la catégorie ${formData['categorieNom']}'))
+      );
     
     await ActivityService().addActivity(
       elementId: lieuRef.id,

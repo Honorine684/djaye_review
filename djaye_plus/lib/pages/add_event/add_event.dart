@@ -221,8 +221,10 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       formData['tags'] ?? [],
       formData['photoCouverture'] ?? '', 
     );
-     await PushNotificationMethode().envoyerNotificationAuxFollowers(formData['lieuId'],eventRef.id, formData['nom']);
-    
+    await PushNotificationMethode().envoyerNotificationAuxFollowers(formData['lieuId'],eventRef.id, formData['nom']);
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Notification envoyer avec succès aux followers'))
+      );
     await ActivityService().addActivity(
       elementId: eventRef.id,
       elementName: formData['nom'] ?? 'Nouvel événement',

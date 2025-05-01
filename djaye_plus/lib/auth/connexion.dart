@@ -1,4 +1,3 @@
-import 'package:djaye_plus/auth/inscription.dart';
 import 'package:djaye_plus/widgets/navbar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';

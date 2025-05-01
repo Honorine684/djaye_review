@@ -172,10 +172,8 @@ Future<void> _loadEventData() async {
 
           _initialImageUrls = List<String>.from(data['images'] ?? []);
           
-          // Récupération de l'image de couverture - vérifier les deux champs possibles
           _initialCoverIndex = data['coverImageIndex'] as int?;
           
-          // Si photoCouverture existe, il a priorité sur coverImageIndex
           if (data['photoCouverture'] != null) {
             String photoCouverture = data['photoCouverture'];
             int index = _initialImageUrls.indexOf(photoCouverture);
@@ -266,7 +264,7 @@ void _submitForm() async {
         throw Exception("Veuillez sélectionner une localisation");
       }
 
-      String? photoCouverture = null;
+      String? photoCouverture;
       if (imageUrls.isNotEmpty && coverImageIndex != null && coverImageIndex < imageUrls.length) {
         photoCouverture = imageUrls[coverImageIndex];
         print("Image de couverture définie: $photoCouverture");
