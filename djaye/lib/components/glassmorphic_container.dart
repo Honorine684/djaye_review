@@ -15,7 +15,7 @@ class GlassmorphicContainer extends StatelessWidget {
   final BoxShadow? boxShadow;
 
   const GlassmorphicContainer({
-    Key? key,
+    super.key,
     required this.child,
     this.borderRadius = 16.0,
     this.blur = 10.0,
@@ -27,7 +27,7 @@ class GlassmorphicContainer extends StatelessWidget {
     this.height,
     this.padding,
     this.boxShadow,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

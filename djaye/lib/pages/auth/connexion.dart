@@ -42,6 +42,7 @@ class _ConnexionState extends State<Connexion> {
     }
   }
 
+
   Future<void> _signInWithGoogle() async {
     setState(() => _isLoading = true);
     
@@ -56,7 +57,51 @@ class _ConnexionState extends State<Connexion> {
       );
     }
   }
+  Future<void> _resetPassword() async {
+    final email = _emailController.text.trim();
+    
+    if (email.isEmpty || !email.contains("@")) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Veuillez entrer un email valide")),
+      );
+      return;
+    }
 
+    setState(() => _isLoading = true);
+    
+    try {
+      await _authService.sendPasswordResetEmail(email);
+      
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text("Email envoyé"),
+            content: Text(
+              "Un lien de réinitialisation a été envoyé à votre adresse email $email. "
+              "Veuillez vérifier votre boîte de réception.",
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text("OK"),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
   @override
   Widget build(BuildContext context) {
     return AnimatedBackgroundDJAYE(
@@ -66,7 +111,7 @@ class _ConnexionState extends State<Connexion> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: GlassContainer(
-              height: 500,
+              height: MediaQuery.of(context).size.height*0.75, 
               width: double.infinity,
               blur: 20,
               borderRadius: BorderRadius.circular(25),
@@ -129,6 +174,20 @@ class _ConnexionState extends State<Connexion> {
                           validator: (value) => value == null || value.length < 6
                               ? 'Mot de passe trop court'
                               : null,
+                        ),
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _resetPassword,
+                            child: const Text(
+                              "Mot de passe oublié ?",
+                              style: TextStyle(
+                                color: Colors.pinkAccent,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),

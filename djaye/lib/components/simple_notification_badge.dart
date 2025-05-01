@@ -10,13 +10,13 @@ class CustomNotificationBadge extends StatefulWidget {
   final double fontSize;
 
   const CustomNotificationBadge({
-    Key? key,
+    super.key,
     required this.child,
     this.size = 16,
     this.badgeColor,
     this.textColor,
     this.fontSize = 10,
-  }) : super(key: key);
+  });
 
   @override
   State<CustomNotificationBadge> createState() => _CustomNotificationBadgeState();

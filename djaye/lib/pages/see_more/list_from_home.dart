@@ -9,12 +9,12 @@ class GenericListScreen extends StatefulWidget {
   final Future<List<Map<String, dynamic>>> Function()? loadMoreFunction;
 
   const GenericListScreen({
-    Key? key,
+    super.key,
     required this.title,
     required this.items,
     required this.type,
     this.loadMoreFunction,
-  }) : super(key: key);
+  });
 
   @override
   _GenericListScreenState createState() => _GenericListScreenState();

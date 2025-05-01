@@ -8,11 +8,11 @@ class ActiveUserWidget extends StatefulWidget {
   final AnimationController animationController;
 
   const ActiveUserWidget({
-    Key? key,
+    super.key,
     required this.user,
     this.size = 70,
     required this.animationController,
-  }) : super(key: key);
+  });
 
   @override
   State<ActiveUserWidget> createState() => _ActiveUserWidgetState();
@@ -217,7 +217,7 @@ class _ActiveUserWidgetState extends State<ActiveUserWidget> {
     
     return GestureDetector(
       onTap: isActive ? _showTooltip : null,
-      child: Container(
+      child: SizedBox(
         width: widget.size,
         child: Column(
           children: [

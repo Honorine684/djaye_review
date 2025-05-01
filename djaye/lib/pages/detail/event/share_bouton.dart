@@ -4,7 +4,7 @@ class ShareButtons extends StatelessWidget {
   final String evenementId;
   final String nom;
   
-  const ShareButtons({Key? key, required this.evenementId, required this.nom}) : super(key: key);
+  const ShareButtons({super.key, required this.evenementId, required this.nom});
   
   @override
   Widget build(BuildContext context) {

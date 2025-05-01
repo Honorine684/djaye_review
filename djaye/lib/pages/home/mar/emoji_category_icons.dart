@@ -11,14 +11,14 @@ class GlassmorphicEmojiIcon extends StatelessWidget {
   final bool isSelected;
 
   const GlassmorphicEmojiIcon({
-    Key? key,
+    super.key,
     required this.emoji,
     required this.label,
     required this.colors,
     this.size = 70.0,
     this.onTap,
     this.isSelected = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +33,7 @@ class GlassmorphicEmojiIcon extends StatelessWidget {
         children: [
           GestureDetector(
             onTap: onTap,
-            child: Container(
+            child: SizedBox(
               width: adjustedSize,
               height: adjustedSize,
               child: Stack(
@@ -80,7 +80,7 @@ class GlassmorphicEmojiIcon extends StatelessWidget {
             ),
           ),
           SizedBox(height: 4), 
-          Container(
+          SizedBox(
             width: adjustedSize,
             child: Text(
               label,
@@ -101,7 +101,7 @@ class GlassmorphicEmojiIcon extends StatelessWidget {
 }
 
 class EmojiCategoryExample extends StatefulWidget {
-  const EmojiCategoryExample({Key? key}) : super(key: key);
+  const EmojiCategoryExample({super.key});
 
   @override
   State<EmojiCategoryExample> createState() => _EmojiCategoryExampleState();
@@ -229,7 +229,7 @@ class _EmojiCategoryExampleState extends State<EmojiCategoryExample> {
               ),
               SizedBox(height: 10),
               
-              Container(
+              SizedBox(
                 height: 100,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,

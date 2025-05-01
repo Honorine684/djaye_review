@@ -2,15 +2,14 @@ import 'package:djaye/components/glassmorphic_container.dart';
 import 'package:djaye/components/voice_input_button.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:flutter/material.dart';
-import 'dart:math' as math;
 
 class SearchScreen extends StatefulWidget {
   final String query;
   
   const SearchScreen({
-    Key? key,
+    super.key,
     required this.query,
-  }) : super(key: key);
+  });
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -26,7 +25,7 @@ class _SearchScreenState extends State<SearchScreen> {
   final _locationController = TextEditingController();
   bool _useCurrentLocation = true;
   String _selectedTime = 'Après-midi';
-  List<String> _selectedActivities = [];
+  final List<String> _selectedActivities = [];
   
   
   final List<String> _timeOptions = [

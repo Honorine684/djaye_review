@@ -10,7 +10,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:djaye/pages/chat/chat_page.dart';
 
 class EnhancedCommunityScreen extends StatefulWidget {
-  const EnhancedCommunityScreen({Key? key}) : super(key: key);
+  const EnhancedCommunityScreen({super.key});
 
   @override
   _EnhancedCommunityScreenState createState() => _EnhancedCommunityScreenState();
@@ -423,7 +423,7 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
             ],
           ),
         ),
-        Container(
+        SizedBox(
           height: 180,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,

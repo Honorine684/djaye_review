@@ -10,7 +10,7 @@ import 'dart:ui';
 import 'package:intl/date_symbol_data_local.dart';
 
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({Key? key}) : super(key: key);
+  const NotificationsScreen({super.key});
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -369,7 +369,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                         const SizedBox(height: 12),
                       ],
                     );
-                  }).toList(),
+                  }),
                 ],
               ),
             ),
@@ -410,6 +410,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
       case NotificationType.friend_request:
         // Déjà géré par le widget _buildFriendRequestCard
         break;
+       case NotificationType.engagement:
+        // Gérer les alertes
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Notification d\'engagement')),
+        );
+        break;  
     }
   }
 

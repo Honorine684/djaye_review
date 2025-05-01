@@ -1,18 +1,16 @@
 import 'package:djaye/utils/mood_emojis.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye/providers/theme_constants.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 class MoodSelectionDialog extends StatefulWidget {
   final String? currentMood;
   final Function(String) onMoodSelected;
 
   const MoodSelectionDialog({
-    Key? key,
+    super.key,
     this.currentMood,
     required this.onMoodSelected,
-  }) : super(key: key);
+  });
 
   @override
   State<MoodSelectionDialog> createState() => _MoodSelectionDialogState();
@@ -119,7 +117,7 @@ class _MoodSelectionDialogState extends State<MoodSelectionDialog>
                       SizedBox(height: 24),
                       
                       
-                      Container(
+                      SizedBox(
                         height: MediaQuery.of(context).size.height * 0.4,
                         child: GridView.builder(
                           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(

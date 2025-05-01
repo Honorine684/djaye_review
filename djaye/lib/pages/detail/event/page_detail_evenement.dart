@@ -16,7 +16,6 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:flutter/services.dart';
 import 'dart:ui';
 import 'package:pdf/widgets.dart' as pw;
 import 'dart:async';
@@ -26,8 +25,7 @@ import 'package:uuid/uuid.dart';
 class PageDetailEvenement extends StatefulWidget {
   final String evenementId;
 
-  const PageDetailEvenement({Key? key, required this.evenementId})
-      : super(key: key);
+  const PageDetailEvenement({super.key, required this.evenementId});
 
   @override
   State<PageDetailEvenement> createState() => _PageDetailEvenementState();
@@ -301,7 +299,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                     ),
                     const SizedBox(height: 10),
 
-                    Container(
+                    SizedBox(
                       height: 88,
                       child: ListView.builder(
                         scrollDirection: Axis.horizontal,
@@ -1015,7 +1013,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                   style: TextStyle(fontSize: 16),
                 ),
                 SizedBox(height: 20),
-                Container(
+                SizedBox(
                   width: 200,
                   height: 200,
                   child: QrImageView(
@@ -1458,7 +1456,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
           ),
         ),
         const SizedBox(height: 10),
-        Container(
+        SizedBox(
           height: 120,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,

@@ -14,12 +14,12 @@ class ChatScreen extends StatefulWidget {
   final bool isOnline;
 
   const ChatScreen({
-    Key? key,
+    super.key,
     required this.receiverUserId,
     required this.receiverUserName,
     this.receiverPhotoUrl,
     this.isOnline = false,
-  }) : super(key: key);
+  });
 
   @override
   _ChatScreenState createState() => _ChatScreenState();

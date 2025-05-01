@@ -8,7 +8,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:icons_plus/icons_plus.dart';
 
 class ParcoursMainPage extends StatefulWidget {
-  const ParcoursMainPage({Key? key}) : super(key: key);
+  const ParcoursMainPage({super.key});
 
   @override
   _ParcoursMainPageState createState() => _ParcoursMainPageState();
@@ -423,10 +423,10 @@ class _ParcoursMainPageState extends State<ParcoursMainPage> with SingleTickerPr
       onPressed: _toggleVoiceRequest,
       backgroundColor: _showVoiceRequest ? Colors.grey[300] : DjayeColors.primary,
       foregroundColor: _showVoiceRequest ? Colors.black87 : Colors.white,
+      elevation: 4,
       child: Icon(
         _showVoiceRequest ? Icons.close : Icons.mic,
       ),
-      elevation: 4,
     );
   }
 }

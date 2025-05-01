@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/firebase_options.dart';
 import 'package:djaye/pages/auth/redirection_page.dart';
-import 'package:djaye/pages/community/community_screen.dart';
 import 'package:djaye/pages/community/enhanced_community_screen.dart';
 import 'package:djaye/pages/home/home.dart';
 import 'package:djaye/pages/mood/mood_selection_screen.dart';
@@ -10,9 +9,11 @@ import 'package:djaye/pages/parcours/parcours_screen.dart';
 import 'package:djaye/pages/profil/page_profil.dart';
 import 'package:djaye/pages/voice/voice_search_widget.dart';
 import 'package:djaye/providers/theme_provider.dart';
+import 'package:djaye/services/notifications/push_notifications.dart';
 import 'package:djaye/widgets/nav/nav.dart';
 import 'package:djaye/utils/mood_emojis.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -31,10 +32,27 @@ Future<void> main() async {
   await setup();
   
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+     final pushNotificationService = await PushNotification.initialize();
+  
+  FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({'fcmToken': newToken});
+    }
+  });
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    await pushNotificationService.checkPendingNotifications();
+  });
 
   runApp(MultiProvider(
     providers: [
       ChangeNotifierProvider(create: (_) => ThemeProvider()),
+      ChangeNotifierProvider(create: (_) => StorageService()),
+      Provider<PushNotification>.value(value: pushNotificationService),
+
     ],
     child: MyApp(),
   ));
@@ -47,6 +65,8 @@ Future<void> setup() async{
 }
 
 class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return Consumer<ThemeProvider>(
@@ -64,7 +84,7 @@ class MyApp extends StatelessWidget {
 }
 
 class MoodCheckWrapper extends StatefulWidget {
-  const MoodCheckWrapper({Key? key}) : super(key: key);
+  const MoodCheckWrapper({super.key});
 
   @override
   _MoodCheckWrapperState createState() => _MoodCheckWrapperState();

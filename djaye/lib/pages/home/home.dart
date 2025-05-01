@@ -5,7 +5,6 @@ import 'package:djaye/pages/detail/place/place_detail_screen.dart';
 import 'package:djaye/pages/common/search_results_screen.dart';
 import 'package:djaye/pages/common/vocal_search_popup.dart';
 import 'package:djaye/pages/detail/event/page_detail_evenement.dart';
-import 'package:djaye/pages/home/glassmorphic_icon.dart';
 import 'package:djaye/pages/home/mar/emoji_category_icons.dart';
 import 'package:djaye/pages/notification/notification_screen.dart';
 import 'package:djaye/pages/see_more/all_categories_screen.dart';
@@ -14,11 +13,10 @@ import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'dart:ui';
 import 'package:icons_plus/icons_plus.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({Key? key}) : super(key: key);
+  const HomeScreen({super.key});
 
   @override
   _HomeScreenState createState() => _HomeScreenState();
@@ -601,7 +599,7 @@ class _HomeScreenState extends State<HomeScreen>
           end: Alignment.bottomCenter,
           colors: [
             Theme.of(context).colorScheme.primary.withOpacity(0.1),
-            Theme.of(context).colorScheme.background,
+            Theme.of(context).colorScheme.surface,
           ],
         ),
       ),

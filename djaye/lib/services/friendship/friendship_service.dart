@@ -6,13 +6,13 @@ class FriendshipService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  // Envoyer une demande d'amitié
+  //
   Future<String?> sendFriendRequest(String receiverId) async {
     try {
       final currentUserId = _auth.currentUser?.uid;
       if (currentUserId == null) return null;
 
-      // Vérifier si une demande existe déjà
+      
       final existingRequests = await _firestore
           .collection('friendships')
           .where('senderId', isEqualTo: currentUserId)
@@ -24,10 +24,10 @@ class FriendshipService {
         return existingRequests.docs.first.id;
       }
 
-      // Créer une liste d'utilisateurs triée alphabétiquement
+      
       List<String> users = [currentUserId, receiverId]..sort();
 
-      // Créer la demande d'ami
+      
       final docRef = await _firestore.collection('friendships').add({
         'senderId': currentUserId,
         'recipientId': receiverId,
@@ -36,7 +36,7 @@ class FriendshipService {
         'timestamp': FieldValue.serverTimestamp(),
       });
 
-      // Récupérer les infos de l'utilisateur courant
+      
       final userDoc = await _firestore.collection('users').doc(currentUserId).get();
       String senderName = 'Utilisateur';
       if (userDoc.exists) {
@@ -45,7 +45,7 @@ class FriendshipService {
                     '${userData['prenom'] ?? ''} ${userData['nom'] ?? ''}'.trim();
       }
 
-      // Envoyer une notification
+      
       final notificationService = await NotificationService.initialize();
       await notificationService.sendNotification(
         receiverId: receiverId,
@@ -62,13 +62,13 @@ class FriendshipService {
     }
   }
 
-  // Accepter une demande d'amitié
+  
   Future<bool> acceptFriendRequest(String friendshipId) async {
     try {
       final currentUserId = _auth.currentUser?.uid;
       if (currentUserId == null) return false;
 
-      // Récupérer la demande d'amitié
+      
       final docRef = _firestore.collection('friendships').doc(friendshipId);
       final doc = await docRef.get();
       
@@ -77,7 +77,7 @@ class FriendshipService {
       final data = doc.data()!;
       if (data['recipientId'] != currentUserId) return false;
       
-      // Mettre à jour le statut
+      
       await docRef.update({
         'status': 'accepted',
         'acceptedAt': FieldValue.serverTimestamp(),

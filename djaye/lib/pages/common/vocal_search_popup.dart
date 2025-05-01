@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:djaye/pages/parcours/parcours_creation_page.dart';
-import 'package:djaye/providers/theme_constants.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
-import 'package:flutter_animate/flutter_animate.dart';
 
 class VocalSearchPopup extends StatefulWidget {
   final Function? onClose;
   final Function(String)? onSearchComplete;
   
   const VocalSearchPopup({
-    Key? key,
+    super.key,
     this.onClose,
     this.onSearchComplete,
-  }) : super(key: key);
+  });
   
   @override
   _VocalSearchPopupState createState() => _VocalSearchPopupState();

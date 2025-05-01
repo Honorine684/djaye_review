@@ -2,15 +2,13 @@ import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:djaye/components/glassmorphic_container.dart';
-import 'package:djaye/providers/theme_constants.dart';
 import 'dart:ui';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'package:djaye/pages/parcours/parcours_creation_page.dart';
 import 'glassmorphic_icon.dart';
 
 class ModernHomePage extends StatefulWidget {
-  const ModernHomePage({Key? key}) : super(key: key);
+  const ModernHomePage({super.key});
 
   @override
   State<ModernHomePage> createState() => _ModernHomePageState();
@@ -669,7 +667,7 @@ class _ModernHomePageState extends State<ModernHomePage> {
                           child: Row(
                             children: [
                               // Avatars des participants
-                              Container(
+                              SizedBox(
                                 width: 60,
                                 height: 24,
                                 child: Stack(

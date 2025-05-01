@@ -8,9 +8,9 @@ class VoiceInputButton extends StatefulWidget {
   final Function(String) onVoiceInput;
 
   const VoiceInputButton({
-    Key? key,
+    super.key,
     required this.onVoiceInput,
-  }) : super(key: key);
+  });
 
   @override
   State<VoiceInputButton> createState() => _VoiceInputButtonState();

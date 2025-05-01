@@ -7,7 +7,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'dart:ui';
 
 class SavedParcoursScreen extends StatefulWidget {
-  const SavedParcoursScreen({Key? key}) : super(key: key);
+  const SavedParcoursScreen({super.key});
 
   @override
   _SavedParcoursScreenState createState() => _SavedParcoursScreenState();
@@ -307,7 +307,7 @@ class _SavedParcoursScreenState extends State<SavedParcoursScreen> {
                       ),
                       _buildInfoItem(
                         icon: Icons.account_balance_wallet,
-                        value: "${parcours.budgetTotal.toStringAsFixed(0)}",
+                        value: parcours.budgetTotal.toStringAsFixed(0),
                         label: "FCFA",
                       ),
                     ],
@@ -380,7 +380,7 @@ class _SavedParcoursScreenState extends State<SavedParcoursScreen> {
                               ],
                             ),
                           )
-                        ).toList(),
+                        ),
                         
                         
                         if (parcours.etapes.length > 2)

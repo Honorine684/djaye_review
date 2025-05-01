@@ -3,7 +3,7 @@ import 'package:icons_plus/icons_plus.dart';
 import 'glassmorphic_icon.dart';
 
 class CategoryIconsExample extends StatelessWidget {
-  const CategoryIconsExample({Key? key}) : super(key: key);
+  const CategoryIconsExample({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +107,7 @@ class CategoryIconsExample extends StatelessWidget {
 
 
 class CategorySection extends StatelessWidget {
-  const CategorySection({Key? key}) : super(key: key);
+  const CategorySection({super.key});
 
   @override
   Widget build(BuildContext context) {

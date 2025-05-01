@@ -9,13 +9,13 @@ class SharedItemBubble extends StatelessWidget {
   final VoidCallback onItemTap;
 
   const SharedItemBubble({
-    Key? key,
+    super.key,
     required this.shareData,
     required this.isFromCurrentUser,
     required this.message,
     required this.time,
     required this.onItemTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

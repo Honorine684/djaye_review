@@ -44,7 +44,6 @@ class DjayeTheme {
       secondary: DjayeColors.secondary,
       tertiary: DjayeColors.tertiary,
       surface: DjayeColors.lightSurface,
-      background: DjayeColors.lightBackground,
       error: DjayeColors.error,
     ),
     
@@ -162,7 +161,6 @@ class DjayeTheme {
       secondary: DjayeColors.secondary,
       tertiary: DjayeColors.tertiary,
       surface: DjayeColors.darkSurface,
-      background: DjayeColors.darkBackground,
       error: DjayeColors.error,
     ),
     

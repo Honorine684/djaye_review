@@ -4,16 +4,15 @@ import 'package:djaye/pages/parcours/parcours_screen.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:lottie/lottie.dart';
-import 'dart:ui';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 class ParcoursCreationPage extends StatefulWidget {
   final String? initialQuery;
 
   const ParcoursCreationPage({
-    Key? key, 
+    super.key, 
     this.initialQuery,
-  }) : super(key: key);
+  });
 
   @override
   _ParcoursCreationPageState createState() => _ParcoursCreationPageState();
@@ -645,7 +644,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
               ),
             ),
             SizedBox(height: 12),
-            Container(
+            SizedBox(
               width: 300,
               child: Text(
                 'Notre assistant analyse vos préférences pour vous proposer le meilleur parcours possible',

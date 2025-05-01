@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MoodSelectionScreen extends StatefulWidget {
-  const MoodSelectionScreen({Key? key}) : super(key: key);
+  const MoodSelectionScreen({super.key});
 
   @override
   State<MoodSelectionScreen> createState() => _MoodSelectionScreenState();

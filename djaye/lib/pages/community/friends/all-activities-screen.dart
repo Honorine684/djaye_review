@@ -7,10 +7,10 @@ class AllActivitiesScreen extends StatefulWidget {
   final String userName;
 
   const AllActivitiesScreen({
-    Key? key,
+    super.key,
     required this.userId,
     required this.userName,
-  }) : super(key: key);
+  });
 
   @override
   _AllActivitiesScreenState createState() => _AllActivitiesScreenState();

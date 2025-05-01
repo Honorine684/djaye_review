@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/pages/detail/place/place_detail_screen.dart';
 import 'package:djaye/pages/detail/event/page_detail_evenement.dart';
-import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,9 +9,9 @@ class SearchResultsScreen extends StatefulWidget {
   final String query;
 
   const SearchResultsScreen({
-    Key? key,
+    super.key,
     required this.query,
-  }) : super(key: key);
+  });
 
   @override
   _SearchResultsScreenState createState() => _SearchResultsScreenState();
@@ -20,7 +19,7 @@ class SearchResultsScreen extends StatefulWidget {
 
 class _SearchResultsScreenState extends State<SearchResultsScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  TextEditingController _searchController = TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
   
   
   List<Map<String, dynamic>> _placesResults = [];

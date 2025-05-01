@@ -14,7 +14,7 @@ class EtapeCard extends StatelessWidget {
   final VoidCallback? onMoveDown;
   
   const EtapeCard({
-    Key? key,
+    super.key,
     required this.etape,
     required this.index,
     required this.isActive,
@@ -22,7 +22,7 @@ class EtapeCard extends StatelessWidget {
     this.showFullDetails = false,
     this.onMoveUp,
     this.onMoveDown,
-  }) : super(key: key);
+  });
   
   @override
   Widget build(BuildContext context) {

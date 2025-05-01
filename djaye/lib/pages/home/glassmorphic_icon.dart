@@ -11,7 +11,7 @@ class GlassmorphicIcon extends StatelessWidget {
   final bool withBlur;
 
   const GlassmorphicIcon({
-    Key? key,
+    super.key,
     required this.icon,
     required this.label,
     required this.primaryColor,
@@ -19,7 +19,7 @@ class GlassmorphicIcon extends StatelessWidget {
     this.size = 70.0,
     this.onTap,
     this.withBlur = true,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +111,7 @@ class GlassmorphicIcon extends StatelessWidget {
           ),
         ),
         SizedBox(height: 4), 
-        Container(
+        SizedBox(
           width: size, 
           child: Text(
             label,
@@ -139,13 +139,13 @@ class GlassmorphicIconV2 extends StatelessWidget {
   final VoidCallback? onTap;
 
   const GlassmorphicIconV2({
-    Key? key,
+    super.key,
     required this.icon,
     required this.label,
     required this.colors,
     this.size = 70.0,
     this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -161,7 +161,7 @@ class GlassmorphicIconV2 extends StatelessWidget {
         children: [
           GestureDetector(
             onTap: onTap,
-            child: Container(
+            child: SizedBox(
               width: adjustedSize,
               height: adjustedSize,
               child: Stack(
@@ -207,7 +207,7 @@ class GlassmorphicIconV2 extends StatelessWidget {
             ),
           ),
           SizedBox(height: 4), 
-          Container(
+          SizedBox(
             width: adjustedSize,
             child: Text(
               label,
@@ -285,10 +285,10 @@ extension ColorUtil on Color {
   Color getShade(double factor) {
     assert(factor >= 0 && factor <= 1);
     
-    int r = (this.red + ((255 - this.red) * factor)).round();
-    int g = (this.green + ((255 - this.green) * factor)).round();
-    int b = (this.blue + ((255 - this.blue) * factor)).round();
+    int r = (red + ((255 - red) * factor)).round();
+    int g = (green + ((255 - green) * factor)).round();
+    int b = (blue + ((255 - blue) * factor)).round();
     
-    return Color.fromARGB(this.alpha, r, g, b);
+    return Color.fromARGB(alpha, r, g, b);
   }
 }

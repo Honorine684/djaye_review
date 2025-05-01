@@ -12,9 +12,9 @@ class WalletScreen extends StatefulWidget {
   final int initialTab;
   
   const WalletScreen({
-    Key? key, 
+    super.key, 
     this.initialTab = 0,
-  }) : super(key: key);
+  });
 
   @override
   State<WalletScreen> createState() => _WalletScreenState();
@@ -373,10 +373,10 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
               if (_transactions.isNotEmpty && !_isLoading)
                 TextButton(
                   onPressed: _loadTransactions,
-                  child: Text('Actualiser'),
                   style: TextButton.styleFrom(
                     foregroundColor: DjayeColors.primary,
                   ),
+                  child: Text('Actualiser'),
                 ),
             ],
           ),

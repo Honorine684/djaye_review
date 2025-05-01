@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye/pages/home/glassmorphic_icon.dart';
 import 'package:djaye/pages/home/mar/emoji_category_icons.dart';
 import 'package:djaye/providers/theme_provider.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -9,7 +8,7 @@ import 'package:provider/provider.dart';
 class AllCategoriesScreen extends StatefulWidget {
   final String? initialFilter; // Pour pré-sélectionner un filtre 
   
-  const AllCategoriesScreen({Key? key, this.initialFilter}) : super(key: key);
+  const AllCategoriesScreen({super.key, this.initialFilter});
 
   @override
   State<AllCategoriesScreen> createState() => _AllCategoriesScreenState();

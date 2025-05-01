@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:djaye/pages/parcours/parcours_creation_page.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:djaye/ai/services/ai_parcours_service.dart';
 import 'package:djaye/pages/parcours/parcours_screen.dart';
 
@@ -11,10 +10,10 @@ class TextSearchPopup extends StatefulWidget {
   final Function(String)? onSearchComplete;
   
   const TextSearchPopup({
-    Key? key,
+    super.key,
     this.onClose,
     this.onSearchComplete,
-  }) : super(key: key);
+  });
   
   @override
   _TextSearchPopupState createState() => _TextSearchPopupState();

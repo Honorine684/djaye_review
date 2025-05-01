@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:djaye/services/notifications/notification_model.dart';
 import 'package:djaye/pages/community/friends/friend_request_screen.dart';
 
@@ -53,6 +52,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
           'icon': Icons.person_add_outlined,
           'color': Colors.green[700],
         };
+      case 'engagement':
+        return {
+          'icon': Icons.real_estate_agent,
+          'color': Colors.pink,
+        };  
       default:
         return {
           'icon': Icons.notifications_outlined,
@@ -61,7 +65,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
     }
   }
 
-  // Méthode pour formater la date relative
   String _formatRelativeTime(Timestamp timestamp) {
     DateTime notificationTime = timestamp.toDate();
     DateTime now = DateTime.now();
@@ -104,7 +107,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       '${userData['prenom'] ?? ''} ${userData['nom'] ?? ''}'.trim();
           }
           
-          // Envoyer une notification de confirmation
           await _notificationService.sendNotification(
             receiverId: senderId,
             title: 'Demande d\'ami acceptée',
@@ -117,7 +119,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
           SnackBar(content: Text('Demande d\'ami acceptée'))
         );
       } else {
-        // Rejeter la demande
         await docRef.delete();
         
         ScaffoldMessenger.of(context).showSnackBar(
@@ -125,7 +126,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
         );
       }
       
-      // Actualiser la liste des notifications
       setState(() {});
       
     } catch (e) {
