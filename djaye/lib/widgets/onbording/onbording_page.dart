@@ -21,6 +21,7 @@ class _OnboardingpageState extends State<Onboardingpage>
   final PageController _controller = PageController();
   AnimationController? _moodController;
   AnimationController? _parcoursController;
+  int _currentPage = 0;
 
   final List<Map<String, String>> onboardingData = [
     {
@@ -48,7 +49,7 @@ class _OnboardingpageState extends State<Onboardingpage>
     _parcoursController = AnimationController(
       duration: const Duration(seconds: 4),
       vsync: this,
-    )..forward();
+    );
   }
 
   @override
@@ -115,98 +116,138 @@ class _OnboardingpageState extends State<Onboardingpage>
     return AnimatedBackgroundDJAYE(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: Padding(
-          padding: const EdgeInsets.only(bottom: 20),
-          child: FloatingActionButton(
-  onPressed: () {
-    _controller.animateToPage(
-      onboardingData.length - 1,
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.ease,
-    );
-  },
-  backgroundColor: Colors.white.withOpacity(0.2),
-  child: const Text("Suivant", style: TextStyle(color: Colors.white)),
-),
-
-        ),
-        body: Center(
-          child: PageView.builder(
-            controller: _controller,
-            itemCount: onboardingData.length,
-            onPageChanged: (value) {
-              if (value == 1 && _parcoursController != null) {
-                _parcoursController!.forward(from: 0);
-              }
-            },
-            itemBuilder: (context, index) {
-              final data = onboardingData[index];
-              return Padding(
-                padding: const EdgeInsets.all(20),
-                child: Center(
-                  child: GlassContainer(
-                    height: 500,
-                    width: double.infinity,
-                    blur: 15,
-                    borderRadius: BorderRadius.circular(20),
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.white.withOpacity(0.15),
-                        Colors.white.withOpacity(0.05),
-                      ],
-                    ),
-                    borderGradient: LinearGradient(
-                      colors: [
-                        Colors.white.withOpacity(0.3),
-                        Colors.purpleAccent.withOpacity(0.2),
-                      ],
-                    ),
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _buildAnimatedIllustration(index),
-                        const SizedBox(height: 20),
-                        Text(
-                          data['title']!,
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          data['desc']!,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: Colors.white70,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 30),
-                        if (index == onboardingData.length - 1)
-                          ElevatedButton(
-                            onPressed: widget.onCompleted,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 40, vertical: 15),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+        body: Stack(
+          children: [
+            PageView.builder(
+              controller: _controller,
+              itemCount: onboardingData.length,
+              onPageChanged: (index) {
+                setState(() => _currentPage = index);
+                if (index == 1) {
+                  _parcoursController?.forward(from: 0);
+                }
+              },
+              itemBuilder: (context, index) {
+                final data = onboardingData[index];
+                return Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Center(
+                    child: GlassContainer(
+                      height: 500,
+                      width: double.infinity,
+                      blur: 15,
+                      borderRadius: BorderRadius.circular(20),
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.white.withOpacity(0.15),
+                          Colors.white.withOpacity(0.05),
+                        ],
+                      ),
+                      borderGradient: LinearGradient(
+                        colors: [
+                          Colors.white.withOpacity(0.3),
+                          Colors.purpleAccent.withOpacity(0.2),
+                        ],
+                      ),
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _buildAnimatedIllustration(index),
+                          const SizedBox(height: 20),
+                          Text(
+                            data['title']!,
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
                             ),
-                            child: const Text("C'est parti !",
-                                style: TextStyle(color: Colors.black)),
-                          )
-                      ],
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            data['desc']!,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: Colors.white70,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 30),
+                          if (index == onboardingData.length - 1)
+                            ElevatedButton(
+                              onPressed: widget.onCompleted,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 40, vertical: 15),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: const Text("C'est parti !",
+                                  style: TextStyle(color: Colors.black)),
+                            )
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            Positioned(
+              top: 50,
+              right: 20,
+              child: TextButton(
+                onPressed: widget.onSkip,
+                child: const Text(
+                  "Passer",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 30,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  onboardingData.length,
+                  (index) => Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _currentPage == index
+                          ? Colors.white
+                          : Colors.white.withOpacity(0.5),
                     ),
                   ),
                 ),
-              );
-            },
-          ),
+              ),
+            ),
+            if (_currentPage < onboardingData.length - 1)
+              Positioned(
+                bottom: 30,
+                right: 30,
+                child: FloatingActionButton(
+                  onPressed: () {
+                    _controller.nextPage(
+                      duration: const Duration(milliseconds: 500),
+                      curve: Curves.ease,
+                    );
+                  },
+                  backgroundColor: Colors.white.withOpacity(0.2),
+                  child: const Icon(Icons.arrow_forward, color: Colors.white),
+                ),
+              ),
+          ],
         ),
       ),
     );

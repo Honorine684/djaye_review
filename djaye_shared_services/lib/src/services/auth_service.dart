@@ -22,6 +22,7 @@ class Auth {
   String? phone = '',
   String? location = '',
   String? website = '',
+  double solde = 0,
 }) async {
   try {
     if (nom.isEmpty || nom.length < 2) {
@@ -107,6 +108,7 @@ class Auth {
         'phone': phone,
         'location': location,
         'website': website,
+        'solde':solde,
         'timestamp': Timestamp.now(),
         if (pseudo != null && pseudo.isNotEmpty) 'pseudo': pseudo, 
       };
@@ -215,6 +217,7 @@ class Auth {
     String? phone = '',
     String? location = '',
     String? website = '',
+    double solde = 0,
   }) async {
     try {
       await firestore.collection('users').doc(userID).set({
@@ -227,6 +230,7 @@ class Auth {
         'phone': phone,
         'location': location,
         'website': website,
+        'solde':solde,
         'timestamp': Timestamp.now(),
       });
 
@@ -278,7 +282,7 @@ class Auth {
             .set({'fcmToken': newToken}, SetOptions(merge: true));
         print("FCM Token mis à jour pour $userId");
       } else {
-        print("⚠️ FCM Token inchangé pour $userId");
+        print("FCM Token inchangé pour $userId");
       }
     } catch (e) {
       print("Erreur mise à jour FCM Token: $e");

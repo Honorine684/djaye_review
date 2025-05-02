@@ -1,236 +1,176 @@
-import * as admin from 'firebase-admin';
-import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { setGlobalOptions } from 'firebase-functions/v2';
+import * as functions from "firebase-functions";
+import * as admin from "firebase-admin";
+import nodemailer from "nodemailer";
 
 admin.initializeApp();
 
-setGlobalOptions({ 
-  region: 'europe-west1',
-  maxInstances: 10
-});
-
-interface NotificationData {
-  title: string;
-  body: string;
-  data?: Record<string, string>;
-  type: string;
-  targetSegment?: 'recent_visitors' | 'interested_in_category' | 'inactive_users';
-  category?: string;
-  scheduledTime: admin.firestore.Timestamp;
-  sent?: boolean;
+interface EmailConfig {
+  host: string;
+  port: number;
+  secure: boolean;
+  auth: {
+    user: string;
+    pass: string;
+  };
 }
 
-interface UserData {
-  tokens?: string[];
-  notificationPreferences?: Record<string, boolean>;
-  lastVisitDate?: admin.firestore.Timestamp;
-  interests?: string[];
-  role: string;
+interface SendTicketEmailData {
+  email: string;
+  eventName: string;
+  ticketType?: string;
+  customerName?: string;
+  eventDate: string;
+  eventLocation?: string;
+  reservationId: string;
+  ticketId: string;
+  pdfUrl: string;
 }
 
-export const scheduleNotifications = onSchedule(
-  'every 1 hours',
-  async (event) => {
-    const db = admin.firestore();
-    const now = new Date();
-    const hour = now.getHours();
-    const dayOfWeek = now.getDay(); // 0-6 (Dimanche-Samedi)
+let transporterConfig: EmailConfig;
 
-    const shouldSendNotifications = checkOptimalSendingTime(now, hour, dayOfWeek);
+if (functions.config().email && functions.config().email.host) {
+  transporterConfig = {
+    host: functions.config().email.host,
+    port: functions.config().email?.port ?
+      parseInt(functions.config().email.port) :
+      587,
+    secure: String(functions.config().email.secure) === "true",
+    auth: {
+      user: functions.config().email.user,
+      pass: functions.config().email.password,
+    },
+  };
+} else {
+  transporterConfig = {
+    host: "smtp.gmail.com",
+    port: 587,
+    secure: false,
+    auth: {
+      user: process.env.EMAIL_USER || "your-test-email@gmail.com",
+      pass: process.env.EMAIL_PASS || "your-test-password",
+    },
+  };
+}
 
-    if (!shouldSendNotifications) {
-      console.log('Envoi de notifications désactivé à cette heure');
-      return;
-    }
+const transporter = nodemailer.createTransport(transporterConfig);
+process.env.APP_EMAIL =
+  functions.config().email?.sender || "Votre App <noreply@votreapp.com>";
 
-    const scheduledNotifications = await db.collection('scheduledNotifications')
-      .where('scheduledTime', '<=', admin.firestore.Timestamp.now())
-      .where('sent', '==', false)
-      .limit(100)
-      .get();
+export const sendTicketEmail = functions.https.onCall(
+  async (request: functions.https.CallableRequest<SendTicketEmailData>) => {
+    const data = request.data;
+    try {
+      if (!request.auth) {
+        throw new functions.https.HttpsError(
+          "unauthenticated",
+          "Vous devez être connecté pour envoyer un email."
+        );
+      }
 
-    if (scheduledNotifications.empty) {
-      console.log('Aucune notification à envoyer');
-      return;
-    }
+      const {
+        email,
+        eventName,
+        ticketType = "Standard",
+        customerName = "Client",
+        eventDate,
+        eventLocation = "Lieu non spécifié",
+        reservationId,
+        ticketId,
+        pdfUrl,
+      } = data;
 
-    const batch = db.batch();
-    const notificationPromises: Promise<void>[] = [];
+      if (
+        !email ||
+        !eventName ||
+        !pdfUrl ||
+        !eventDate ||
+        !reservationId ||
+        !ticketId
+      ) {
+        throw new functions.https.HttpsError(
+          "invalid-argument",
+          "Données manquantes pour l'envoi de l'email."
+        );
+      }
 
-    for (const notificationDoc of scheduledNotifications.docs) {
-      const notificationData = notificationDoc.data() as NotificationData;
-      
-      notificationPromises.push(
-        processNotification(notificationDoc, notificationData, db, batch, now)
+      const eventDateTime = new Date(eventDate);
+      const formattedDate = eventDateTime.toLocaleString("fr-FR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
+      const mailOptions = {
+        from:
+          process.env.APP_EMAIL ||
+          "\"Votre Application \" <contact@votreapp.com>",
+        to: email,
+        subject: `Votre billet pour ${eventName}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; 
+          margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; 
+          border-radius: 5px;">
+            <h1 style="color: #4a4a4a; text-align: center;">
+              Votre billet est prêt !
+            </h1>
+            <p>Bonjour ${customerName},</p>
+            <p>
+              Votre réservation pour l'événement <strong>${eventName}</strong> 
+              a été confirmée.
+            </p>
+            <div style="background-color: #f8f8f8; padding: 15px; 
+            border-radius: 5px; margin: 15px 0;">
+              <p><strong>Détails de votre billet :</strong></p>
+              <p>Événement : ${eventName}</p>
+              <p>Type de billet : ${ticketType}</p>
+              <p>Date et heure : ${formattedDate}</p>
+              <p>Lieu : ${eventLocation}</p>
+              <p>ID du billet : ${ticketId}</p>
+            </div>
+            <p>
+              Vous trouverez votre billet en pièce jointe de cet email. 
+              Veuillez le présenter (imprimé ou sur votre téléphone) 
+              à l'entrée de l'événement.
+            </p>
+            <p style="margin-top: 30px; text-align: center; color: #888;">
+              Merci d'utiliser notre service !
+            </p>
+          </div>
+        `,
+        attachments: [
+          {
+            filename: `Billet-${ticketId}.pdf`,
+            path: pdfUrl,
+            contentType: "application/pdf",
+          },
+        ],
+      };
+
+      const info = await transporter.sendMail(mailOptions);
+
+      await admin.firestore().collection("emails").add({
+        reservationId: reservationId,
+        email: email,
+        sent: true,
+        sentAt: admin.firestore.FieldValue.serverTimestamp(),
+        messageId: info.messageId,
+      });
+
+      return {
+        success: true,
+        messageId: info.messageId,
+        message: `Email envoyé avec succès à ${email}`,
+      };
+    } catch (error) {
+      console.error("Erreur lors de l'envoi de l'email:", error);
+      throw new functions.https.HttpsError(
+        "internal",
+        error instanceof Error ?
+          error.message :
+          "Une erreur inconnue est survenue"
       );
     }
-
-    await Promise.all(notificationPromises);
-    await batch.commit();
-  });
-
-function checkOptimalSendingTime(now: Date, hour: number, dayOfWeek: number): boolean {
-  // Ne pas envoyer la nuit (22h-7h)
-  if (hour < 7 || hour > 22) return false;
-
-  // Dimanche: horaires réduits (10h-18h)
-  if (dayOfWeek === 0 && (hour < 10 || hour > 18)) return false;
-
-  // Vérifier les pics d'activité (ex: pause déjeuner 12h-14h)
-  const isPeakTime = hour === 12 || hour === 19;
-  return isPeakTime || Math.random() > 0.7; // 30% de chance en dehors des pics
-}
-
-// Traite une notification individuelle
-async function processNotification(
-  notificationDoc: admin.firestore.QueryDocumentSnapshot,
-  notificationData: NotificationData,
-  db: admin.firestore.Firestore,
-  batch: admin.firestore.WriteBatch,
-  now: Date
-): Promise<void> {
-  try {
-    // 1. Récupération des utilisateurs ciblés
-    const userQuery = buildUserQuery(db, notificationData, now);
-    const targetUsers = await userQuery.get();
-
-    if (targetUsers.empty) {
-      console.log(`Aucun utilisateur cible pour la notification ${notificationDoc.id}`);
-      return;
-    }
-
-    // 2. Filtrage des tokens selon les préférences
-    const validTokens = filterUserTokens(targetUsers, notificationData.type);
-
-    if (validTokens.length === 0) {
-      console.log(`Aucun token valide pour la notification ${notificationDoc.id}`);
-      return;
-    }
-
-    // 3. Envoi par lots de 500 (limite FCM)
-    await sendNotificationsInBatches(validTokens, notificationData);
-
-    // 4. Marquer comme envoyée
-    batch.update(notificationDoc.ref, {
-      sent: true,
-      sentAt: admin.firestore.Timestamp.now(),
-      recipientsCount: validTokens.length
-    });
-
-  } catch (error) {
-    console.error(`Erreur sur la notification ${notificationDoc.id}:`, error);
-    // Marquer comme erreur pour investigation
-    batch.update(notificationDoc.ref, {
-      error: true,
-      errorMessage: error instanceof Error ? error.message : String(error)
-    });
   }
-}
-
-// Construit la requête utilisateur selon le segment
-function buildUserQuery(
-  db: admin.firestore.Firestore,
-  notificationData: NotificationData,
-  now: Date
-): admin.firestore.Query {
-  let query = db.collection('users')
-    .where('role', '==', 'client')
-
-  if (notificationData.targetSegment) {
-    switch (notificationData.targetSegment) {
-      case 'recent_visitors':
-        query = query.where('lastVisitDate', '>=', 
-          admin.firestore.Timestamp.fromDate(new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)));
-        break;
-
-      case 'interested_in_category':
-        if (notificationData.category) {
-          query = query.where('interests', 'array-contains', notificationData.category);
-        }
-        break;
-
-      case 'inactive_users':
-        query = query.where('lastVisitDate', '<', 
-          admin.firestore.Timestamp.fromDate(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)));
-        break;
-    }
-  }
-
-  return query.limit(1000); // Limite pour éviter les timeouts
-}
-
-// Filtre les tokens selon les préférences
-function filterUserTokens(
-  users: admin.firestore.QuerySnapshot,
-  notificationType: string
-): string[] {
-  const validTokens: string[] = [];
-
-  users.forEach(user => {
-    const userData = user.data() as UserData;
-    
-    if (userData.tokens && userData.tokens.length > 0) {
-      // Vérifier les préférences utilisateur
-      const userPrefs = userData.notificationPreferences || {};
-      
-      // Envoyer seulement si :
-      // 1. Les notifications globales sont activées ET
-      // 2. Le type de notification n'est pas désactivé explicitement
-      if (userPrefs.enabled !== false && userPrefs[notificationType] !== false) {
-        validTokens.push(...userData.tokens);
-      }
-    }
-  });
-
-  return validTokens;
-}
-
-// Envoie les notifications par lots
-async function sendNotificationsInBatches(
-  tokens: string[],
-  notificationData: NotificationData
-): Promise<void> {
-  const batchSize = 500; // Limite FCM
-  const messaging = admin.messaging();
-
-  for (let i = 0; i < tokens.length; i += batchSize) {
-    const batchTokens = tokens.slice(i, i + batchSize);
-    
-    const message: admin.messaging.MulticastMessage = {
-      notification: {
-        title: notificationData.title,
-        body: notificationData.body,
-      },
-      data: {
-        ...notificationData.data,
-        sentAt: admin.firestore.Timestamp.now().toMillis().toString(),
-        type: notificationData.type
-      },
-      tokens: batchTokens,
-      apns: {
-        headers: {
-          'apns-priority': '5' // Priorité basse pour les notifications non urgentes
-        }
-      },
-      android: {
-        priority: 'normal'
-      }
-    };
-
-    try {
-      const response = await messaging.sendMulticast(message);
-      console.log(`Lot ${i/batchSize + 1} envoyé : ${response.successCount} succès, ${response.failureCount} échecs`);
-      
-      if (response.failureCount > 0) {
-        response.responses.forEach((resp, idx) => {
-          if (!resp.success) {
-            console.error(`Erreur pour le token ${batchTokens[idx]}:`, resp.error);
-          }
-        });
-      }
-    } catch (error) {
-      console.error('Erreur lors de l\'envoi du lot:', error);
-    }
-  }
-  
-}
+);
