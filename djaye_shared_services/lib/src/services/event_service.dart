@@ -22,8 +22,6 @@ class EventService {
     String description,
     String lieuId,
     String lieuNom,
-    double latitude,
-    double longitude,
     String adresse,
     String ville,
     String categorieId,
@@ -35,6 +33,7 @@ class EventService {
     List<String> images,
     List<String> tags,
     String photoCouverture,
+    GeoPoint position,
     {
       
       String etat = "sans partenaire",
@@ -55,7 +54,7 @@ class EventService {
         'description': description,
         'lieuId': lieuId,
         'lieuNom': lieuNom,
-        'position': GeoPoint(latitude, longitude),
+        'position': position,
         'adresse': adresse,
         'ville': ville,
         'categorieId': categorieId,

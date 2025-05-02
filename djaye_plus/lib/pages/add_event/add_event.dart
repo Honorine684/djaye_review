@@ -207,8 +207,6 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       formData['description'] ?? '',
       formData['lieuId'] ?? '',
       formData['lieuNom'] ?? '',
-      formData['latitude'] ?? 0.0,
-      formData['longitude'] ?? 0.0,
       formData['adresse'] ?? '',
       formData['ville'] ?? '',
       formData['categorieId'] ?? '',
@@ -220,6 +218,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       formData['images'] ?? [],
       formData['tags'] ?? [],
       formData['photoCouverture'] ?? '', 
+      formData['position'] ?? 0.0
     );
     await PushNotificationMethode().envoyerNotificationAuxFollowers(formData['lieuId'],eventRef.id, formData['nom']);
     ScaffoldMessenger.of(context).showSnackBar(
