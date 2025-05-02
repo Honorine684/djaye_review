@@ -10,13 +10,13 @@ class GenericListScreen extends StatefulWidget {
   final String? categoryFilter; // Filtre optionnel de catégorie
 
   const GenericListScreen({
-    Key? key,
+    super.key,
     required this.title,
     required this.items,
     required this.type,
     this.loadMoreFunction,
     this.categoryFilter,
-  }) : super(key: key);
+  });
 
   @override
   _GenericListScreenState createState() => _GenericListScreenState();
@@ -371,7 +371,7 @@ class _GenericListScreenState extends State<GenericListScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Container(
+                SizedBox(
                   width: 120,
                   height: double.infinity,
                   child: ClipRRect(
@@ -716,7 +716,7 @@ class _GenericListScreenState extends State<GenericListScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
+                SizedBox(
                   width: 120,
                   height: double.infinity,
                   child: ClipRRect(

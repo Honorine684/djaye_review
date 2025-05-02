@@ -6,10 +6,12 @@ import 'package:djaye/pages/detail/event/carousel_images.dart';
 import 'package:djaye/pages/detail/event/share_bouton.dart';
 import 'package:djaye/pages/tickets/mes_tickets.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -79,17 +81,20 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         ticketsList.add({...doc.data(), 'id': doc.id});
       }
 
+
       ticketsList.sort((a, b) => (a['price'] ?? 0).compareTo(b['price'] ?? 0));
 
       setState(() {
         donneesEvenement = donnees;
         tickets = ticketsList;
 
+
         if (ticketsList.isNotEmpty) {
           selectedTicket = ticketsList.first;
         }
         estEnChargement = false;
       });
+
 
       //
       _loadReviews();
@@ -106,11 +111,20 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
   Future<void> _loadReviews() async {
     if (widget.evenementId.isEmpty) return;
 
+
     setState(() {
       _isLoadingReviews = true;
     });
 
+
     try {
+      final reviews =
+          await _feedbackService.getEventReviews(widget.evenementId);
+      final hasRated =
+          await _feedbackService.hasUserRatedEvent(widget.evenementId);
+      final hasAttended =
+          await _feedbackService.hasUserAttendedEvent(widget.evenementId);
+
       final reviews =
           await _feedbackService.getEventReviews(widget.evenementId);
       final hasRated =
@@ -132,10 +146,15 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     }
   }
 
+
   Future<void> _markAsAttended() async {
     if (donneesEvenement == null) return;
 
+
     try {
+      final result =
+          await _feedbackService.markEventAsAttended(widget.evenementId);
+
       final result =
           await _feedbackService.markEventAsAttended(widget.evenementId);
 
@@ -148,6 +167,11 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
           content: Text('Événement marqué comme participé'),
           backgroundColor: Colors.green,
         ));
+
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Événement marqué comme participé'),
+          backgroundColor: Colors.green,
+        ));
       }
     } catch (e) {
       print('Erreur lors du marquage comme participé: $e');
@@ -155,11 +179,17 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         content: Text('Une erreur est survenue'),
         backgroundColor: Colors.red,
       ));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Une erreur est survenue'),
+        backgroundColor: Colors.red,
+      ));
     }
   }
 
+
   Future<void> _rateEvent() async {
     if (donneesEvenement == null) return;
+
 
     showDialog(
       context: context,
@@ -173,7 +203,14 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
               comment,
             );
 
+
             if (result) {
+              _loadReviews();
+
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text('Merci pour votre avis !'),
+                backgroundColor: Colors.green,
+              ));
               _loadReviews();
 
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -185,9 +222,17 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                 content: Text('Une erreur est survenue'),
                 backgroundColor: Colors.red,
               ));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text('Une erreur est survenue'),
+                backgroundColor: Colors.red,
+              ));
             }
           } catch (e) {
             print('Erreur lors de la notation: $e');
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('Une erreur est survenue'),
+              backgroundColor: Colors.red,
+            ));
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text('Une erreur est survenue'),
               backgroundColor: Colors.red,
@@ -198,8 +243,10 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     );
   }
 
+
   Future<void> _shareEvent() async {
     if (donneesEvenement == null) return;
+
 
     final result = await showFriendSelectorDialog(
       context,
@@ -207,6 +254,8 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
       itemType: 'event',
       itemName: donneesEvenement!['nom'],
     );
+
+    if (result ?? false) {}
 
     if (result ?? false) {}
   }
@@ -244,6 +293,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         );
         return;
       }
+
 
       showModalBottomSheet(
         context: context,
@@ -497,6 +547,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     }
   }
 
+
   Widget _buildEventActions() {
     return Container(
       padding: EdgeInsets.symmetric(vertical: 16, horizontal: 24),
@@ -525,6 +576,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     );
   }
 
+
   Widget _buildActionButton({
     required IconData icon,
     required String label,
@@ -533,6 +585,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
   }) {
     final theme = Theme.of(context);
     final buttonColor = color ?? theme.colorScheme.primary;
+
 
     return InkWell(
       onTap: onTap,
@@ -569,6 +622,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     );
   }
 
+
   Widget _buildReviewsSection() {
     if (_isLoadingReviews) {
       return Center(
@@ -579,7 +633,9 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
       );
     }
 
+
     final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -592,6 +648,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     );
   }
 
+
   Future<void> _processPayment(String methodePaiement) async {
     try {
       if (selectedTicket == null) {
@@ -600,6 +657,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         );
         return;
       }
+
 
       showDialog(
         context: context,
@@ -611,15 +669,18 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         },
       );
 
+
       if (_prenomController.text.isEmpty ||
           _nomController.text.isEmpty ||
           _emailController.text.isEmpty) {
+        Navigator.of(context).pop();
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Veuillez remplir tous les champs')),
         );
         return;
       }
+
 
       if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
           .hasMatch(_emailController.text)) {
@@ -629,6 +690,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         );
         return;
       }
+
 
       final userId = FirebaseAuth.instance.currentUser?.uid;
       if (userId == null) {
@@ -642,6 +704,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
       final String ticketTypeId = selectedTicket!['id'];
       final int quantite = selectedTicket!['quantity'] ?? 0;
 
+
       if (quantite <= 0) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
@@ -650,9 +713,11 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         return;
       }
 
+
       final reservationId =
           FirebaseFirestore.instance.collection('reservations').doc().id;
       final ticketId = Uuid().v4();
+
 
       final qrCodeData = {
         'ticketId': ticketId,
@@ -663,10 +728,13 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         'timestamp': DateTime.now().millisecondsSinceEpoch
       };
 
+
       final qrCodeString = jsonEncode(qrCodeData);
+
 
       final transactionId =
           FirebaseFirestore.instance.collection('transactions').doc().id;
+
 
       double ticketPrice = selectedTicket!['price'] ?? 0.0;
       if (methodePaiement == 'solde') {
@@ -690,6 +758,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         }
       }
 
+
       await FirebaseFirestore.instance
           .collection('tickets')
           .doc(ticketTypeId)
@@ -701,6 +770,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
             .collection('users')
             .doc(partenaireId)
             .update({'solde': FieldValue.increment(ticketPrice)});
+
 
         final partnerTransactionId =
             FirebaseFirestore.instance.collection('transactions').doc().id;
@@ -724,12 +794,14 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         });
       }
 
+
       if (methodePaiement == 'solde') {
         await FirebaseFirestore.instance
             .collection('users')
             .doc(userId)
             .update({'solde': FieldValue.increment(-ticketPrice)});
       }
+
 
       await FirebaseFirestore.instance
           .collection('reservations')
@@ -760,6 +832,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         }
       });
 
+
       await FirebaseFirestore.instance
           .collection('transactions')
           .doc(transactionId)
@@ -780,6 +853,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         'reservationId': reservationId
       });
 
+      Navigator.of(context).pop();
       Navigator.of(context).pop();
 
       if (methodePaiement == 'solde' || methodePaiement == 'gratuit') {
@@ -860,11 +934,20 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
 
     final eventData = eventDoc.data()!;
 
+    final qrCodeData = 'TICKET:${reservationData['ticketId']}';
+
     final pdf = pw.Document();
 
     pdf.addPage(
       pw.Page(
+        margin: const pw.EdgeInsets.all(30),
         build: (pw.Context context) {
+          final qrCodeSvg = pw.Barcode.qrCode().toSvg(
+            qrCodeData,
+            width: 200,
+            height: 200,
+          );
+
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
@@ -872,7 +955,9 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                   style: pw.TextStyle(
                       fontSize: 24, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 20),
-              pw.Text(eventData['nom'], style: pw.TextStyle(fontSize: 20)),
+              pw.Text(eventData['nom'],
+                  style: pw.TextStyle(
+                      fontSize: 20, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 10),
               pw.Text(
                   'Date: ${DateFormat('dd/MM/yyyy à HH:mm').format((eventData['dateDebut'] as Timestamp).toDate())}'),
@@ -892,15 +977,11 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
               pw.Text(
                   'Nom: ${reservationData['personneInfo']['prenom']} ${reservationData['personneInfo']['nom']}'),
               pw.SizedBox(height: 30),
-              pw.Container(
+              // Insérer le QR code généré en SVG
+              pw.SvgImage(
+                svg: qrCodeSvg,
                 width: 200,
                 height: 200,
-                decoration: pw.BoxDecoration(
-                  border: pw.Border.all(color: PdfColors.black, width: 1),
-                ),
-                child: pw.Center(
-                  child: pw.Text('QR Code ici'),
-                ),
               ),
               pw.SizedBox(height: 10),
               pw.Text(
@@ -908,18 +989,30 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
               pw.SizedBox(height: 20),
               pw.Text('Ce ticket est personnel et non remboursable.',
                   style: pw.TextStyle(fontStyle: pw.FontStyle.italic)),
+              pw.Spacer(),
+              pw.Text(
+                  'Généré le ${DateFormat('dd/MM/yyyy à HH:mm').format(DateTime.now())}',
+                  style: pw.TextStyle(fontSize: 8, color: PdfColors.grey)),
             ],
           );
         },
       ),
     );
 
-    final directory = await getTemporaryDirectory();
+    final directory = await getApplicationDocumentsDirectory();
     final filePath = '${directory.path}/${reservationData['ticketId']}.pdf';
     final file = File(filePath);
-    await file.writeAsBytes(await pdf.save());
 
-    return file;
+    try {
+      await file.writeAsBytes(await pdf.save());
+      return file;
+    } catch (e) {
+      final tempDir = await getTemporaryDirectory();
+      final tempPath = '${tempDir.path}/${reservationData['ticketId']}.pdf';
+      final tempFile = File(tempPath);
+      await tempFile.writeAsBytes(await pdf.save());
+      return tempFile;
+    }
   }
 
   void _showSuccessTicketDialog(
@@ -931,114 +1024,119 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         return Dialog(
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: Container(
-            padding: EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.2),
-                    shape: BoxShape.circle,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.8,
+              maxWidth: MediaQuery.of(context).size.width * 0.9,
+            ),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: Colors.green.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.check,
+                      color: Colors.green,
+                      size: 50,
+                    ),
                   ),
-                  child: Icon(
-                    Icons.check,
-                    color: Colors.green,
-                    size: 50,
+                  SizedBox(height: 20),
+                  Text(
+                    'Réservation confirmée !',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                SizedBox(height: 20),
-                Text(
-                  'Réservation confirmée !',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                  SizedBox(height: 10),
+                  Text(
+                    'Votre ticket a été réservé avec succès.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16),
                   ),
-                ),
-                SizedBox(height: 10),
-                Text(
-                  'Votre ticket a été réservé avec succès.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16),
-                ),
-                SizedBox(height: 20),
-                SizedBox(
-                  width: 200,
-                  height: 200,
-                  child: QrImageView(
-                    data: qrCodeData,
-                    version: QrVersions.auto,
-                    size: 200,
+                  SizedBox(height: 20),
+                  SizedBox(
+                    width: 200,
+                    height: 200,
+                    child: QrImageView(
+                      data: qrCodeData,
+                      version: QrVersions.auto,
+                      size: 200,
+                    ),
                   ),
-                ),
-                SizedBox(height: 20),
-                Text(
-                  'ID du ticket: ${ticketId.substring(0, 8)}...',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                SizedBox(height: 10),
-                Text(
-                  'Un email de confirmation avec votre ticket a été envoyé à votre adresse email.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                ),
-                SizedBox(height: 30),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        try {
-                          final pdfFile =
-                              await _genererTicketPDF(reservationId);
-                          final pdfPath = pdfFile.path;
+                  SizedBox(height: 20),
+                  Text(
+                    'ID du ticket: ${ticketId.substring(0, 8)}...',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    'Un email de confirmation avec votre ticket a été envoyé à votre adresse email.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                  ),
+                  SizedBox(height: 30),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          try {
+                            final pdfFile =
+                                await _genererTicketPDF(reservationId);
 
-                          if (await canLaunch('file://$pdfPath')) {
-                            await launch('file://$pdfPath');
-                          } else {
+                            final result = await OpenFile.open(pdfFile.path);
+
+                            if (result.type != ResultType.done) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                    content: Text(
+                                        'Impossible d\'ouvrir le PDF: ${result.message}')),
+                              );
+                            }
+                          } catch (e) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                  content: Text('Impossible d\'ouvrir le PDF')),
+                                  content: Text('Erreur: ${e.toString()}')),
                             );
                           }
-                        } catch (e) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Erreur: ${e.toString()}')),
-                          );
-                        }
-                      },
-                      icon: Icon(Icons.download),
-                      label: Text(
-                        'Télécharger',
-                        style: TextStyle(fontSize: 10),
+                        },
+                        icon: Icon(Icons.download),
+                        label:
+                            Text('Télécharger', style: TextStyle(fontSize: 12)),
                       ),
-                    ),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (context) => MesTicketsScreen()));
-                      },
-                      icon: Icon(
-                        Icons.confirmation_number,
-                        color: Colors.white,
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => MesTicketsScreen()));
+                        },
+                        icon: Icon(
+                          Icons.confirmation_number,
+                          color: Colors.white,
+                        ),
+                        label:
+                            Text('Mes tickets', style: TextStyle(fontSize: 12)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(context).primaryColor,
+                          foregroundColor: Colors.white,
+                        ),
                       ),
-                      label:
-                          Text('Mes tickets', style: TextStyle(fontSize: 10)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).primaryColor,
-                        foregroundColor: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -1151,6 +1249,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         .format((donneesEvenement!['dateDebut'] as Timestamp).toDate());
     final dateFin =
         formatDate.format((donneesEvenement!['dateFin'] as Timestamp).toDate());
+
 
     double prixMinimum = tickets.isEmpty
         ? (donneesEvenement!['prixEntree'] ?? 0.0)
@@ -1735,3 +1834,4 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     );
   }
 }
+
