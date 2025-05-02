@@ -1,142 +1,61 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/components/simple_notification_badge.dart';
 import 'package:djaye/components/theme_toggle_icon.dart';
-import 'package:djaye/pages/detail/place/place_detail_screen.dart';
 import 'package:djaye/pages/common/search_results_screen.dart';
 import 'package:djaye/pages/common/vocal_search_popup.dart';
 import 'package:djaye/pages/detail/event/page_detail_evenement.dart';
+import 'package:djaye/pages/detail/place/place_detail_screen.dart';
 import 'package:djaye/pages/home/mar/emoji_category_icons.dart';
 import 'package:djaye/pages/notification/notification_screen.dart';
 import 'package:djaye/pages/see_more/all_categories_screen.dart';
+import 'package:djaye/pages/see_more/list_from_home.dart';
 import 'package:djaye/providers/theme_provider.dart';
-import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'package:djaye/services/home/home_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:icons_plus/icons_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({Key? key}) : super(key: key);
 
   @override
   _HomeScreenState createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
-    with TickerProviderStateMixin {
-  late final TabController _tabController;
-  int _currentPromoIndex = 0;
+class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
+  final HomeService _homeService = HomeService();
   final PageController _promoController = PageController();
-  final PlaceService _placeService = PlaceService();
-  final EventService _eventService = EventService();
-  
-  bool _showSearchPopup = false;
 
-  
-  bool _isLoadingPlaces = true;
+  bool _showSearchPopup = false;
+  int _currentPromoIndex = 0;
+  String _userName = 'Utilisateur';
+  String? _selectedCategory;
+
+  //
+  bool _isLoadingCategories = true;
+  bool _isLoadingPromotions = true;
   bool _isLoadingEvents = true;
-    bool _isLoadingPromotions = true;
-  List<Map<String, dynamic>> _places = [];
-  List<Map<String, dynamic>> _events = [];
-  List<Map<String, dynamic>> _trendingPlaces = [];
-  List<Map<String, dynamic>> _nearbyPlaces = [];
-  List<Map<String, dynamic>> _newPlaces = [];
-  String? _errorMessage;
+  bool _isLoadingNearby = true;
+  bool _isLoadingNew = true;
+  bool _isLoadingTrending = true;
+  bool _isLoadingRecommended = true;
 
   
   List<Map<String, dynamic>> _categories = [];
-  String? _selectedCategory;
-  String _userName = 'Utilisateur';
-    List<Map<String, dynamic>> _promotions = [];
-
-  
-  final List<Map<String, dynamic>> _defaultCategories = [
-    {
-      'name': 'Restaurants',
-      'emoji': '🍽️',
-      'colors': [Color(0xFFFF5E7A), Color(0xFFFF9945)],
-    },
-    {
-      'name': 'Bars',
-      'emoji': '🍻',
-      'colors': [Color(0xFF36D1DC), Color(0xFF5B86E5)],
-    },
-    {
-      'name': 'Plages',
-      'emoji': '🏖️',
-      'colors': [Color(0xFF00C9FF), Color(0xFF92FE9D)],
-    },
-    {
-      'name': 'Musées',
-      'emoji': '🏛️',
-      'colors': [Color(0xFFB721FF), Color(0xFF21D4FD)],
-    },
-    {
-      'name': 'Parcs',
-      'emoji': '🌳',
-      'colors': [Color(0xFF56AB2F), Color(0xFFA8E063)],
-    },
-    {
-      'name': 'Hôtels',
-      'emoji': '🏨',
-      'colors': [Color(0xFFFF8008), Color(0xFFFFC837)],
-    },
-    {
-      'name': 'Sports',
-      'emoji': '⚽',
-      'colors': [Color(0xFFBC4E9C), Color(0xFFF80759)],
-    },
-    {
-      'name': 'Shopping',
-      'emoji': '🛍️',
-      'colors': [Color(0xFF396AFC), Color(0xFF2948FF)],
-    },
-  ];
-
-  final List<Map<String, dynamic>> _promos = [
-    {
-      'title': 'Découvrez les plages de Cotonou',
-      'description': 'Profitez du soleil et des vagues',
-      'image': 'https://example.com/beach.jpg',
-      'color': Color(0xFFE94D97),
-    },
-    {
-      'title': 'Festival de musique ce weekend',
-      'description': 'Les meilleurs artistes locaux',
-      'image': 'https://example.com/festival.jpg',
-      'color': Color(0xFF6C4BFB),
-    },
-    {
-      'title': 'Nouvelle cuisine fusion',
-      'description': 'Découvrez de nouvelles saveurs',
-      'image': 'https://example.com/food.jpg',
-      'color': Color(0xFFFF6B81),
-    },
-  ];
-
-  final List<String> _sections = [
-    'Recommandés pour vous',
-    'À proximité',
-    'Tendances',
-    'Nouveautés',
-  ];
+  List<Map<String, dynamic>> _promotions = [];
+  List<Map<String, dynamic>> _events = [];
+  List<Map<String, dynamic>> _nearbyPlaces = [];
+  List<Map<String, dynamic>> _newPlaces = [];
+  List<Map<String, dynamic>> _trendingPlaces = [];
+  List<Map<String, dynamic>> _recommendedPlaces = [];
 
   @override
   void initState() {
     super.initState();
-    
-    //
-    _tabController = TabController(
-      length: _sections.length, 
-      vsync: this
-    );
 
-    
-    _loadUserInfo();
-    _loadCategories();
-    _loadPlaces();
-    _loadEvents();
-    _loadPromotions();
+    _loadData();
 
     
     Future.delayed(Duration(seconds: 5), () {
@@ -144,7 +63,60 @@ class _HomeScreenState extends State<HomeScreen>
     });
   }
 
-   Future<void> _loadPromotions() async {
+  Future<void> _loadData() async {
+    _loadUserInfo();
+    _loadCategories();
+    _loadPromotions();
+    _loadEvents();
+    _loadPlaceSections();
+  }
+
+  Future<void> _loadPlaceSections() async {
+    _loadNearbyPlaces();
+    _loadNewPlaces();
+    _loadTrendingPlaces();
+    _loadRecommendedPlaces();
+  }
+
+  Future<void> _loadUserInfo() async {
+    try {
+      final name = await _homeService.getUserName();
+      if (mounted) {
+        setState(() {
+          _userName = name;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des informations utilisateur: $e');
+    }
+  }
+
+  Future<void> _loadCategories() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingCategories = true;
+    });
+
+    try {
+      final categories = await _homeService.getCategories();
+      if (mounted) {
+        setState(() {
+          _categories = categories;
+          _isLoadingCategories = false;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des catégories: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingCategories = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadPromotions() async {
     if (!mounted) return;
 
     setState(() {
@@ -152,79 +124,7 @@ class _HomeScreenState extends State<HomeScreen>
     });
 
     try {
-      //
-      final now = Timestamp.now();
-      final QuerySnapshot promoSnapshot = await FirebaseFirestore.instance
-          .collection('promotions')
-          .where('validDe', isLessThanOrEqualTo: now)
-          .where('validJusquAu', isGreaterThanOrEqualTo: now)
-          .get();
-
-      final List<Map<String, dynamic>> promotions = [];
-
-      
-      for (var doc in promoSnapshot.docs) {
-        final data = doc.data() as Map<String, dynamic>;
-        
-        
-        if (data['typeCible'] == 'lieu' && data['cible_id'] != null) {
-          final String cibleId = data['cible_id'];
-          
-          
-          try {
-            final placeDoc = await FirebaseFirestore.instance
-                .collection('lieux')
-                .doc(cibleId)
-                .get();
-                
-            if (placeDoc.exists) {
-              final placeData = placeDoc.data() as Map<String, dynamic>;
-              
-              
-              Color promoColor;
-              if (placeData['categorieId'] != null) {
-                final categoryDoc = await FirebaseFirestore.instance
-                    .collection('categories')
-                    .doc(placeData['categorieId'])
-                    .get();
-                    
-                if (categoryDoc.exists && categoryDoc.data()?['couleur'] != null) {
-                  promoColor = Color(int.parse(categoryDoc.data()?['couleur'].replaceAll('#', '0xFF')));
-                } else {
-                  
-                  final colors = [
-                    Color(0xFFE94D97),
-                    Color(0xFF6C4BFB),
-                    Color(0xFFFF6B81),
-                    Color(0xFF43A047),
-                    Color(0xFF3949AB),
-                  ];
-                  promoColor = colors[promotions.length % colors.length];
-                }
-              } else {
-                promoColor = Color(0xFF6C4BFB); 
-              }
-              
-              promotions.add({
-                'id': doc.id,
-                'placeId': cibleId,
-                'title': data['titre'] ?? 'Promotion spéciale',
-                'description': data['description'] ?? '',
-                'remiseType': data['remiseType'] ?? 'percentage',
-                'remiseValue': data['valeurRemise'] ?? '0',
-                'image': placeData['photoCouverture'] ?? '',
-                'placeName': placeData['nom'] ?? 'Lieu partenaire',
-                'placeCategory': placeData['categorieNom'] ?? 'Lieu',
-                'color': promoColor,
-                'validUntil': data['validJusquAu'],
-              });
-            }
-          } catch (e) {
-            print('Erreur lors du chargement du lieu pour la promotion: $e');
-          }
-        }
-      }
-
+      final promotions = await _homeService.getPromotions();
       if (mounted) {
         setState(() {
           _promotions = promotions;
@@ -241,222 +141,6 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-
-  
-  void _handleSearchResult(String query) {
-    if (query.isEmpty) return;
-    
-    
-    setState(() {
-      _showSearchPopup = false;
-    });
-    
-    
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => SearchResultsScreen(query: query),
-      ),
-    );
-  }
-
-  void _autoScrollPromo() {
-    if (!mounted) return;
-
-    _currentPromoIndex = (_currentPromoIndex + 1) % _promos.length;
-    if (_promoController.hasClients) {
-      _promoController.animateToPage(
-        _currentPromoIndex,
-        duration: Duration(milliseconds: 800),
-        curve: Curves.easeInOut,
-      );
-    }
-
-    Future.delayed(Duration(seconds: 5), () {
-      _autoScrollPromo();
-    });
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    _promoController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadUserInfo() async {
-    try {
-      final currentUser = Auth().currentUser;
-      if (currentUser != null) {
-        final userDoc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(currentUser.uid)
-            .get();
-
-        if (userDoc.exists) {
-          final userData = userDoc.data() as Map<String, dynamic>;
-          final pseudo = userData['pseudo'];
-          final prenom = userData['prenom'];
-
-          setState(() {
-            _userName = pseudo ?? prenom ?? 'Utilisateur';
-          });
-        }
-      }
-    } catch (e) {
-      print('Erreur lors du chargement des informations utilisateur: $e');
-    }
-  }
-
-  Future<void> _loadCategories() async {
-    try {
-      final categoryStream = _placeService.getCategoriePlace();
-      final snapshot = await categoryStream.first;
-
-      final List<Map<String, dynamic>> categories = snapshot.docs.map((doc) {
-        final data = doc.data() as Map<String, dynamic>;
-        final id = doc.id;
-
-        String emoji = _getEmojiForCategory(data['nom']?.toLowerCase() ?? '');
-
-        Color color1 = data['couleur'] != null
-            ? Color(int.parse(data['couleur'].replaceAll('#', '0xFF')))
-            : Color(0xFFFF5E7A);
-        Color color2 = color1.withOpacity(0.7);
-
-        return {
-          'id': id,
-          'name': data['nom'] ?? 'Catégorie',
-          'emoji': emoji,
-          'colors': [color1, color2],
-        };
-      }).toList();
-
-      if (mounted) {
-        setState(() {
-          _categories = categories;
-        });
-      }
-    } catch (e) {
-      print('Erreur lors du chargement des catégories: $e');
-      _setDefaultCategories();
-    }
-  }
-
-  
-  String _getEmojiForCategory(String categoryName) {
-    final name = categoryName.toLowerCase();
-
-    if (name.contains('restaurant') || name.contains('resto')) {
-      return '🍽️';
-    } else if (name.contains('café') || name.contains('cafe') || name.contains('coffee')) {
-      return '☕';
-    } else if (name.contains('bar') || name.contains('lounge') || name.contains('pub')) {
-      return '🍻';
-    } else if (name.contains('plage') || name.contains('beach')) {
-      return '🏖️';
-    } else if (name.contains('musée') || name.contains('musee') || name.contains('museum')) {
-      return '🏛️';
-    } else if (name.contains('boutique') || name.contains('shop') || name.contains('shopping')) {
-      return '🛍️';
-    } else if (name.contains('parc') || name.contains('park') || name.contains('jardin')) {
-      return '🌳';
-    } else if (name.contains('hôtel') || name.contains('hotel')) {
-      return '🏨';
-    } else if (name.contains('cinéma') || name.contains('cinema') || name.contains('movie')) {
-      return '🎬';
-    } else if (name.contains('concert') || name.contains('music')) {
-      return '🎵';
-    } else if (name.contains('exposition') || name.contains('exhibition') || name.contains('art')) {
-      return '🎨';
-    } else if (name.contains('festival') || name.contains('fête') || name.contains('fete')) {
-      return '🎪';
-    } else if (name.contains('sport') || name.contains('match')) {
-      return '⚽';
-    } else if (name.contains('spectacle') || name.contains('théâtre') || name.contains('theatre')) {
-      return '🎭';
-    }
-    
-    return '📍';
-  }
-
-  void _setDefaultCategories() {
-    _categories = _defaultCategories;
-  }
-
-  Future<void> _loadPlaces() async {
-    if (!mounted) return;
-
-    setState(() {
-      _isLoadingPlaces = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final QuerySnapshot snapshot = await FirebaseFirestore.instance
-          .collection('lieux')
-          .where('visibilite', isEqualTo: true)
-          .limit(20)
-          .get();
-
-      final List<Map<String, dynamic>> places = snapshot.docs.map((doc) {
-        final data = doc.data() as Map<String, dynamic>;
-        return {
-          'id': doc.id,
-          'name': data['nom'] ?? 'Sans nom',
-          'category': data['categorieNom'] ?? 'Lieu',
-          'rating': (data['rating'] ?? 0).toDouble(),
-          'price': data['prixEntree'] != null
-              ? '${data['prixEntree']} FCFA'
-              : 'Gratuit',
-          'priceValue': data['prixEntree'] ?? 0,
-          'distance': '-- km', 
-          'image': data['photoCouverture'] ?? '',
-          'address': data['adresse'] ?? '',
-          'description': data['description'] ?? '',
-          'latitude': data['latitude'] ?? 0.0,
-          'longitude': data['longitude'] ?? 0.0,
-          'createdAt': data['createdAt'],
-        };
-      }).toList();
-
-      final trendingPlaces = List<Map<String, dynamic>>.from(places)
-        ..sort((a, b) => (b['rating'] ?? 0).compareTo(a['rating'] ?? 0));
-
-      final nearbyPlaces = List<Map<String, dynamic>>.from(places)
-        ..shuffle(); 
-
-      final newPlaces = List<Map<String, dynamic>>.from(places);
-      newPlaces.sort((a, b) {
-        final Timestamp? timeA = a['createdAt'] as Timestamp?;
-        final Timestamp? timeB = b['createdAt'] as Timestamp?;
-        if (timeA == null && timeB == null) return 0;
-        if (timeA == null) return 1;
-        if (timeB == null) return -1;
-        return timeB.compareTo(timeA); 
-      });
-
-      if (mounted) {
-        setState(() {
-          _places = places;
-          _trendingPlaces = trendingPlaces.take(10).toList();
-          _nearbyPlaces = nearbyPlaces.take(10).toList();
-          _newPlaces = newPlaces.take(10).toList();
-          _isLoadingPlaces = false;
-        });
-      }
-    } catch (e) {
-      print('Erreur lors du chargement des lieux: $e');
-      if (mounted) {
-        setState(() {
-          _errorMessage =
-              'Impossible de charger les lieux. Veuillez réessayer.';
-          _isLoadingPlaces = false;
-        });
-      }
-    }
-  }
-
   Future<void> _loadEvents() async {
     if (!mounted) return;
 
@@ -465,41 +149,7 @@ class _HomeScreenState extends State<HomeScreen>
     });
 
     try {
-      final now = Timestamp.now();
-      final QuerySnapshot snapshot = await FirebaseFirestore.instance
-          .collection('evenements')
-          .where('visibilite', isEqualTo: true)
-          .where('dateFin', isGreaterThan: now)
-          .orderBy('dateFin')
-          .limit(10)
-          .get();
-
-      final List<Map<String, dynamic>> events = snapshot.docs.map((doc) {
-        final data = doc.data() as Map<String, dynamic>;
-
-        String formattedDate = 'Date à venir';
-        if (data['dateDebut'] != null) {
-          final dateDebut = (data['dateDebut'] as Timestamp).toDate();
-          formattedDate =
-              '${dateDebut.day}/${dateDebut.month}/${dateDebut.year}';
-        }
-
-        return {
-          'id': doc.id,
-          'name': data['nom'] ?? 'Sans nom',
-          'category': data['categorieNom'] ?? 'Événement',
-          'price': data['prixEntree'] != null
-              ? '${data['prixEntree']} FCFA'
-              : 'Gratuit',
-          'priceValue': data['prixEntree'] ?? 0,
-          'date': formattedDate,
-          'image': data['photoCouverture'] ?? '',
-          'description': data['description'] ?? '',
-          'location': data['lieuNom'] ?? '',
-          'address': data['adresse'] ?? '',
-        };
-      }).toList();
-
+      final events = await _homeService.getEvents();
       if (mounted) {
         setState(() {
           _events = events;
@@ -516,14 +166,142 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  List<Map<String, dynamic>> _getFilteredPlaces() {
-    if (_selectedCategory == null) {
-      return _places;
+  Future<void> _loadNearbyPlaces() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingNearby = true;
+    });
+
+    try {
+      final places = await _homeService.getNearbyPlaces();
+      if (mounted) {
+        setState(() {
+          _nearbyPlaces = places;
+          _isLoadingNearby = false;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des lieux à proximité: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingNearby = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadNewPlaces() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingNew = true;
+    });
+
+    try {
+      final places = await _homeService.getNewPlaces();
+      if (mounted) {
+        setState(() {
+          _newPlaces = places;
+          _isLoadingNew = false;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des nouveaux lieux: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingNew = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadTrendingPlaces() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingTrending = true;
+    });
+
+    try {
+      final places = await _homeService.getTrendingPlaces();
+      if (mounted) {
+        setState(() {
+          _trendingPlaces = places;
+          _isLoadingTrending = false;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des lieux tendances: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingTrending = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadRecommendedPlaces() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingRecommended = true;
+    });
+
+    try {
+      final places = await _homeService.getRecommendedPlaces();
+      if (mounted) {
+        setState(() {
+          _recommendedPlaces = places;
+          _isLoadingRecommended = false;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des lieux recommandés: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingRecommended = false;
+        });
+      }
+    }
+  }
+
+  void _autoScrollPromo() {
+    if (!mounted || _promotions.isEmpty) return;
+
+    _currentPromoIndex = (_currentPromoIndex + 1) % _promotions.length;
+    if (_promoController.hasClients) {
+      _promoController.animateToPage(
+        _currentPromoIndex,
+        duration: Duration(milliseconds: 800),
+        curve: Curves.easeInOut,
+      );
     }
 
-    return _places
-        .where((place) => place['category'] == _selectedCategory)
-        .toList();
+    Future.delayed(Duration(seconds: 5), () {
+      _autoScrollPromo();
+    });
+  }
+
+  void _handleSearchResult(String query) {
+    if (query.isEmpty) return;
+
+    setState(() {
+      _showSearchPopup = false;
+    });
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SearchResultsScreen(query: query),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _promoController.dispose();
+    super.dispose();
   }
 
   @override
@@ -559,10 +337,8 @@ class _HomeScreenState extends State<HomeScreen>
             ? Brightness.light
             : Brightness.dark,
       ),
-      
       title: Container(),
       actions: [
-        
         IconButton(
           icon: Icon(Icons.search),
           onPressed: () {
@@ -599,33 +375,30 @@ class _HomeScreenState extends State<HomeScreen>
           end: Alignment.bottomCenter,
           colors: [
             Theme.of(context).colorScheme.primary.withOpacity(0.1),
-            Theme.of(context).colorScheme.surface,
+            Theme.of(context).colorScheme.background,
           ],
         ),
       ),
       child: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () async {
-            await Future.wait([
-              _loadCategories(),
-              _loadPlaces(),
-              _loadEvents(),
-            ]);
-          },
+          onRefresh: _loadData,
           child: ListView(
             physics: BouncingScrollPhysics(),
             padding: EdgeInsets.only(top: 10, bottom: 100),
             children: [
               _buildWelcomeSection(context),
               SizedBox(height: 10),
-              _buildPromoCarousel(context),
-              SizedBox(height: 25),
+              _promotions.isNotEmpty ?
+              _buildPromoCarousel(context) : SizedBox.shrink(),
+              _promotions.isNotEmpty ?
+              SizedBox(height: 25) : SizedBox.shrink(),
               _buildCategorySection(context),
               SizedBox(height: 20),
-              _buildEventSection(context),
-              SizedBox(height: 25),
+               _events.isNotEmpty ?
+              _buildEventSection(context) : SizedBox.shrink(),
+               _events.isNotEmpty ?
+              SizedBox(height: 25) : SizedBox.shrink(),
               _buildLocationSections(context),
-              
             ],
           ),
         ),
@@ -633,61 +406,7 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _buildCategoriesRow() {
-    
-    return Container(
-      height: 100,
-      margin: EdgeInsets.symmetric(vertical: 8),
-      child: _categories.isEmpty
-          ? Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: 10),
-              itemCount: _categories.length,
-              itemBuilder: (context, index) {
-                final category = _categories[index];
-                final isSelected = _selectedCategory == category['name'];
-
-                return Container(
-                  margin: EdgeInsets.only(right: 20),
-                  width: 65,
-                  child: GlassmorphicEmojiIcon(
-                    emoji: category['emoji'],
-                    label: category['name'],
-                    colors: isSelected
-                        ? [
-                            Theme.of(context).colorScheme.primary,
-                            Theme.of(context).colorScheme.secondary
-                          ]
-                        : category['colors'],
-                    size: 70,
-                    isSelected: isSelected,
-                    onTap: () {
-                      setState(() {
-                        if (_selectedCategory == category['name']) {
-                          _selectedCategory = null; 
-                        } else {
-                          _selectedCategory = category['name'];
-                        }
-                      });
-
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                              'Catégorie ${category['name']} ${isSelected ? 'désélectionnée' : 'sélectionnée'}'),
-                          duration: Duration(seconds: 1),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
-    );
-  }
-
   Widget _buildWelcomeSection(BuildContext context) {
-    
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Column(
@@ -733,9 +452,28 @@ class _HomeScreenState extends State<HomeScreen>
               ),
               TextButton(
                 onPressed: () {
-                  
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Voir toutes les promotions')),
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => GenericListScreen(
+                        title: 'Promotions',
+                        items: _promotions
+                            .map((promo) => {
+                                  'id': promo['placeId'],
+                                  'name': promo['placeName'],
+                                  'category': promo['placeCategory'],
+                                  'image': promo['image'],
+                                  'description': promo['description'],
+                                  'price':
+                                      'Réduction: ${promo['remiseValue']}${promo['remiseType'] == 'percentage' ? '%' : ' FCFA'}',
+                                })
+                            .toList(),
+                        type: 'place',
+                        loadMoreFunction: () async {
+                          return _homeService.getPromotions();
+                        },
+                      ),
+                    ),
                   );
                 },
                 child: Text('Voir tout'),
@@ -814,25 +552,23 @@ class _HomeScreenState extends State<HomeScreen>
 
   Widget _buildPromoCard(BuildContext context, Map<String, dynamic> promo) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    
-    
+
     String validUntilText = '';
     if (promo['validUntil'] != null) {
       final validUntil = (promo['validUntil'] as Timestamp).toDate();
-      validUntilText = 'Valable jusqu\'au ${validUntil.day}/${validUntil.month}/${validUntil.year}';
+      validUntilText =
+          'Valable jusqu\'au ${validUntil.day}/${validUntil.month}/${validUntil.year}';
     }
-    
-    
+
     String remiseText = '';
     if (promo['remiseType'] == 'percentage') {
       remiseText = '-${promo['remiseValue']}%';
     } else if (promo['remiseType'] == 'fixed') {
       remiseText = '-${promo['remiseValue']} FCFA';
     }
-    
+
     return GestureDetector(
       onTap: () {
-        
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -844,7 +580,6 @@ class _HomeScreenState extends State<HomeScreen>
         borderRadius: BorderRadius.circular(20),
         child: Stack(
           children: [
-            
             Positioned.fill(
               child: Container(
                 color: promo['color'].withOpacity(0.3),
@@ -875,8 +610,6 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
               ),
             ),
-            
-            
             Positioned.fill(
               child: Container(
                 decoration: BoxDecoration(
@@ -891,8 +624,6 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
               ),
             ),
-            
-            
             if (remiseText.isNotEmpty)
               Positioned(
                 top: 16,
@@ -920,8 +651,6 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ),
               ),
-            
-            
             Positioned(
               bottom: 0,
               left: 0,
@@ -931,7 +660,6 @@ class _HomeScreenState extends State<HomeScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
@@ -948,8 +676,6 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                     SizedBox(height: 8),
-                    
-                    
                     Text(
                       promo['title'],
                       style: TextStyle(
@@ -961,8 +687,6 @@ class _HomeScreenState extends State<HomeScreen>
                       overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(height: 4),
-                    
-                    
                     Text(
                       'Chez ${promo['placeName']}',
                       style: TextStyle(
@@ -971,10 +695,7 @@ class _HomeScreenState extends State<HomeScreen>
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    
                     SizedBox(height: 4),
-                    
-                    
                     if (validUntilText.isNotEmpty)
                       Text(
                         validUntilText,
@@ -984,10 +705,7 @@ class _HomeScreenState extends State<HomeScreen>
                           fontStyle: FontStyle.italic,
                         ),
                       ),
-                    
                     SizedBox(height: 8),
-                    
-                    
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -1034,7 +752,6 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildCategorySection(BuildContext context) {
-    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1070,89 +787,222 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _buildLocationSections(BuildContext context) {
-    
+  Widget _buildCategoriesRow() {
+    return Container(
+      height: 100,
+      margin: EdgeInsets.symmetric(vertical: 8),
+      child: _isLoadingCategories
+          ? Center(child: CircularProgressIndicator())
+          : ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 10),
+              itemCount: _categories.length,
+              itemBuilder: (context, index) {
+                final category = _categories[index];
+                final isSelected = _selectedCategory == category['name'];
+
+                return Container(
+                  margin: EdgeInsets.only(right: 20),
+                  width: 65,
+                  child: GlassmorphicEmojiIcon(
+                    emoji: category['emoji'],
+                    label: category['name'],
+                    colors: isSelected
+                        ? [
+                            Theme.of(context).colorScheme.primary,
+                            Theme.of(context).colorScheme.secondary
+                          ]
+                        : category['colors'],
+                    size: 70,
+                    isSelected: isSelected,
+                    onTap: () {
+                      setState(() {
+                        if (_selectedCategory == category['name']) {
+                          _selectedCategory = null;
+                        } else {
+                          _selectedCategory = category['name'];
+                        }
+                      });
+                    },
+                  ),
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildEventSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        
-        _buildPlacesSection(
-          context,
-          title: 'Recommandés pour vous',
-          places: _getFilteredPlaces(),
-          isLoading: _isLoadingPlaces,
-          errorMessage: _errorMessage,
-          onSeeAllPressed: () {
-            
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Voir tous les lieux recommandés')),
-            );
-          },
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Événements à venir',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => GenericListScreen(
+                        title: 'Événements à venir',
+                        items: _events,
+                        type: 'event',
+                        loadMoreFunction: () async {
+                          return _homeService.getEvents();
+                        },
+                      ),
+                    ),
+                  );
+                },
+                child: Text('Voir tout'),
+              ),
+            ],
+          ),
         ),
-
-        SizedBox(height: 20),
-
-        
-        _buildPlacesSection(
-          context,
-          title: 'À proximité',
-          places: _nearbyPlaces,
-          isLoading: _isLoadingPlaces,
-          errorMessage: _errorMessage,
-          onSeeAllPressed: () {
-            
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Voir tous les lieux à proximité')),
-            );
-          },
-        ),
-
-        SizedBox(height: 20),
-
-        
-        _buildPlacesSection(
-          context,
-          title: 'Tendances',
-          places: _trendingPlaces,
-          isLoading: _isLoadingPlaces,
-          errorMessage: _errorMessage,
-          onSeeAllPressed: () {
-            
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Voir tous les lieux tendances')),
-            );
-          },
-        ),
-
-        SizedBox(height: 20),
-
-        
-        _buildPlacesSection(
-          context,
-          title: 'Nouveautés',
-          places: _newPlaces,
-          isLoading: _isLoadingPlaces,
-          errorMessage: _errorMessage,
-          onSeeAllPressed: () {
-            
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Voir tous les nouveaux lieux')),
-            );
-          },
+        SizedBox(height: 10),
+        SizedBox(
+          height: 327,
+          child: _isLoadingEvents
+              ? Center(child: CircularProgressIndicator())
+              : _events.isEmpty
+                  ? Center(child: Text('Aucun événement à venir'))
+                  : _buildEventsList(context, _events),
         ),
       ],
     );
   }
+
+  Widget _buildLocationSections(BuildContext context) {
+    
+    List<Widget> sections = [];
+
+    
+    if (!_isLoadingNearby && _nearbyPlaces.length >= 2) {
+      sections.add(_buildPlacesSection(
+        context,
+        title: 'À proximité',
+        places: _nearbyPlaces,
+        isLoading: _isLoadingNearby,
+        onSeeAllPressed: () =>
+            _navigateToSeeAll('À proximité', _nearbyPlaces, 'place'),
+      ));
+      sections.add(SizedBox(height: 20));
+    }
+
+    
+    if (!_isLoadingNew && _newPlaces.isNotEmpty && sections.length < 5) {
+      sections.add(_buildPlacesSection(
+        context,
+        title: 'Nouveautés',
+        places: _newPlaces,
+        isLoading: _isLoadingNew,
+        onSeeAllPressed: () =>
+            _navigateToSeeAll('Nouveautés', _newPlaces, 'place'),
+      ));
+      sections.add(SizedBox(height: 20));
+    }
+
+    
+    if (!_isLoadingTrending &&
+        _trendingPlaces.isNotEmpty &&
+        sections.length < 5) {
+      sections.add(_buildPlacesSection(
+        context,
+        title: 'Tendances',
+        places: _trendingPlaces,
+        isLoading: _isLoadingTrending,
+        onSeeAllPressed: () =>
+            _navigateToSeeAll('Tendances', _trendingPlaces, 'place'),
+      ));
+      sections.add(SizedBox(height: 20));
+    }
+
+    
+    if (!_isLoadingRecommended &&
+        _recommendedPlaces.isNotEmpty &&
+        sections.length < 5) {
+      sections.add(_buildPlacesSection(
+        context,
+        title: 'Recommandés pour vous',
+        places: _recommendedPlaces,
+        isLoading: _isLoadingRecommended,
+        onSeeAllPressed: () => _navigateToSeeAll(
+            'Recommandés pour vous', _recommendedPlaces, 'place'),
+      ));
+    }
+
+    
+    if (sections.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 30),
+          child: Text(
+            'Chargement des lieux...',
+            style: TextStyle(
+              color: Colors.grey[600],
+              fontSize: 14,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start, children: sections);
+  }
+
+  void _navigateToSeeAll(
+    String title, List<Map<String, dynamic>> items, String type) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => GenericListScreen(
+        title: title,
+        items: items,
+        type: type,
+        loadMoreFunction: () async {
+          if (title == 'À proximité') {
+            return _homeService.getAllNearbyPlaces();
+          } else if (title == 'Nouveautés') {
+            return _homeService.getAllNewPlaces();
+          } else if (title == 'Tendances') {
+            return _homeService.getAllTrendingPlaces();
+          } else if (title == 'Recommandés pour vous') {
+            return _homeService.getAllRecommendedPlaces();
+          } else if (title == 'Événements à venir') {
+            return _homeService.getAllEvents();
+          } else if (title == 'Promotions') {
+            return _homeService.getAllPromotions();
+          } else if (title.startsWith('Catégorie:')) {
+            final categoryName = title.substring('Catégorie: '.length);
+            return _homeService.getFilteredPlaces(categoryName);
+          }
+          return [];
+        },
+        categoryFilter: title.startsWith('Catégorie:') 
+            ? title.substring('Catégorie: '.length) 
+            : null,
+      ),
+    ),
+  );
+}
 
   Widget _buildPlacesSection(
     BuildContext context, {
     required String title,
     required List<Map<String, dynamic>> places,
     required bool isLoading,
-    String? errorMessage,
-    VoidCallback? onSeeAllPressed,
+    required VoidCallback onSeeAllPressed,
   }) {
-    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1175,89 +1025,84 @@ class _HomeScreenState extends State<HomeScreen>
             ],
           ),
         ),
-
         SizedBox(height: 10),
-
-        
         SizedBox(
           height: 327,
           child: isLoading
               ? Center(child: CircularProgressIndicator())
-              : errorMessage != null
-                  ? Center(child: Text(errorMessage))
-                  : places.isEmpty
-                      ? Center(
-                          child: Text(
-                            _selectedCategory != null
-                                ? 'Aucun lieu dans la catégorie $_selectedCategory'
-                                : 'Aucun lieu disponible',
-                            style: TextStyle(
-                              color: Colors.grey[600],
-                              fontSize: 14,
-                            ),
-                          ),
-                        )
-                      : _buildPlacesList(context, places),
+              : places.isEmpty
+                  ? Center(
+                      child: Text(
+                        _selectedCategory != null
+                            ? 'Aucun lieu dans la catégorie $_selectedCategory'
+                            : 'Aucun lieu disponible',
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontSize: 14,
+                        ),
+                      ),
+                    )
+                  : _buildPlacesList(context, places),
         ),
       ],
     );
   }
 
-  Widget _buildEventSection(BuildContext context) {
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  void _showLocationDebugDialog(BuildContext context, Map<String, dynamic> result) {
+  final bool success = result['success'];
+  final String message = result['message'];
+  final dynamic data = result['data'];
+  
+  showDialog(
+    context: context,
+    builder: (BuildContext context) {
+      return AlertDialog(
+        title: Text(success ? 'Position utilisateur' : 'Erreur'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'Événements à venir',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              TextButton(
-                onPressed: () {},
-                child: Text('Voir tout'),
-              ),
+              Text(message),
+              SizedBox(height: 10),
+              if (success && data != null) ...[
+                Text('Latitude: ${data['latitude']}',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                Text('Longitude: ${data['longitude']}', 
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                Divider(),
+                Text('Précision: ${data['accuracy']} mètres'),
+                Text('Altitude: ${data['altitude']} mètres'),
+                Text('Vitesse: ${data['speed']} m/s'),
+                if (data['timestamp'] != null)
+                  Text('Horodatage: ${data['timestamp']}'),
+              ],
             ],
           ),
         ),
-        SizedBox(height: 10),
-
-        
-        SizedBox(
-          height: 327,
-          child: _isLoadingEvents
-              ? Center(child: CircularProgressIndicator())
-              : _events.isEmpty
-                  ? Center(child: Text('Aucun événement à venir'))
-                  : _buildEventsList(context, _events),
-        ),
-      ],
-    );
-  }
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+            child: Text('Fermer'),
+          ),
+          if (success && data != null)
+            TextButton(
+              onPressed: () {
+                final url = 'https://www.google.com/maps/search/?api=1&query=${data['latitude']},${data['longitude']}';
+                launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+              },
+              child: Text('Ouvrir Maps'),
+            ),
+        ],
+      );
+    },
+  );
+}
 
   Widget _buildPlacesList(
       BuildContext context, List<Map<String, dynamic>> places) {
-    if (places.isEmpty) {
-      return Center(
-        child: Text(
-          _selectedCategory != null
-              ? 'Aucun lieu dans la catégorie $_selectedCategory'
-              : 'Aucun lieu disponible',
-          style: TextStyle(
-            color: Colors.grey[600],
-            fontSize: 14,
-          ),
-        ),
-      );
-    }
-
     return ListView.builder(
       scrollDirection: Axis.horizontal,
       padding: EdgeInsets.all(16),
@@ -1301,17 +1146,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         ],
       ),
-      child: GestureDetector(
-        onTap: () {
-          
-          Navigator.push(
-            context, 
-            MaterialPageRoute(
-              builder: (context) => PlaceDetailScreen(placeId: place['id']),
-            ),
-          );
-        },
-        child: ClipRRect(
+      child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1333,8 +1168,8 @@ class _HomeScreenState extends State<HomeScreen>
                                       .colorScheme
                                       .primary
                                       .withOpacity(0.1),
-                                  child:
-                                      Center(child: CircularProgressIndicator()),
+                                  child: Center(
+                                      child: CircularProgressIndicator()),
                                 );
                               },
                               errorBuilder: (context, error, stackTrace) =>
@@ -1346,8 +1181,9 @@ class _HomeScreenState extends State<HomeScreen>
                                 child: Center(
                                   child: Icon(
                                     Icons.image_not_supported_outlined,
-                                    color:
-                                        isDark ? Colors.white70 : Colors.black54,
+                                    color: isDark
+                                        ? Colors.white70
+                                        : Colors.black54,
                                   ),
                                 ),
                               ),
@@ -1360,7 +1196,8 @@ class _HomeScreenState extends State<HomeScreen>
                               child: Center(
                                 child: Icon(
                                   Icons.place,
-                                  color: isDark ? Colors.white70 : Colors.black54,
+                                  color:
+                                      isDark ? Colors.white70 : Colors.black54,
                                 ),
                               ),
                             ),
@@ -1471,11 +1308,11 @@ class _HomeScreenState extends State<HomeScreen>
                     SizedBox(height: 8),
                     OutlinedButton(
                       onPressed: () {
-                        
                         Navigator.push(
-                          context, 
+                          context,
                           MaterialPageRoute(
-                            builder: (context) => PlaceDetailScreen(placeId: place['id']),
+                            builder: (context) =>
+                                PlaceDetailScreen(placeId: place['id']),
                           ),
                         );
                       },
@@ -1497,23 +1334,13 @@ class _HomeScreenState extends State<HomeScreen>
             ],
           ),
         ),
-      ),
     );
   }
 
   Widget _buildEventCard(BuildContext context, Map<String, dynamic> event) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => PageDetailEvenement(evenementId: event['id']),
-          ),
-        );
-      },
-      child: Container(
+    return Container(
         width: 280,
         margin: EdgeInsets.only(right: 16),
         decoration: BoxDecoration(
@@ -1607,7 +1434,6 @@ class _HomeScreenState extends State<HomeScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
@@ -1627,8 +1453,6 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                     SizedBox(height: 8),
-
-                    
                     Text(
                       event['name'],
                       style: TextStyle(
@@ -1639,8 +1463,6 @@ class _HomeScreenState extends State<HomeScreen>
                       overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(height: 4),
-
-                    
                     Row(
                       children: [
                         Icon(
@@ -1658,8 +1480,6 @@ class _HomeScreenState extends State<HomeScreen>
                       ],
                     ),
                     SizedBox(height: 4),
-
-                    
                     Row(
                       children: [
                         Icon(
@@ -1681,15 +1501,13 @@ class _HomeScreenState extends State<HomeScreen>
                       ],
                     ),
                     SizedBox(height: 8),
-
-                    
                     OutlinedButton(
                       onPressed: () {
-                        
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => PageDetailEvenement(evenementId: event['id']),
+                            builder: (context) =>
+                                PageDetailEvenement(evenementId: event['id']),
                           ),
                         );
                       },
@@ -1712,7 +1530,6 @@ class _HomeScreenState extends State<HomeScreen>
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }

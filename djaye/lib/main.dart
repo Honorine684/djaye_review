@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/firebase_options.dart';
 import 'package:djaye/pages/auth/redirection_page.dart';
 import 'package:djaye/pages/community/enhanced_community_screen.dart';
-import 'package:djaye/pages/home/home1.dart';
+import 'package:djaye/pages/home/home.dart';
 import 'package:djaye/pages/mood/mood_selection_screen.dart';
 import 'package:djaye/pages/parcours/parcours_creation_page.dart';
 import 'package:djaye/pages/parcours/parcours_screen.dart';
@@ -174,15 +174,11 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     
     _screens = [
       HomeScreen(),
-      // UserHomePage(),
-      // MesTicketsScreen(),
       ParcoursScreen(parcours: _testParcours), 
-      // DailyBalanceScreen(),
       // CommunityScreen(),
       EnhancedCommunityScreen(),
       // NotificationsScreen(),
       ProfilePage(),
-      // UserSearchScreen(),
     ];
   }
 
