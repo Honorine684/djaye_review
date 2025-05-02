@@ -125,13 +125,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
       final hasAttended =
           await _feedbackService.hasUserAttendedEvent(widget.evenementId);
 
-      final reviews =
-          await _feedbackService.getEventReviews(widget.evenementId);
-      final hasRated =
-          await _feedbackService.hasUserRatedEvent(widget.evenementId);
-      final hasAttended =
-          await _feedbackService.hasUserAttendedEvent(widget.evenementId);
-
       setState(() {
         _reviews = reviews;
         _hasUserRated = hasRated;
@@ -152,9 +145,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
 
 
     try {
-      final result =
-          await _feedbackService.markEventAsAttended(widget.evenementId);
-
       final result =
           await _feedbackService.markEventAsAttended(widget.evenementId);
 
