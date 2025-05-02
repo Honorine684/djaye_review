@@ -1,10 +1,16 @@
-import 'package:djaye/arriereplanAnimer.dart';
-import 'package:djaye/auth/connexion.dart';
+import 'package:djaye/widgets/onbording/animate_background.dart';
 import 'package:flutter/material.dart';
 import 'package:glass_kit/glass_kit.dart';
 
 class Onboardingpage extends StatefulWidget {
-  const Onboardingpage({super.key});
+  final VoidCallback onCompleted;
+  final VoidCallback onSkip;
+
+  const Onboardingpage({
+    super.key,
+    required this.onCompleted,
+    required this.onSkip,
+  });
 
   @override
   State<Onboardingpage> createState() => _OnboardingpageState();
@@ -13,10 +19,8 @@ class Onboardingpage extends StatefulWidget {
 class _OnboardingpageState extends State<Onboardingpage>
     with TickerProviderStateMixin {
   final PageController _controller = PageController();
-  int _currentPage = 0;
   AnimationController? _moodController;
-AnimationController? _parcoursController;
-
+  AnimationController? _parcoursController;
 
   final List<Map<String, String>> onboardingData = [
     {
@@ -29,7 +33,7 @@ AnimationController? _parcoursController;
     },
     {
       'title': "Kiffe ta journée",
-      'desc': "Réserve, partage et découvre sans prise de tête. DJAYE s’occupe du reste.",
+      'desc': "Réserve, partage et découvre sans prise de tête. DJAYE s'occupe du reste.",
     },
   ];
 
@@ -51,54 +55,54 @@ AnimationController? _parcoursController;
   void dispose() {
     _moodController?.dispose();
     _parcoursController?.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   Widget _buildAnimatedIllustration(int index) {
     switch (index) {
-     case 0:
-  return _moodController != null
-      ? ScaleTransition(
-          scale: Tween(begin: 1.0, end: 1.2).animate(
-            CurvedAnimation(parent: _moodController!, curve: Curves.easeInOut),
-          ),
-          child: Icon(Icons.explore, size: 100, color: Colors.purpleAccent.shade100),
-        )
-      : const SizedBox();
+      case 0:
+        return _moodController != null
+            ? ScaleTransition(
+                scale: Tween(begin: 1.0, end: 1.2).animate(
+                  CurvedAnimation(parent: _moodController!, curve: Curves.easeInOut),
+                ),
+                child: Icon(Icons.explore, size: 100, color: Colors.purpleAccent.shade100),
+              )
+            : const SizedBox();
       case 1:
-  return _parcoursController != null
-      ? SizedBox(
-          height: 100,
-          child: AnimatedBuilder(
-            animation: _parcoursController!,
-            builder: (context, child) {
-              double progress = _parcoursController!.value;
-              return Stack(
-                alignment: Alignment.centerLeft,
-                children: [
-                  Container(
-                    width: 200,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: Colors.white30,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  Positioned(
-                    left: 200 * progress,
-                    child: const Icon(
-                      Icons.location_on,
-                      color: Colors.white,
-                      size: 30,
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        )
-      : const SizedBox();
-
+        return _parcoursController != null
+            ? SizedBox(
+                height: 100,
+                child: AnimatedBuilder(
+                  animation: _parcoursController!,
+                  builder: (context, child) {
+                    double progress = _parcoursController!.value;
+                    return Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [
+                        Container(
+                          width: 200,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: Colors.white30,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        Positioned(
+                          left: 200 * progress,
+                          child: const Icon(
+                            Icons.location_on,
+                            color: Colors.white,
+                            size: 30,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              )
+            : const SizedBox();
       case 2:
         return const Icon(Icons.celebration, size: 100, color: Colors.pinkAccent);
       default:
@@ -111,17 +115,30 @@ AnimationController? _parcoursController;
     return AnimatedBackgroundDJAYE(
       child: Scaffold(
         backgroundColor: Colors.transparent,
+        floatingActionButton: Padding(
+          padding: const EdgeInsets.only(bottom: 20),
+          child: FloatingActionButton(
+  onPressed: () {
+    _controller.animateToPage(
+      onboardingData.length - 1,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.ease,
+    );
+  },
+  backgroundColor: Colors.white.withOpacity(0.2),
+  child: const Text("Suivant", style: TextStyle(color: Colors.white)),
+),
+
+        ),
         body: Center(
           child: PageView.builder(
-  controller: _controller,
-  itemCount: onboardingData.length,
-  onPageChanged: (value) {
-    setState(() => _currentPage = value);
-    if (value == 1 && _parcoursController != null) {
-      _parcoursController!.forward(from: 0);
-    }
-  },
-
+            controller: _controller,
+            itemCount: onboardingData.length,
+            onPageChanged: (value) {
+              if (value == 1 && _parcoursController != null) {
+                _parcoursController!.forward(from: 0);
+              }
+            },
             itemBuilder: (context, index) {
               final data = onboardingData[index];
               return Padding(
@@ -171,13 +188,7 @@ AnimationController? _parcoursController;
                         const SizedBox(height: 30),
                         if (index == onboardingData.length - 1)
                           ElevatedButton(
-                            onPressed: () {
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (_) => const Connexion()),
-                              );
-                            },
+                            onPressed: widget.onCompleted,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(
@@ -186,7 +197,7 @@ AnimationController? _parcoursController;
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            child: const Text("C’est parti !",
+                            child: const Text("C'est parti !",
                                 style: TextStyle(color: Colors.black)),
                           )
                       ],

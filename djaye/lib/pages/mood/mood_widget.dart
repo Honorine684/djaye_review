@@ -9,10 +9,10 @@ class CurrentMoodWidget extends StatefulWidget {
   final double size;
   
   const CurrentMoodWidget({
-    Key? key,
+    super.key,
     this.showChangeOption = true,
     this.size = 80,
-  }) : super(key: key);
+  });
 
   @override
   State<CurrentMoodWidget> createState() => _CurrentMoodWidgetState();
@@ -144,7 +144,7 @@ class _CurrentMoodWidgetState extends State<CurrentMoodWidget> with SingleTicker
 }
 
 class MoodBasedSuggestions extends StatefulWidget {
-  const MoodBasedSuggestions({Key? key}) : super(key: key);
+  const MoodBasedSuggestions({super.key});
 
   @override
   State<MoodBasedSuggestions> createState() => _MoodBasedSuggestionsState();

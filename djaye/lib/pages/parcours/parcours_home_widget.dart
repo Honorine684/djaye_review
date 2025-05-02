@@ -5,7 +5,7 @@ import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class ParcoursSuggestionsWidget extends StatefulWidget {
-  const ParcoursSuggestionsWidget({Key? key}) : super(key: key);
+  const ParcoursSuggestionsWidget({super.key});
 
   @override
   State<ParcoursSuggestionsWidget> createState() => _ParcoursSuggestionsWidgetState();
@@ -247,7 +247,7 @@ class _ParcoursSuggestionsWidgetState extends State<ParcoursSuggestionsWidget> {
                     ),
                     _buildInfoItem(
                       icon: Icons.account_balance_wallet,
-                      value: "${parcours.budgetTotal.toStringAsFixed(0)}",
+                      value: parcours.budgetTotal.toStringAsFixed(0),
                       label: "FCFA",
                     ),
                   ],
@@ -476,10 +476,10 @@ class AnimatedCard extends StatelessWidget {
   final int delay;
   
   const AnimatedCard({
-    Key? key,
+    super.key,
     required this.child,
     this.delay = 0,
-  }) : super(key: key);
+  });
   
   @override
   Widget build(BuildContext context) {

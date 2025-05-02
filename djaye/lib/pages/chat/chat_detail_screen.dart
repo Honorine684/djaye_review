@@ -16,13 +16,13 @@ class ChatDetailScreen extends StatefulWidget {
   final bool isGroup;
 
   const ChatDetailScreen({
-    Key? key,
+    super.key,
     required this.chatId,
     required this.recipientId,
     required this.recipientName,
     this.recipientAvatar = '',
     this.isGroup = false,
-  }) : super(key: key);
+  });
 
   @override
   _ChatDetailScreenState createState() => _ChatDetailScreenState();

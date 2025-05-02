@@ -1,6 +1,6 @@
 import 'package:djaye/pages/auth/connexion.dart';
-import 'package:djaye/pages/onboarding/onboarding.dart';
 import 'package:djaye/pages/splash/splash_screen.dart';
+import 'package:djaye/widgets/onbording/onbording_page.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,9 +64,21 @@ class _RedirectionPageState extends State<RedirectionPage> {
           );
         }
         else if (_showOnboarding) {
-          return OnboardingScreen(
-            onCompleted: _completeOnboarding,
-            onSkip: _completeOnboarding,
+          return Onboardingpage(
+            onCompleted: () {
+              _completeOnboarding();
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const Connexion()),
+              );
+            },
+            onSkip: () {
+              _completeOnboarding();
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const Connexion()),
+              );
+            },
           );
         } 
         else if (snapshot.hasData) {

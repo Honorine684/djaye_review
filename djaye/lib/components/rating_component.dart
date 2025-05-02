@@ -9,19 +9,19 @@ class RatingBar extends StatelessWidget {
   final Color? inactiveColor;
 
   const RatingBar({
-    Key? key,
+    super.key,
     required this.rating,
     this.size = 24.0,
     this.isEditable = false,
     this.onRatingChanged,
     this.activeColor,
     this.inactiveColor,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
-    final Color _activeColor = activeColor ?? Colors.amber;
-    final Color _inactiveColor = inactiveColor ?? Colors.grey[300]!;
+   /* final Color activeColor = activeColor;
+    final Color inactiveColor = inactiveColor;*/
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -35,7 +35,7 @@ class RatingBar extends StatelessWidget {
                     ? Icons.star_half
                     : Icons.star_border,
             size: size,
-            color: index < rating ? _activeColor : _inactiveColor,
+            color: index < rating ? activeColor : inactiveColor,
           ),
         );
       }),
@@ -50,12 +50,12 @@ class RatingDialog extends StatefulWidget {
   final String? initialReview;
 
   const RatingDialog({
-    Key? key,
+    super.key,
     required this.title,
     required this.onSubmitted,
     this.initialRating = 0.0,
     this.initialReview,
-  }) : super(key: key);
+  });
 
   @override
   _RatingDialogState createState() => _RatingDialogState();
@@ -173,14 +173,14 @@ class ReviewCard extends StatelessWidget {
   final bool isCurrentUser;
 
   const ReviewCard({
-    Key? key,
+    super.key,
     required this.userName,
     this.userPhoto,
     required this.rating,
     required this.comment,
     required this.date,
     this.isCurrentUser = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -328,12 +328,12 @@ class ReviewsSection extends StatelessWidget {
   final String currentUserId;
 
   const ReviewsSection({
-    Key? key,
+    super.key,
     required this.reviews,
     required this.onAddReview,
     required this.hasUserReviewed,
     required this.currentUserId,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

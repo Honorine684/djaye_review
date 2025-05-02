@@ -6,7 +6,7 @@ import 'package:timeago/timeago.dart' as timeago;
 import 'package:djaye/components/glassmorphic_container.dart';
 
 class FriendRequestScreen extends StatefulWidget {
-  const FriendRequestScreen({Key? key}) : super(key: key);
+  const FriendRequestScreen({super.key});
 
   @override
   _FriendRequestScreenState createState() => _FriendRequestScreenState();

@@ -11,11 +11,11 @@ class ActiveFriendsList extends StatefulWidget {
   final int maxItems;
   
   const ActiveFriendsList({
-    Key? key,
+    super.key,
     this.itemSize = 80,
     this.showOfflineFriends = true,
     this.maxItems = 10,
-  }) : super(key: key);
+  });
 
   @override
   State<ActiveFriendsList> createState() => _ActiveFriendsListState();
@@ -130,7 +130,7 @@ class _ActiveFriendsListState extends State<ActiveFriendsList> with SingleTicker
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Container(
+      return SizedBox(
         height: widget.itemSize + 30,
         child: Center(
           child: CircularProgressIndicator(),
@@ -139,7 +139,7 @@ class _ActiveFriendsListState extends State<ActiveFriendsList> with SingleTicker
     }
     
     if (_friends.isEmpty) {
-      return Container(
+      return SizedBox(
         height: widget.itemSize + 30,
         child: Center(
           child: Column(
@@ -164,7 +164,7 @@ class _ActiveFriendsListState extends State<ActiveFriendsList> with SingleTicker
       );
     }
     
-    return Container(
+    return SizedBox(
       height: widget.itemSize + 30,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,

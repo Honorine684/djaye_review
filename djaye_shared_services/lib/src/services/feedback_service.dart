@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 class FeedbackService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -479,7 +478,7 @@ class FeedbackService {
       return docRef.id;
     } catch (e) {
       print('Erreur lors de la recherche/création de salle de chat: $e');
-      throw e;
+      rethrow;
     }
   }
   

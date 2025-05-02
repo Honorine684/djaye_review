@@ -12,72 +12,123 @@ class Auth {
   Stream<User?> get authStateChange => _firebaseAuth.authStateChanges();
 
   Future<void> createUserWithEmailAndPassword({
-    required String nom,
-    required String prenom,
-    required String email,
-    required String password,
-    required String role,
-    String? pseudo,
-    String? photo = '',
-    String? phone = '',
-    String? location = '',
-    String? website = '',
-  }) async {
-    try {
-      if (password.length < 6) {
+  required String nom,
+  required String prenom,
+  required String email,
+  required String password,
+  required String role,
+  String? pseudo,
+  String? photo = '',
+  String? phone = '',
+  String? location = '',
+  String? website = '',
+}) async {
+  try {
+    if (nom.isEmpty || nom.length < 2) {
+      throw FirebaseAuthException(
+        code: 'invalid-name',
+        message: 'Le nom doit contenir au moins 2 caractères',
+      );
+    }
+
+    if (prenom.isEmpty || prenom.length < 2) {
+      throw FirebaseAuthException(
+        code: 'invalid-surname',
+        message: 'Le prénom doit contenir au moins 2 caractères',
+      );
+    }
+
+    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      throw FirebaseAuthException(
+        code: 'invalid-email',
+        message: 'Adresse email invalide',
+      );
+    }
+
+    if (password.length < 6) {
+      throw FirebaseAuthException(
+        code: 'weak-password',
+        message: 'Le mot de passe doit contenir au moins 6 caractères',
+      );
+    }
+
+    if (role == 'client') {
+      if (pseudo == null || pseudo.isEmpty) {
         throw FirebaseAuthException(
-          code: 'weak-password',
-          message: 'Le mot de passe doit contenir au moins 6 caractères',
+          code: 'missing-pseudo',
+          message: 'Le pseudo est obligatoire pour le rôle client',
         );
       }
 
-      if (role == 'client') {
-        if (pseudo == null || pseudo.isEmpty) {
-          throw Exception("Le pseudo est obligatoire pour le rôle client.");
-        }
-
-        final exists = await isPseudoTaken(pseudo);
-        if (exists) {
-          throw Exception("Ce pseudo est déjà utilisé.");
-        }
+      if (pseudo.length < 3) {
+        throw FirebaseAuthException(
+          code: 'invalid-pseudo',
+          message: 'Le pseudo doit contenir au moins 3 caractères',
+        );
       }
 
-      UserCredential userCredential =
-          await _firebaseAuth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-
-      if (userCredential.user != null) {
-        final userData = {
-          'nom': nom,
-          'prenom': prenom,
-          'email': email,
-          'photo': photo,
-          'role': role,
-          'phone': phone,
-          'location': location,
-          'website': website,
-          'timestamp': Timestamp.now(),
-          if (pseudo != null && pseudo.isNotEmpty)
-            'pseudo': pseudo, 
-        };
-
-        await firestore
-            .collection('users')
-            .doc(userCredential.user!.uid)
-            .set(userData);
-
-        await saveFCMToken(userCredential.user!.uid);
+      if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(pseudo)) {
+        throw FirebaseAuthException(
+          code: 'invalid-pseudo-chars',
+          message: 'Le pseudo ne peut contenir que des lettres, chiffres et _',
+        );
       }
-    } on FirebaseAuthException catch (e) {
-      print("Erreur d'authentification: ${e.message}");
-      rethrow;
-    } catch (e) {
-      print("Erreur lors de la création de l'utilisateur: $e");
-      rethrow;
+
+      final exists = await isPseudoTaken(pseudo);
+      if (exists) {
+        throw FirebaseAuthException(
+          code: 'pseudo-taken',
+          message: 'Ce pseudo est déjà utilisé',
+        );
+      }
     }
+
+    // Validation du téléphone si fourni
+    if (phone != null && phone.isNotEmpty && !RegExp(r'^[0-9]{9,15}$').hasMatch(phone)) {
+      throw FirebaseAuthException(
+        code: 'invalid-phone',
+        message: 'Numéro de téléphone invalide',
+      );
+    }
+
+    UserCredential userCredential =
+        await _firebaseAuth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+
+    if (userCredential.user != null) {
+      final userData = {
+        'nom': nom,
+        'prenom': prenom,
+        'email': email,
+        'photo': photo,
+        'role': role,
+        'phone': phone,
+        'location': location,
+        'website': website,
+        'timestamp': Timestamp.now(),
+        if (pseudo != null && pseudo.isNotEmpty) 'pseudo': pseudo, 
+      };
+
+      await firestore
+          .collection('users')
+          .doc(userCredential.user!.uid)
+          .set(userData);
+
+      await saveFCMToken(userCredential.user!.uid);
+    }
+  } on FirebaseAuthException catch (e) {
+    print("Erreur d'authentification: ${e.message}");
+    rethrow;
+  } catch (e) {
+    print("Erreur lors de la création de l'utilisateur: $e");
+    throw FirebaseAuthException(
+      code: 'registration-failed',
+      message: 'Échec de l\'inscription. Veuillez réessayer.',
+    );
   }
+}
 
   Future<void> signinWithEmailAndPassword(String email, String password) async {
     try {
@@ -272,4 +323,27 @@ class Auth {
   User? getCurrentUser() {
     return _firebaseAuth.currentUser;
   }
+    Future<void> sendPasswordResetEmail(String email) async {
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      throw _handleFirebaseError(e);
+    } catch (e) {
+      throw Exception("Une erreur inattendue s'est produite");
+    }
+  }
+
+  String _handleFirebaseError(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'user-not-found':
+        return "Aucun utilisateur trouvé avec cet email";
+      case 'invalid-email':
+        return "L'adresse email est invalide";
+      case 'too-many-requests':
+        return "Trop de demandes. Veuillez réessayer plus tard";
+      default:
+        return "Erreur lors de l'envoi de l'email: ${e.message}";
+    }
+  }
 }
+

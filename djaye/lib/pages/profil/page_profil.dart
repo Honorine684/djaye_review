@@ -7,6 +7,7 @@ import 'package:djaye/pages/tickets/mes_tickets.dart';
 import 'package:djaye/pages/wallet/wallet_screen.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye/providers/theme_provider.dart';
+import 'package:djaye/widgets/onbording/user_guide_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -582,21 +583,21 @@ class ProfilePageState extends State<ProfilePage> {
           }, isBeginning: false, isEnd: false),
           const SizedBox(height: 5),
 
-         /*  _buildUtilityItem(
+          _buildUtilityItem(
             context,
-            icon: Icons.bar_chart_outlined,
+            icon: Icons.person,
             iconColor: Colors.purple.shade300,
-            title: 'Usage Analytics',
+            title: 'Votre guide',
             onTap: () {
-              
-              print('Usage Analytics tapped');
+              Navigator.push(context, MaterialPageRoute(builder: (context)=>const EnhancedUserGuideScreen() ));
+             
             },
             isBeginning: false,
             isEnd: false,
           ),
           const SizedBox(height: 5),
 
-          _buildUtilityItem(
+         /* _buildUtilityItem(
             context,
             icon: Icons.chat_bubble_outline,
             iconColor: Colors.blue.shade300,

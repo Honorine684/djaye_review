@@ -6,10 +6,10 @@ class TicketSelectionWidget extends StatefulWidget {
   final Function(Map<String, dynamic>) onTicketSelected;
 
   const TicketSelectionWidget({
-    Key? key,
+    super.key,
     required this.eventId,
     required this.onTicketSelected,
-  }) : super(key: key);
+  });
 
   @override
   State<TicketSelectionWidget> createState() => _TicketSelectionWidgetState();

@@ -13,7 +13,7 @@ import 'package:pdf/widgets.dart' as pw;
 class TicketDetailScreen extends StatelessWidget {
   final String reservationId;
   
-  const TicketDetailScreen({Key? key, required this.reservationId}) : super(key: key);
+  const TicketDetailScreen({super.key, required this.reservationId});
   
   Future<File> genererTicketPDF(String reservationId) async {
     //

@@ -10,13 +10,13 @@ class EnhancedGlassmorphicNavBar extends StatelessWidget {
   final NotchSmoothness notchSmoothness;
   
   const EnhancedGlassmorphicNavBar({
-    Key? key,
+    super.key,
     required this.iconList,
     required this.activeIconList,
     required this.activeIndex,
     required this.onTap,
     this.notchSmoothness = NotchSmoothness.smoothEdge,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -64,11 +64,11 @@ class GlassmorphismFloatingButton extends StatelessWidget {
   final double size;
 
   const GlassmorphismFloatingButton({
-    Key? key,
+    super.key,
     required this.onPressed,
     required this.icon,
     this.size = 65,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

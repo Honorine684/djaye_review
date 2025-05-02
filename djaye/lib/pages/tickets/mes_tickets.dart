@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 class MesTicketsScreen extends StatelessWidget {
-  const MesTicketsScreen({Key? key}) : super(key: key);
+  const MesTicketsScreen({super.key});
 
 
   Stream<List<Map<String, dynamic>>> getUserTickets(String userId) {

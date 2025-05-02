@@ -6,9 +6,9 @@ class TransactionDetailScreen extends StatelessWidget {
   final Map<String, dynamic> transaction;
 
   const TransactionDetailScreen({
-    Key? key,
+    super.key,
     required this.transaction,
-  }) : super(key: key);
+  });
 
   String _formatAmount(double amount) {
     final formatter = NumberFormat("#,###", "fr_FR");

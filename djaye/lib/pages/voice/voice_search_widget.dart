@@ -3,7 +3,6 @@ import 'package:djaye/providers/theme_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:siri_wave/siri_wave.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
-import 'package:flutter_animate/flutter_animate.dart';
 import 'dart:async';
 import 'package:djaye/ai/services/ai_parcours_service.dart';
 import 'package:djaye/pages/parcours/parcours_screen.dart'; 
@@ -14,11 +13,11 @@ class VoiceSearchOverlay extends StatefulWidget {
   final int autoStopAfterSeconds;
 
   const VoiceSearchOverlay({
-    Key? key,
+    super.key,
     this.onClose,
     this.onSearchComplete,
     this.autoStopAfterSeconds = 6, 
-  }) : super(key: key);
+  });
 
   @override
   _VoiceSearchOverlayState createState() => _VoiceSearchOverlayState();

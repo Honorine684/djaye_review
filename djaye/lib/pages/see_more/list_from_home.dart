@@ -10,7 +10,7 @@ class GenericListScreen extends StatefulWidget {
   final String? categoryFilter; // Filtre optionnel de catégorie
 
   const GenericListScreen({
-    Key? key,
+    super.key,
     required this.title,
     required this.items,
     required this.type,

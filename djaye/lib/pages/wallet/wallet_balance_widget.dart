@@ -11,10 +11,10 @@ class WalletBalanceWidget extends StatefulWidget {
   final VoidCallback? onPressed;
   
   const WalletBalanceWidget({
-    Key? key, 
+    super.key, 
     this.showFullCard = true,
     this.onPressed,
-  }) : super(key: key);
+  });
 
   @override
   State<WalletBalanceWidget> createState() => _WalletBalanceWidgetState();

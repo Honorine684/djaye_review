@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class CarouselImages extends StatefulWidget {
   final List images;
 
-  const CarouselImages({Key? key, required this.images}) : super(key: key);
+  const CarouselImages({super.key, required this.images});
 
   @override
   State<CarouselImages> createState() => _CarouselImagesState();
@@ -23,7 +23,7 @@ class _CarouselImagesState extends State<CarouselImages> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
+        SizedBox(
           height: 200,
           child: PageView.builder(
             controller: _pageController,

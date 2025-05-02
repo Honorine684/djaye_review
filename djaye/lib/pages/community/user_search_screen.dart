@@ -5,7 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 class UserSearchScreen extends StatefulWidget {
-  const UserSearchScreen({Key? key}) : super(key: key);
+  const UserSearchScreen({super.key});
 
   @override
   _UserSearchScreenState createState() => _UserSearchScreenState();
@@ -22,7 +22,7 @@ class _UserSearchScreenState extends State<UserSearchScreen> {
   String? _errorMessage;
   
   
-  Map<String, String> _friendshipStatus = {};
+  final Map<String, String> _friendshipStatus = {};
 
   @override
   void initState() {

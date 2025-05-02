@@ -11,11 +11,11 @@ class FriendSelectorDialog extends StatefulWidget {
   final String itemName;
   
   const FriendSelectorDialog({
-    Key? key,
+    super.key,
     required this.itemId,
     required this.itemType,
     required this.itemName,
-  }) : super(key: key);
+  });
   
   @override
   _FriendSelectorDialogState createState() => _FriendSelectorDialogState();
@@ -27,7 +27,7 @@ class _FriendSelectorDialogState extends State<FriendSelectorDialog> {
   final TextEditingController _messageController = TextEditingController();
   
   List<Map<String, dynamic>> _friends = [];
-  Set<String> _selectedFriendIds = {};
+  final Set<String> _selectedFriendIds = {};
   bool _isLoading = true;
   bool _isSending = false;
   bool _hasError = false;

@@ -9,7 +9,6 @@ import 'package:djaye/components/glassmorphic_container.dart';
 import 'package:djaye/pages/chat/chat_page.dart';
 import 'package:djaye/utils/mood_emojis.dart';
 import 'package:icons_plus/icons_plus.dart';
-import 'dart:ui';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -18,9 +17,9 @@ class FriendProfileScreen extends StatefulWidget {
   final String userId;
 
   const FriendProfileScreen({
-    Key? key,
+    super.key,
     required this.userId,
-  }) : super(key: key);
+  });
 
   @override
   _FriendProfileScreenState createState() => _FriendProfileScreenState();
@@ -587,7 +586,7 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
       borderRadius: BorderRadius.circular(12),
       child: Opacity(
         opacity: onTap == null ? 0.6 : 1.0,
-        child: Container(
+        child: SizedBox(
           width: 80,
           child: Column(
             children: [

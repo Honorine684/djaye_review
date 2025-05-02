@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'dart:ui';
 
 class EtapeDetailScreen extends StatefulWidget {
   final ParcoursEtape etape;
@@ -13,11 +11,11 @@ class EtapeDetailScreen extends StatefulWidget {
   final int etapeIndex;
 
   const EtapeDetailScreen({
-    Key? key,
+    super.key,
     required this.etape,
     required this.parcours,
     required this.etapeIndex,
-  }) : super(key: key);
+  });
 
   @override
   _EtapeDetailScreenState createState() => _EtapeDetailScreenState();

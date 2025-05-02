@@ -78,7 +78,7 @@ class TransactionService {
       return id;
     } catch (e) {
       print('Erreur lors de la création de la transaction: $e');
-      throw e;
+      rethrow;
     }
   }
 
@@ -119,7 +119,7 @@ class TransactionService {
       }
     } catch (e) {
       print('Erreur lors de la mise à jour du statut de la transaction: $e');
-      throw e;
+      rethrow;
     }
   }
 
@@ -136,7 +136,7 @@ class TransactionService {
       });
     } catch (e) {
       print('Erreur lors de la mise à jour du solde: $e');
-      throw e;
+      rethrow;
     }
   }
 

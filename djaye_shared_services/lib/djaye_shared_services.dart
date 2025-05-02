@@ -24,7 +24,7 @@ export 'src/services/parcours_service.dart';
 export 'src/services/place_analytics_service.dart';
 export 'src/services/chat_service.dart';
 export 'src/services/feedback_service.dart';
-// export 'src/services/feedback_service.dart';
+export 'src/services/storage_service.dart';
 
 
 

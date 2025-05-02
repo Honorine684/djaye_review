@@ -5,15 +5,14 @@ import 'package:lottie/lottie.dart';
 import 'package:animated_text_kit/animated_text_kit.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:djaye/pages/parcours/parcours_creation_page.dart';
-import 'dart:ui';
 
 class ParcoursVoiceRequestWidget extends StatefulWidget {
   final Function(String)? onRequestComplete;
   
   const ParcoursVoiceRequestWidget({
-    Key? key,
+    super.key,
     this.onRequestComplete,
-  }) : super(key: key);
+  });
   
   @override
   _ParcoursVoiceRequestWidgetState createState() => _ParcoursVoiceRequestWidgetState();

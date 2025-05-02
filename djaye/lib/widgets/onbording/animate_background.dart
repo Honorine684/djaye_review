@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 class AnimatedBackgroundDJAYE extends StatefulWidget {
   final Widget child;
 
-  const AnimatedBackgroundDJAYE({Key? key, required this.child}) : super(key: key);
+  const AnimatedBackgroundDJAYE({super.key, required this.child});
 
   @override
   _AnimatedBackgroundDJAYEState createState() => _AnimatedBackgroundDJAYEState();

@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/components/friend_selector.dart';
 import 'package:djaye/components/rating_component.dart';
-import 'package:djaye/providers/theme_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -13,9 +12,9 @@ class PlaceDetailScreen extends StatefulWidget {
   final String placeId;
   
   const PlaceDetailScreen({
-    Key? key,
+    super.key,
     required this.placeId,
-  }) : super(key: key);
+  });
   
   @override
   _PlaceDetailScreenState createState() => _PlaceDetailScreenState();
@@ -503,7 +502,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   }
   
   Widget _buildHeaderImage() {
-    return Container(
+    return SizedBox(
       height: 250,
       width: double.infinity,
       child: Stack(

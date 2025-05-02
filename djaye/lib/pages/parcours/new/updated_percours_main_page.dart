@@ -1,7 +1,6 @@
 import 'package:djaye/pages/mood/mood_widget.dart';
 import 'package:djaye/pages/parcours/new/saved_parcours_screen.dart';
 import 'package:djaye/pages/parcours/parcours_home_widget.dart';
-import 'package:djaye/pages/parcours/parcours_voice_request.dart';
 import 'package:djaye/pages/voice/voice_search_widget.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +10,7 @@ import 'package:icons_plus/icons_plus.dart';
 import 'dart:ui';
 
 class ParcoursMainPage extends StatefulWidget {
-  const ParcoursMainPage({Key? key}) : super(key: key);
+  const ParcoursMainPage({super.key});
 
   @override
   _ParcoursMainPageState createState() => _ParcoursMainPageState();
@@ -522,10 +521,10 @@ class _ParcoursMainPageState extends State<ParcoursMainPage> with SingleTickerPr
       onPressed: _toggleVoiceRequest,
       backgroundColor: _showVoiceRequest ? Colors.grey[300] : DjayeColors.primary,
       foregroundColor: _showVoiceRequest ? Colors.black87 : Colors.white,
+      elevation: 4,
       child: Icon(
         _showVoiceRequest ? Icons.close : Icons.mic,
       ),
-      elevation: 4,
     );
   }
 }
