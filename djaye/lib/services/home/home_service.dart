@@ -149,7 +149,7 @@ class HomeService {
   Future<List<Map<String, dynamic>>> getNearbyPlaces() async {
     try {
       // Obtenir la position actuelle
-      final position = await _getCurrentLocation();
+      final position = await getCurrentLocationR();
       if (position == null) {
         return [];
       }
@@ -187,7 +187,7 @@ class HomeService {
   
   Future<List<Map<String, dynamic>>> getAllNearbyPlaces({int pageSize = 50}) async {
     try {
-      final position = await _getCurrentLocation();
+      final position = await getCurrentLocationR();
       if (position == null) {
         return [];
       }
@@ -600,7 +600,7 @@ class HomeService {
   }
 
   // Obtenir la position actuelle
-  Future<Position?> _getCurrentLocation() async {
+  Future<Position?> getCurrentLocationR() async {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
@@ -685,7 +685,7 @@ class HomeService {
 
   Future<Map<String, dynamic>> getDebugUserLocation() async {
     try {
-      final position = await _getCurrentLocation();
+      final position = await getCurrentLocationR();
       if (position == null) {
         return {
           'success': false,

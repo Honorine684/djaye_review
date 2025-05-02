@@ -69,7 +69,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     try {
       final donnees = await _serviceEvenement.getEventById(widget.evenementId);
 
-      
       final ticketsSnapshot = await FirebaseFirestore.instance
           .collection('tickets')
           .where('eventId', isEqualTo: widget.evenementId)
@@ -80,19 +79,18 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         ticketsList.add({...doc.data(), 'id': doc.id});
       }
 
-      
       ticketsList.sort((a, b) => (a['price'] ?? 0).compareTo(b['price'] ?? 0));
 
       setState(() {
         donneesEvenement = donnees;
         tickets = ticketsList;
-        
+
         if (ticketsList.isNotEmpty) {
           selectedTicket = ticketsList.first;
         }
         estEnChargement = false;
       });
-      
+
       //
       _loadReviews();
     } catch (e) {
@@ -107,16 +105,19 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
 
   Future<void> _loadReviews() async {
     if (widget.evenementId.isEmpty) return;
-    
+
     setState(() {
       _isLoadingReviews = true;
     });
-    
+
     try {
-      final reviews = await _feedbackService.getEventReviews(widget.evenementId);
-      final hasRated = await _feedbackService.hasUserRatedEvent(widget.evenementId);
-      final hasAttended = await _feedbackService.hasUserAttendedEvent(widget.evenementId);
-      
+      final reviews =
+          await _feedbackService.getEventReviews(widget.evenementId);
+      final hasRated =
+          await _feedbackService.hasUserRatedEvent(widget.evenementId);
+      final hasAttended =
+          await _feedbackService.hasUserAttendedEvent(widget.evenementId);
+
       setState(() {
         _reviews = reviews;
         _hasUserRated = hasRated;
@@ -131,40 +132,35 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     }
   }
 
-  
   Future<void> _markAsAttended() async {
     if (donneesEvenement == null) return;
-    
+
     try {
-      final result = await _feedbackService.markEventAsAttended(widget.evenementId);
-      
+      final result =
+          await _feedbackService.markEventAsAttended(widget.evenementId);
+
       if (result) {
         setState(() {
           _hasUserAttended = true;
         });
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Événement marqué comme participé'),
-            backgroundColor: Colors.green,
-          )
-        );
+
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Événement marqué comme participé'),
+          backgroundColor: Colors.green,
+        ));
       }
     } catch (e) {
       print('Erreur lors du marquage comme participé: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Une erreur est survenue'),
-          backgroundColor: Colors.red,
-        )
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Une erreur est survenue'),
+        backgroundColor: Colors.red,
+      ));
     }
   }
 
-  
   Future<void> _rateEvent() async {
     if (donneesEvenement == null) return;
-    
+
     showDialog(
       context: context,
       builder: (context) => RatingDialog(
@@ -176,52 +172,43 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
               rating,
               comment,
             );
-            
+
             if (result) {
-              _loadReviews(); 
-              
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Merci pour votre avis !'),
-                  backgroundColor: Colors.green,
-                )
-              );
+              _loadReviews();
+
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text('Merci pour votre avis !'),
+                backgroundColor: Colors.green,
+              ));
             } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Une erreur est survenue'),
-                  backgroundColor: Colors.red,
-                )
-              );
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text('Une erreur est survenue'),
+                backgroundColor: Colors.red,
+              ));
             }
           } catch (e) {
             print('Erreur lors de la notation: $e');
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Une erreur est survenue'),
-                backgroundColor: Colors.red,
-              )
-            );
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('Une erreur est survenue'),
+              backgroundColor: Colors.red,
+            ));
           }
         },
       ),
     );
   }
 
-  
   Future<void> _shareEvent() async {
     if (donneesEvenement == null) return;
-    
+
     final result = await showFriendSelectorDialog(
       context,
       itemId: widget.evenementId,
       itemType: 'event',
       itemName: donneesEvenement!['nom'],
     );
-    
-    if (result ?? false) {
-      
-    }
+
+    if (result ?? false) {}
   }
 
   Future<void> _preRemplirDonneesUtilisateur() async {
@@ -251,7 +238,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     if (donneesEvenement == null) return;
 
     try {
-      
       if (tickets.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Aucun ticket disponible pour cet événement')),
@@ -259,7 +245,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         return;
       }
 
-      
       showModalBottomSheet(
         context: context,
         isScrollControlled: true,
@@ -283,22 +268,17 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                       ),
                     ),
                     const SizedBox(height: 10),
-
                     Text(
                       'Événement: ${donneesEvenement!['nom']}',
                       style: const TextStyle(fontSize: 16),
                     ),
-
                     const SizedBox(height: 10),
-
-                    
                     const Text(
                       'Choisissez votre type de ticket:',
                       style:
                           TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 10),
-
                     SizedBox(
                       height: 88,
                       child: ListView.builder(
@@ -373,10 +353,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                         },
                       ),
                     ),
-
                     const SizedBox(height: 20),
-
-                    
                     if (selectedTicket != null) ...[
                       Container(
                         padding: EdgeInsets.all(10),
@@ -389,17 +366,23 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                           children: [
                             Text(
                               'Détails du ticket',
-                              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black),
                             ),
                             SizedBox(height: 5),
-                            Text(selectedTicket!['description'] ??
-                                'Aucune description', style: TextStyle(color: Colors.black),),
+                            Text(
+                              selectedTicket!['description'] ??
+                                  'Aucune description',
+                              style: TextStyle(color: Colors.black),
+                            ),
                             SizedBox(height: 5),
                             if ((selectedTicket!['avantages'] as List)
                                 .isNotEmpty) ...[
                               Text('Avantages:',
-                                  style:
-                                      TextStyle(fontWeight: FontWeight.bold, color: Colors.black)),
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black)),
                               ...List.generate(
                                   (selectedTicket!['avantages'] as List).length,
                                   (idx) => Padding(
@@ -413,7 +396,9 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                                             Expanded(
                                                 child: Text(
                                                     selectedTicket!['avantages']
-                                                        [idx], style: TextStyle( color: Colors.black))),
+                                                        [idx],
+                                                    style: TextStyle(
+                                                        color: Colors.black))),
                                           ],
                                         ),
                                       )),
@@ -423,8 +408,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                       ),
                       SizedBox(height: 20),
                     ],
-
-                    
                     TextField(
                       decoration: InputDecoration(
                         labelText: 'Prénom',
@@ -432,9 +415,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                       ),
                       controller: _prenomController,
                     ),
-
                     const SizedBox(height: 10),
-
                     TextField(
                       decoration: InputDecoration(
                         labelText: 'Nom',
@@ -442,9 +423,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                       ),
                       controller: _nomController,
                     ),
-
                     const SizedBox(height: 10),
-
                     TextField(
                       decoration: InputDecoration(
                         labelText: 'Email',
@@ -453,9 +432,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                     ),
-
                     const SizedBox(height: 20),
-
                     if (selectedTicket != null &&
                         selectedTicket!['price'] > 0) ...[
                       const Text(
@@ -487,7 +464,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                         ],
                       ),
                     ] else ...[
-                      
                       Center(
                         child: ElevatedButton(
                           onPressed: () async {
@@ -520,8 +496,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
       );
     }
   }
-  
-  
+
   Widget _buildEventActions() {
     return Container(
       padding: EdgeInsets.symmetric(vertical: 16, horizontal: 24),
@@ -550,7 +525,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     );
   }
 
-  
   Widget _buildActionButton({
     required IconData icon,
     required String label,
@@ -559,7 +533,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
   }) {
     final theme = Theme.of(context);
     final buttonColor = color ?? theme.colorScheme.primary;
-    
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -595,7 +569,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     );
   }
 
-  
   Widget _buildReviewsSection() {
     if (_isLoadingReviews) {
       return Center(
@@ -605,9 +578,9 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         ),
       );
     }
-    
+
     final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
-    
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: ReviewsSection(
@@ -619,10 +592,8 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     );
   }
 
-  
   Future<void> _processPayment(String methodePaiement) async {
     try {
-      
       if (selectedTicket == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Veuillez sélectionner un ticket')),
@@ -630,7 +601,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         return;
       }
 
-      
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -641,18 +611,16 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         },
       );
 
-      
       if (_prenomController.text.isEmpty ||
           _nomController.text.isEmpty ||
           _emailController.text.isEmpty) {
-        Navigator.of(context).pop(); 
+        Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Veuillez remplir tous les champs')),
         );
         return;
       }
 
-      
       if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
           .hasMatch(_emailController.text)) {
         Navigator.of(context).pop();
@@ -662,7 +630,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         return;
       }
 
-      
       final userId = FirebaseAuth.instance.currentUser?.uid;
       if (userId == null) {
         Navigator.of(context).pop();
@@ -675,7 +642,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
       final String ticketTypeId = selectedTicket!['id'];
       final int quantite = selectedTicket!['quantity'] ?? 0;
 
-      
       if (quantite <= 0) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
@@ -684,12 +650,10 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         return;
       }
 
-      
       final reservationId =
           FirebaseFirestore.instance.collection('reservations').doc().id;
       final ticketId = Uuid().v4();
 
-      
       final qrCodeData = {
         'ticketId': ticketId,
         'eventId': widget.evenementId,
@@ -699,15 +663,11 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         'timestamp': DateTime.now().millisecondsSinceEpoch
       };
 
-      
       final qrCodeString = jsonEncode(qrCodeData);
 
-      
       final transactionId =
           FirebaseFirestore.instance.collection('transactions').doc().id;
 
-      
-      
       double ticketPrice = selectedTicket!['price'] ?? 0.0;
       if (methodePaiement == 'solde') {
         final userDoc = await FirebaseFirestore.instance
@@ -730,7 +690,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         }
       }
 
-      
       await FirebaseFirestore.instance
           .collection('tickets')
           .doc(ticketTypeId)
@@ -738,13 +697,11 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
 
       final String partenaireId = donneesEvenement!['partenaireId'];
       if (partenaireId.isNotEmpty) {
-        
         await FirebaseFirestore.instance
             .collection('users')
             .doc(partenaireId)
             .update({'solde': FieldValue.increment(ticketPrice)});
 
-        
         final partnerTransactionId =
             FirebaseFirestore.instance.collection('transactions').doc().id;
         await FirebaseFirestore.instance
@@ -767,7 +724,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         });
       }
 
-      
       if (methodePaiement == 'solde') {
         await FirebaseFirestore.instance
             .collection('users')
@@ -775,7 +731,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
             .update({'solde': FieldValue.increment(-ticketPrice)});
       }
 
-      
       await FirebaseFirestore.instance
           .collection('reservations')
           .doc(reservationId)
@@ -805,7 +760,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         }
       });
 
-      
       await FirebaseFirestore.instance
           .collection('transactions')
           .doc(transactionId)
@@ -826,7 +780,7 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
         'reservationId': reservationId
       });
 
-      Navigator.of(context).pop(); 
+      Navigator.of(context).pop();
 
       if (methodePaiement == 'solde' || methodePaiement == 'gratuit') {
         _showSuccessTicketDialog(reservationId, ticketId, qrCodeString);
@@ -874,7 +828,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     String reservationId,
     double amount,
   ) async {
-    
     await Future.delayed(Duration(seconds: 2));
 
     return {
@@ -1097,9 +1050,10 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
 
   void _ouvrirCarte() async {
     if (donneesEvenement == null) return;
+    final GeoPoint? position = donneesEvenement!['position'];
 
-    final double latitude = donneesEvenement!['latitude'];
-    final double longitude = donneesEvenement!['longitude'];
+    final double latitude = position?.latitude ?? 0.0;
+    final double longitude = position?.longitude ?? 0.0;
     final String url =
         'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude';
 
@@ -1127,10 +1081,8 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
       final reservationData = reservationDoc.data()!;
       final email = reservationData['personneInfo']['email'];
 
-      
       print('Email envoyé à: $email avec le ticket en pièce jointe');
 
-      
       /*
       await FirebaseFunctions.instance.httpsCallable('sendTicketEmail').call({
         'email': email,
@@ -1200,7 +1152,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
     final dateFin =
         formatDate.format((donneesEvenement!['dateFin'] as Timestamp).toDate());
 
-    
     double prixMinimum = tickets.isEmpty
         ? (donneesEvenement!['prixEntree'] ?? 0.0)
         : tickets.first['price'] ?? 0.0;
@@ -1332,22 +1283,15 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                         ],
                       ),
                       const SizedBox(height: 16),
-
                       _buildDateTimeCard(dateDebut, dateFin),
                       const SizedBox(height: 16),
-
                       _buildLocationCard(),
                       const SizedBox(height: 16),
-
                       _buildPriceCard(prix),
                       const SizedBox(height: 16),
-
-                      
                       if (tickets.isNotEmpty) _buildTicketsSection(),
-
                       _buildEventActions(),
                       const SizedBox(height: 16),
-
                       const Text(
                         'Description',
                         style: TextStyle(
@@ -1361,10 +1305,8 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                         style: const TextStyle(fontSize: 16),
                       ),
                       const SizedBox(height: 24),
-
                       if ((donneesEvenement!['equipements'] as List).isNotEmpty)
                         _buildEquipmentsList(),
-
                       if (images.length > 1) ...[
                         const Text(
                           'Galerie photos',
@@ -1376,18 +1318,13 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                         const SizedBox(height: 16),
                         CarouselImages(images: images),
                       ],
-
                       const SizedBox(height: 24),
-                      
                       _buildReviewsSection(),
-                      
                       const SizedBox(height: 24),
-
                       ShareButtons(
                         evenementId: widget.evenementId,
                         nom: donneesEvenement!['nom'],
                       ),
-
                       const SizedBox(height: 80),
                     ],
                   ),
@@ -1571,6 +1508,10 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
   }
 
   Widget _buildLocationCard() {
+    final GeoPoint? position = donneesEvenement!['position'];
+
+    final double latitude = position?.latitude ?? 0.0;
+    final double longitude = position?.longitude ?? 0.0;
     return Card(
       elevation: 2,
       child: Padding(
@@ -1626,8 +1567,8 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                       cameraOptions: CameraOptions(
                         center: Point(
                           coordinates: Position(
-                            donneesEvenement!['longitude'].toDouble(),
-                            donneesEvenement!['latitude'].toDouble(),
+                            longitude,
+                            latitude,
                           ),
                         ),
                         zoom: 14.0,
@@ -1644,8 +1585,8 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
 
                           final pointGeometry = Point(
                             coordinates: Position(
-                              donneesEvenement!['longitude'].toDouble(),
-                              donneesEvenement!['latitude'].toDouble(),
+                              longitude,
+                              latitude,
                             ),
                           );
 
@@ -1668,8 +1609,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                         });
                       },
                     ),
-
-                  
                     Positioned(
                       right: 8,
                       bottom: 8,
@@ -1718,8 +1657,6 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
                         ],
                       ),
                     ),
-
-                    
                     Positioned(
                       left: 8,
                       bottom: 8,

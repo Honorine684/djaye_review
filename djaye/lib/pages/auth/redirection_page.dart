@@ -1,5 +1,6 @@
 import 'package:djaye/pages/auth/connexion.dart';
 import 'package:djaye/pages/splash/splash_screen.dart';
+import 'package:djaye/services/location/location_service.dart';
 import 'package:djaye/widgets/onbording/onbording_page.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -17,6 +18,7 @@ class _RedirectionPageState extends State<RedirectionPage> {
   bool _minDelayElapsed = false;
   bool _authChecked = false;
   bool _showOnboarding = true;
+    bool _permissionsChecked = false;
 
   @override
   void initState() {
@@ -27,6 +29,10 @@ class _RedirectionPageState extends State<RedirectionPage> {
   Future<void> _initializeApp() async {
     final prefs = await SharedPreferences.getInstance();
     _showOnboarding = prefs.getBool('first_launch') ?? true;
+
+    // Demander les permissions de localisation pendant le splash screen
+    await LocationService.checkLocationPermission();
+    _permissionsChecked = true;
 
     await Future.delayed(const Duration(seconds: 3));
     

@@ -6,9 +6,11 @@ import 'package:djaye/pages/home/home.dart';
 import 'package:djaye/pages/mood/mood_selection_screen.dart';
 import 'package:djaye/pages/parcours/parcours_creation_page.dart';
 import 'package:djaye/pages/parcours/parcours_screen.dart';
+import 'package:djaye/pages/parcours/percours_main_page.dart';
 import 'package:djaye/pages/profil/page_profil.dart';
 import 'package:djaye/pages/voice/voice_search_widget.dart';
 import 'package:djaye/providers/theme_provider.dart';
+import 'package:djaye/services/location/location_service.dart';
 import 'package:djaye/services/notifications/push_notifications.dart';
 import 'package:djaye/widgets/nav/nav.dart';
 import 'package:djaye/utils/mood_emojis.dart';
@@ -107,6 +109,9 @@ class _MoodCheckWrapperState extends State<MoodCheckWrapper> {
   }
 
   Future<void> _checkMoodStatus() async {
+    // S'assurer que la permission de localisation est gérée
+    await LocationService.checkLocationPermission();
+    
     final shouldUpdate = await MoodService.shouldUpdateMood();
     
     setState(() {
@@ -177,8 +182,8 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
       ParcoursScreen(parcours: _testParcours), 
       // CommunityScreen(),
       EnhancedCommunityScreen(),
-      // NotificationsScreen(),
-      ProfilePage(),
+      ParcoursMainPage(),
+      // ProfilePage(),
     ];
   }
 
