@@ -13,36 +13,27 @@ class MapboxService {
     if (etapes.length < 2) return [];
 
     try {
-      final coordinates = etapes
-          .map((etape) => "${etape.longitude},${etape.latitude}")
-          .join(';');
-
+      final coords =
+          etapes.map((e) => "${e.longitude},${e.latitude}").join(';');
       final url = Uri.parse(
-          'https://api.mapbox.com/directions/v5/mapbox/walking/$coordinates?'
-          'geometries=geojson&access_token=$_accessToken');
+          'https://api.mapbox.com/directions/v5/mapbox/walking/$coords'
+          '?geometries=geojson&access_token=$_accessToken');
 
       final response = await http.get(url);
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final route = data['routes'][0];
-        final geometry = route['geometry'];
-        final coordinates = geometry['coordinates'] as List;
+      if (response.statusCode != 200)
+        throw Exception('HTTP ${response.statusCode}');
 
-        // Convertion des coordonnées en liste de doubles [longitude, latitude]
-        return coordinates.map<List<double>>((coord) {
-          final lng = (coord[0] as num).toDouble();
-          final lat = (coord[1] as num).toDouble();
-          return [lng, lat];
-        }).toList();
-      } else {
-        throw Exception(
-            'Erreur lors de la récupération de l\'itinéraire: ${response.statusCode}');
-      }
+      final data = jsonDecode(response.body);
+      if (data['routes']?.isEmpty ?? true) throw Exception('Aucun itinéraire');
+
+      return (data['routes'][0]['geometry']['coordinates'] as List)
+          .map<List<double>>((c) => [c[0].toDouble(), c[1].toDouble()])
+          .toList();
     } catch (e) {
-      debugPrint('Erreur MapboxService.getDirections: $e');
-      // Itinéraire par défaut (ligne droite entre les points)
-      return etapes.map((etape) => [etape.longitude, etape.latitude]).toList();
+      debugPrint('Erreur getDirections: $e');
+      // Retourne une ligne droite en cas d'échec
+      return etapes.map((e) => [e.longitude, e.latitude]).toList();
     }
   }
 
@@ -255,7 +246,7 @@ class MapboxService {
         // Mettre à jour la couleur du cercle
         CircleLayer circleLayer =
             await mapboxMap.style.getLayer(circleLayerId) as CircleLayer;
-            //@todo
+        //@todo
         // await circleLayer.setCircleColor(color.value);
       }
     } catch (e) {
@@ -335,7 +326,7 @@ class MapboxService {
         // Mettre à jour la couleur de la ligne
         LineLayer lineLayer =
             await mapboxMap.style.getLayer(lineLayerId) as LineLayer;
-            // @TODO
+        // @TODO
         // await lineLayer.setLineColor(color.value);
       }
     } catch (e) {
@@ -411,13 +402,7 @@ class MapboxService {
 
       // Ajustement de la caméra
       final cameraOptions = mapboxMap.cameraForCoordinateBounds(
-       bounds,
-        edgeInsets,
-        17.0,
-        0.0,
-        0.0, 
-        ScreenCoordinate(x: 0, y: 0)
-      );
+          bounds, edgeInsets, 17.0, 0.0, 0.0, ScreenCoordinate(x: 0, y: 0));
 
       mapboxMap.flyTo(
         cameraOptions as CameraOptions,
