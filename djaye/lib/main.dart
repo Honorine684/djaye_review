@@ -182,8 +182,8 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
       ParcoursScreen(parcours: _testParcours), 
       // CommunityScreen(),
       EnhancedCommunityScreen(),
-      ParcoursMainPage(),
-      // ProfilePage(),
+      // ParcoursMainPage(),
+      ProfilePage(),
     ];
   }
 
