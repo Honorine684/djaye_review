@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/pages/parcours/etape_card.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye/services/home/home_service.dart';
@@ -142,75 +143,81 @@ class _ParcoursScreenState extends State<ParcoursScreen>
   }
 
   void _updateMapForReordering() async {
-  try {
-    final style = _mapboxMap!.style;
-    
-    // Suppression des sources et layers existants
-    for (int i = 0; i < _parcours.etapes.length; i++) {
-      final sourceId = "source-marker-etape-$i";
-      final circleLayerId = "circle-layer-marker-etape-$i";
-      final textLayerId = "text-layer-marker-etape-$i";
-      
+    try {
+      final style = _mapboxMap!.style;
+
+      // Suppression des sources et layers existants
+      for (int i = 0; i < _parcours.etapes.length; i++) {
+        final sourceId = "source-marker-etape-$i";
+        final circleLayerId = "circle-layer-marker-etape-$i";
+        final textLayerId = "text-layer-marker-etape-$i";
+
+        try {
+          if (await style.styleSourceExists(sourceId)) {
+            await style.removeStyleSource(sourceId);
+          }
+          if (await style.styleLayerExists(circleLayerId)) {
+            await style.removeStyleLayer(circleLayerId);
+          }
+          if (await style.styleLayerExists(textLayerId)) {
+            await style.removeStyleLayer(textLayerId);
+          }
+        } catch (e) {
+          print("Erreur suppression marqueurs: $e");
+        }
+      }
+
+      // Suppression de la route
+      final routeSourceId = "route-source-parcours-route";
+      final routeOutlineId = "route-outline-parcours-route";
+      final routeLineId = "route-line-parcours-route";
+
       try {
-        if (await style.styleSourceExists(sourceId)) {
-          await style.removeStyleSource(sourceId);
+        if (await style.styleSourceExists(routeSourceId)) {
+          await style.removeStyleSource(routeSourceId);
         }
-        if (await style.styleLayerExists(circleLayerId)) {
-          await style.removeStyleLayer(circleLayerId);
+        if (await style.styleLayerExists(routeOutlineId)) {
+          await style.removeStyleLayer(routeOutlineId);
         }
-        if (await style.styleLayerExists(textLayerId)) {
-          await style.removeStyleLayer(textLayerId);
+        if (await style.styleLayerExists(routeLineId)) {
+          await style.removeStyleLayer(routeLineId);
         }
       } catch (e) {
-        print("Erreur suppression marqueurs: $e");
+        print("Erreur suppression route: $e");
       }
-    }
 
-    // Suppression de la route
-    final routeSourceId = "route-source-parcours-route";
-    final routeOutlineId = "route-outline-parcours-route";
-    final routeLineId = "route-line-parcours-route";
-    
-    try {
-      if (await style.styleSourceExists(routeSourceId)) {
-        await style.removeStyleSource(routeSourceId);
-      }
-      if (await style.styleLayerExists(routeOutlineId)) {
-        await style.removeStyleLayer(routeOutlineId);
-      }
-      if (await style.styleLayerExists(routeLineId)) {
-        await style.removeStyleLayer(routeLineId);
-      }
+      // Redessin
+      await _addMarkers();
+      await _drawRoute();
     } catch (e) {
-      print("Erreur suppression route: $e");
+      print("Erreur mise à jour carte: $e");
     }
-
-    // Redessin
-    await _addMarkers();
-    await _drawRoute();
-  } catch (e) {
-    print("Erreur mise à jour carte: $e");
   }
-}
 
-  void _getCurrentLocation() async {
+  Future<void> _getCurrentLocation() async {
     try {
       final position = await _homeService.getCurrentLocationR();
-      setState(() {
-        _currentPosition = position as Position?;
-      });
-      if (_mapboxMap != null) {
-        await _mapboxService.addMarker(
-          mapboxMap: _mapboxMap!,
-          id: "current-location",
-          latitude: position?.latitude ?? 0.0,
-          longitude: position?.longitude ?? 0.0,
-          color: Colors.blue,
-          text: "Vous êtes ici",
-        );
+      setState(() => _currentPosition = position as Position?);
+
+      // Mise à jour de la carte si déjà initialisée
+      if (_mapInitialized && _mapboxMap != null) {
+        // Activer le composant de localisation
+        _mapboxMap!.location.updateSettings(
+            LocationComponentSettings(enabled: true, puckBearingEnabled: true));
+
+        // Animer la caméra vers la position actuelle
+        await _mapboxMap!.flyTo(
+            CameraOptions(
+                center: Point(
+                    coordinates:
+                        Position(position?.longitude as num, position?.latitude as num)),
+                zoom: 15.0),
+            MapAnimationOptions(duration: 1000));
+
+        await _drawRoute();
       }
     } catch (e) {
-      print("Erreur lors de l'obtention de la position actuelle: $e");
+      print("Erreur position: $e");
     }
   }
 
@@ -707,19 +714,29 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         FloatingActionButton(
           heroTag: "start",
           backgroundColor: Colors.green,
-          onPressed: () {
-            if (_parcours.etapes.isNotEmpty) {
-              setState(() {
-                _etapeActuelle = 0;
-              });
-              _updateActiveMarker();
-              _animateCameraToEtape(_parcours.etapes[_etapeActuelle]);
+          onPressed: () async {
+            if (_parcours.etapes.isEmpty) return;
+
+            // Actualiser la position
+            await _getCurrentLocation();
+
+            setState(() => _etapeActuelle = 0);
+
+            // Recréer la route avec la nouvelle position
+            if (_mapInitialized) {
+              await _drawRoute();
+              _animateCameraToEtape(_parcours.etapes.first);
+
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Parcours démarré')),
+                SnackBar(
+                  content:
+                      Text('Navigation vers ${_parcours.etapes.first.titre}'),
+                  duration: Duration(seconds: 3),
+                ),
               );
             }
           },
-          child: Icon(Icons.play_arrow, color: Colors.white),
+          child: Icon(Icons.directions_walk, color: Colors.white),
         ),
         SizedBox(height: 12),
         FloatingActionButton(
@@ -770,10 +787,20 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     _mapboxMap = mapboxMap;
   }
 
-  void _onStyleLoaded(StyleLoadedEventData styleLoadedEventData) {
+  void _onStyleLoaded(StyleLoadedEventData data) {
     setState(() {
       _mapInitialized = true;
     });
+
+    // Activer la localisation
+    _mapboxMap?.location.updateSettings(
+      LocationComponentSettings(
+        enabled: true,
+        showAccuracyRing: true,
+        pulsingEnabled: true,
+        puckBearing: PuckBearing.HEADING,
+      ),
+    );
 
     if (_mapboxMap != null) {
       _addMarkers();
@@ -806,15 +833,27 @@ class _ParcoursScreenState extends State<ParcoursScreen>
   }
 
   Future<void> _drawRoute() async {
-    if (_mapboxMap == null || _parcours.etapes.length < 2) return;
+    if (_mapboxMap == null || _parcours.etapes.isEmpty) return;
 
     try {
-      // Récupération des coordonnées de l'itinéraire via Mapbox Directions
+      List<List<double>> allCoordinates = [];
+
+      // Ajouter la position actuelle si disponible
+      if (_currentPosition != null) {
+        final geoPoint = _currentPosition as GeoPoint;
+        allCoordinates.add([geoPoint.latitude, geoPoint.latitude]);
+      }
+
+      // Ajouter les étapes du parcours
+      allCoordinates
+          .addAll(_parcours.etapes.map((e) => [e.longitude, e.latitude]));
+
+      // Récupérer l'itinéraire depuis Mapbox
       final routeCoordinates =
-          await _mapboxService.getDirections(_parcours.etapes);
+          await _mapboxService.getDirections(allCoordinates);
+
       if (routeCoordinates.isEmpty) return;
 
-      // Dessin de la route
       await _mapboxService.addRoute(
         mapboxMap: _mapboxMap!,
         id: "parcours-route",
@@ -822,14 +861,14 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         color: _parcours.moodColor ?? DjayeColors.primary,
       );
 
-      // Ajustement de la vue
       await _mapboxService.fitBoundsForEtapes(
         mapboxMap: _mapboxMap!,
         etapes: _parcours.etapes,
         padding: 100.0,
+        includeUserLocation: _currentPosition != null,
       );
     } catch (e) {
-      print("Erreur lors du tracé de la route: $e");
+      print("Erreur tracé route: $e");
     }
   }
 

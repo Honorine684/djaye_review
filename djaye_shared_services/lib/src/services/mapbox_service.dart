@@ -9,32 +9,28 @@ class MapboxService {
   final String _accessToken = dotenv.env['MAPBOX_ACCESS_TOKEN'] ?? '';
 
   // Méthode pour obtenir un itinéraire entre plusieurs points
-  Future<List<List<double>>> getDirections(List<ParcoursEtape> etapes) async {
-    if (etapes.length < 2) return [];
+  Future<List<List<double>>> getDirections(
+      List<List<double>> coordinates) async {
+    if (coordinates.length < 2) return [];
 
     try {
-      final coords =
-          etapes.map((e) => "${e.longitude},${e.latitude}").join(';');
+      final coords = coordinates.map((c) => "${c[0]},${c[1]}").join(';');
       final url = Uri.parse(
           'https://api.mapbox.com/directions/v5/mapbox/walking/$coords'
           '?geometries=geojson&access_token=$_accessToken');
 
       final response = await http.get(url);
 
-      if (response.statusCode != 200)
-        throw Exception('HTTP ${response.statusCode}');
-
-      final data = jsonDecode(response.body);
-      if (data['routes']?.isEmpty ?? true) throw Exception('Aucun itinéraire');
-
-      return (data['routes'][0]['geometry']['coordinates'] as List)
-          .map<List<double>>((c) => [c[0].toDouble(), c[1].toDouble()])
-          .toList();
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return (data['routes'][0]['geometry']['coordinates'] as List)
+            .map<List<double>>((c) => [c[0].toDouble(), c[1].toDouble()])
+            .toList();
+      }
     } catch (e) {
-      debugPrint('Erreur getDirections: $e');
-      // Retourne une ligne droite en cas d'échec
-      return etapes.map((e) => [e.longitude, e.latitude]).toList();
+      debugPrint('Erreur directions: $e');
     }
+    return coordinates; // Fallback
   }
 
   // Méthode pour estimer le temps de trajet entre deux points
@@ -364,35 +360,50 @@ class MapboxService {
   }
 
   // Méthode pour ajuster la caméra pour afficher tous les points d'un parcours
+  // Dans MapboxService
   Future<void> fitBoundsForEtapes({
     required MapboxMap mapboxMap,
     required List<ParcoursEtape> etapes,
     double padding = 50.0,
+    bool includeUserLocation = false,
+    Position? userPosition,
   }) async {
-    if (etapes.isEmpty) return;
-
     try {
-      // Trouver les limites des coordonnées
-      double minLat = etapes.first.latitude;
-      double maxLat = etapes.first.latitude;
-      double minLng = etapes.first.longitude;
-      double maxLng = etapes.first.longitude;
+      // 1. Collecter toutes les positions à afficher
+      final List<Position> positions = [];
 
-      for (var etape in etapes) {
-        minLat = etape.latitude < minLat ? etape.latitude : minLat;
-        maxLat = etape.latitude > maxLat ? etape.latitude : maxLat;
-        minLng = etape.longitude < minLng ? etape.longitude : minLng;
-        maxLng = etape.longitude > maxLng ? etape.longitude : maxLng;
+      // Ajouter la position utilisateur si disponible et demandée
+      if (includeUserLocation && userPosition != null) {
+        positions.add(userPosition);
       }
 
-      // Définition des limites de la caméra
+      // Ajouter les positions des étapes (correction de la parenthèse manquante)
+      positions.addAll(
+          etapes.map((etape) => Position(etape.longitude, etape.latitude)));
+
+      if (positions.isEmpty) return;
+
+      // 2. Calculer les limites
+      num minLng = positions.first.lng;
+      num maxLng = positions.first.lng;
+      num minLat = positions.first.lat;
+      num maxLat = positions.first.lat;
+
+      for (final position in positions) {
+        minLng = position.lng < minLng ? position.lng : minLng;
+        maxLng = position.lng > maxLng ? position.lng : maxLng;
+        minLat = position.lat < minLat ? position.lat : minLat;
+        maxLat = position.lat > maxLat ? position.lat : maxLat;
+      }
+
+      // 3. Créer les bounds
       final bounds = CoordinateBounds(
         southwest: Point(coordinates: Position(minLng, minLat)),
         northeast: Point(coordinates: Position(maxLng, maxLat)),
         infiniteBounds: false,
       );
 
-      // Création des options de bords
+      // 4. Configurer le padding
       final edgeInsets = MbxEdgeInsets(
         top: padding,
         left: padding,
@@ -400,16 +411,27 @@ class MapboxService {
         right: padding,
       );
 
-      // Ajustement de la caméra
-      final cameraOptions = mapboxMap.cameraForCoordinateBounds(
-          bounds, edgeInsets, 17.0, 0.0, 0.0, ScreenCoordinate(x: 0, y: 0));
+      // 5. Obtenir les options de la caméra (correction de la signature de méthode)
+      final cameraOptions = await mapboxMap.cameraForCoordinateBounds(
+          bounds,
+          edgeInsets,
+          0.0, // bearing
+          0.0, // pitch
+          17.0, // maxZoom
+          null // offset
+          );
 
-      mapboxMap.flyTo(
-        cameraOptions as CameraOptions,
-        MapAnimationOptions(duration: 1500, startDelay: 0),
+      // 6. Animer la caméra
+      await mapboxMap.flyTo(
+        cameraOptions,
+        MapAnimationOptions(
+          duration: 1500,
+          startDelay: 0,
+          // curve: 1.0, // Courbe linéaire
+        ),
       );
     } catch (e) {
-      debugPrint('Erreur MapboxService.fitBoundsForEtapes: $e');
+      debugPrint('Erreur fitBounds: $e');
     }
   }
 }
