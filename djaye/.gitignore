@@ -44,8 +44,6 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /.env
-/lib/test
-/lib/g_d_nuit
-/lib/pages/dashboard
 /assets/keys/
+/lib/pages/test
 

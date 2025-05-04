@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
-
 class EtapeCard extends StatelessWidget {
   final ParcoursEtape etape;
   final int index;
@@ -12,7 +11,7 @@ class EtapeCard extends StatelessWidget {
   final bool showFullDetails;
   final VoidCallback? onMoveUp;
   final VoidCallback? onMoveDown;
-  
+
   const EtapeCard({
     super.key,
     required this.etape,
@@ -23,7 +22,7 @@ class EtapeCard extends StatelessWidget {
     this.onMoveUp,
     this.onMoveDown,
   });
-  
+
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
@@ -35,9 +34,7 @@ class EtapeCard extends StatelessWidget {
             : Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isActive
-              ? DjayeColors.primary
-              : Colors.grey.withOpacity(0.2),
+          color: isActive ? DjayeColors.primary : Colors.grey.withOpacity(0.2),
           width: isActive ? 2 : 1,
         ),
         boxShadow: [
@@ -58,46 +55,81 @@ class EtapeCard extends StatelessWidget {
             padding: const EdgeInsets.all(12.0),
             child: Column(
               children: [
-                
+                // Première ligne: heure et boutons
                 Row(
                   children: [
-                    
-                    _buildEtapeNumber(),
-                    SizedBox(width: 12),
-                    
-                    Expanded(
-                      child: Row(
+                    SizedBox(width: 48),
+                    // Heure
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.access_time,
+                          size: 12,
+                          color: DjayeColors.primary,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          etape.heure,
+                          style: TextStyle(
+                            color: DjayeColors.primary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    Spacer(),
+
+                    // Boutons de réorganisation
+                    if (onMoveUp != null || onMoveDown != null)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(child: _buildEtapeDetails(context)),
-                          
-                          if (onMoveUp != null || onMoveDown != null)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (onMoveUp != null)
-                                  _buildReorderButton(
-                                    icon: Icons.arrow_upward,
-                                    onPressed: onMoveUp,
-                                  ),
-                                SizedBox(width: 4),
-                                if (onMoveDown != null)
-                                  _buildReorderButton(
-                                    icon: Icons.arrow_downward,
-                                    onPressed: onMoveDown,
-                                  ),
-                              ],
+                          if (onMoveUp != null)
+                            _buildReorderButton(
+                              icon: Icons.arrow_upward,
+                              onPressed: onMoveUp,
+                            ),
+                          SizedBox(width: 8),
+                          if (onMoveDown != null)
+                            _buildReorderButton(
+                              icon: Icons.arrow_downward,
+                              onPressed: onMoveDown,
                             ),
                         ],
                       ),
-                    ),
-                    
-                    SizedBox(width: 8),
-                    
-                    _buildEtapePrice(context),
                   ],
                 ),
-                
-                
+
+                // Deuxième ligne: numéro, titre et prix
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Numéro d'étape
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: _buildEtapeNumber(),
+                    ),
+
+                    // Détails de l'étape (titre, lieu)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 12.0, top: 8.0),
+                        child: _buildEtapeDetails(context),
+                      ),
+                    ),
+
+                    // Prix
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8.0),
+                      child: _buildEtapePrice(context),
+                    ),
+                  ],
+                ),
+
+                // Détails étendus (si actif ou si showFullDetails est true)
                 if (showFullDetails || isActive)
                   Padding(
                     padding: const EdgeInsets.only(top: 8.0),
@@ -108,31 +140,27 @@ class EtapeCard extends StatelessWidget {
           ),
         ),
       ),
-    )
-    
-    .animate(target: isActive ? 1 : 0)
-    .scale(
-      begin: Offset(1, 1),
-      end: Offset(1.02, 1.02),
-      duration: 300.ms,
-      curve: Curves.easeOutQuad
-    );
+    ).animate(target: isActive ? 1 : 0).scale(
+        begin: Offset(1, 1),
+        end: Offset(1.02, 1.02),
+        duration: 300.ms,
+        curve: Curves.easeOutQuad);
   }
-  
+
   Widget _buildReorderButton({
     required IconData icon,
     VoidCallback? onPressed,
   }) {
     return Container(
-      width: 28,
-      height: 28,
+      width: 32,
+      height: 32,
       decoration: BoxDecoration(
-        color: onPressed != null 
+        color: onPressed != null
             ? DjayeColors.primary.withOpacity(0.1)
             : Colors.grey.withOpacity(0.1),
         shape: BoxShape.circle,
         border: Border.all(
-          color: onPressed != null 
+          color: onPressed != null
               ? DjayeColors.primary.withOpacity(0.3)
               : Colors.grey.withOpacity(0.3),
           width: 1,
@@ -141,7 +169,7 @@ class EtapeCard extends StatelessWidget {
       child: IconButton(
         icon: Icon(
           icon,
-          color: onPressed != null 
+          color: onPressed != null
               ? DjayeColors.primary
               : Colors.grey.withOpacity(0.5),
           size: 14,
@@ -151,65 +179,42 @@ class EtapeCard extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildEtapeNumber() {
     return Container(
       width: 36,
       height: 36,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isActive
-            ? DjayeColors.primary
-            : DjayeColors.lightBackground,
-        boxShadow: isActive ? [
-          BoxShadow(
-            color: DjayeColors.primary.withOpacity(0.3),
-            blurRadius: 8,
-            spreadRadius: 1,
-          )
-        ] : null,
+        color: isActive ? DjayeColors.primary : DjayeColors.lightBackground,
+        boxShadow: isActive
+            ? [
+                BoxShadow(
+                  color: DjayeColors.primary.withOpacity(0.3),
+                  blurRadius: 8,
+                  spreadRadius: 1,
+                )
+              ]
+            : null,
       ),
       child: Center(
         child: Text(
           "${index + 1}",
           style: TextStyle(
-            color: isActive
-                ? Colors.white
-                : Colors.black87,
+            color: isActive ? Colors.white : Colors.black87,
             fontWeight: FontWeight.bold,
           ),
         ),
       ),
     );
   }
-  
+
   Widget _buildEtapeDetails(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        
-        Row(
-          children: [
-            Icon(
-              Icons.access_time,
-              size: 12,
-              color: DjayeColors.primary,
-            ),
-            SizedBox(width: 4),
-            Text(
-              etape.heure,
-              style: TextStyle(
-                color: DjayeColors.primary,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: 4),
-        
         Text(
           etape.titre,
           style: TextStyle(
@@ -220,8 +225,7 @@ class EtapeCard extends StatelessWidget {
                 : (isDarkMode ? DjayeColors.lightText : DjayeColors.darkText),
           ),
         ),
-        SizedBox(height: 2),
-        
+        SizedBox(height: 4),
         Row(
           children: [
             Icon(
@@ -246,10 +250,10 @@ class EtapeCard extends StatelessWidget {
       ],
     );
   }
-  
+
   Widget _buildEtapePrice(BuildContext context) {
     final bool gratuit = etape.prix == 0;
-    
+
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -261,9 +265,7 @@ class EtapeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
-        gratuit 
-            ? "Gratuit" 
-            : "${etape.prix.toStringAsFixed(0)} FCFA",
+        gratuit ? "Gratuit" : "${etape.prix.toStringAsFixed(0)} FCFA",
         style: TextStyle(
           color: gratuit ? Colors.green : DjayeColors.secondary,
           fontWeight: FontWeight.bold,
@@ -272,7 +274,7 @@ class EtapeCard extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildExpandedDetails(BuildContext context) {
     return Container(
       width: double.infinity,
@@ -284,7 +286,6 @@ class EtapeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -306,8 +307,6 @@ class EtapeCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: 6),
-          
-          
           if (etape.description.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 6.0),
@@ -321,16 +320,12 @@ class EtapeCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-          
-          
           if (etape.tags.isNotEmpty)
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: etape.tags.map((tag) => _buildTag(tag)).toList(),
             ),
-          
-          
           SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
@@ -339,25 +334,26 @@ class EtapeCard extends StatelessWidget {
                 icon: Icons.navigation,
                 label: "Itinéraire",
                 onTap: () {
-                  
+                  // Navigation
                 },
+                primary: true,
               ),
-              SizedBox(width: 8),
+              /* SizedBox(width: 8),
               _buildActionButton(
                 icon: Icons.bookmark_outline,
                 label: "Réserver",
                 onTap: () {
-                  
+                  // Réservation
                 },
                 primary: true,
-              ),
+              ), */
             ],
           ),
         ],
       ),
     );
   }
-  
+
   Widget _buildTag(String tag) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -379,7 +375,7 @@ class EtapeCard extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildActionButton({
     required IconData icon,
     required String label,
@@ -396,8 +392,8 @@ class EtapeCard extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: primary 
-                ? null 
+            border: primary
+                ? null
                 : Border.all(color: DjayeColors.primary, width: 1),
           ),
           child: Row(

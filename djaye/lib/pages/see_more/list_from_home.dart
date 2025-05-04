@@ -28,7 +28,7 @@ class _GenericListScreenState extends State<GenericListScreen> {
   bool _hasMoreItems = true;
   int _page = 1;
   final ScrollController _scrollController = ScrollController();
-  bool _isGridView = true; // Par défaut en mode grille
+  bool _isGridView = false; // Par défaut en mode liste
   
   @override
   void initState() {

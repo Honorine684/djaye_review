@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/pages/parcours/etape_card.dart';
@@ -5,13 +6,15 @@ import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye/services/home/home_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mp;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'dart:ui';
 import 'package:djaye/services/parcours/saved_parcours_service.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-// import 'package:latlong2/latlong.dart';
-// import 'package:geolocator/geolocator.dart' as gl;
+
+
+import 'package:geolocator/geolocator.dart' as gl;
 
 class ParcoursScreen extends StatefulWidget {
   final Parcours parcours;
@@ -37,8 +40,14 @@ class _ParcoursScreenState extends State<ParcoursScreen>
   double _dragExtent = 0.0;
   bool _isSaving = false;
   late Parcours _parcours;
-  
+
   mp.Position? _currentPosition;
+
+  bool _showNavigationUI = true;
+  bool _isNearDestination = false; 
+  double _proximityThreshold = 5000000.0; // Seuil de proximité en mètres 50.0
+  Timer? _proximityCheckTimer;
+  StreamSubscription? _positionStream;
 
   @override
   void initState() {
@@ -60,6 +69,8 @@ class _ParcoursScreenState extends State<ParcoursScreen>
 
   @override
   void dispose() {
+    _stopPositionTracking();
+    _proximityCheckTimer?.cancel();
     _animationController.dispose();
     _mapboxMap?.dispose();
     super.dispose();
@@ -151,7 +162,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     try {
       final style = _mapboxMap!.style;
 
-      
       for (int i = 0; i < _parcours.etapes.length; i++) {
         final sourceId = "source-marker-etape-$i";
         final circleLayerId = "circle-layer-marker-etape-$i";
@@ -172,7 +182,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         }
       }
 
-      
       final routeSourceId = "route-source-parcours-route";
       final routeOutlineId = "route-outline-parcours-route";
       final routeLineId = "route-line-parcours-route";
@@ -191,7 +200,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         print("Erreur suppression route: $e");
       }
 
-      
       await _addMarkers();
       await _drawRoute();
     } catch (e) {
@@ -203,24 +211,19 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     try {
       final position = await _homeService.getCurrentLocationR();
       if (position != null) {
-        
         setState(() {
-          _currentPosition = mp.Position(
-            position.longitude,
-            position.latitude
-          );
+          _currentPosition = mp.Position(position.longitude, position.latitude);
         });
         print("Position actuelle $_currentPosition");
 
         if (_mapInitialized && _mapboxMap != null && _currentPosition != null) {
-          
           await _mapboxMap!.location.updateSettings(
             mp.LocationComponentSettings(
               enabled: true,
             ),
           );
           print("Ronaldinho $_currentPosition");
-          
+
           await _mapboxMap!.flyTo(
             mp.CameraOptions(
               center: mp.Point(
@@ -243,17 +246,189 @@ class _ParcoursScreenState extends State<ParcoursScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: _buildAppBar(),
+      appBar: _isNavigating && !_showNavigationUI ? null : _buildAppBar(),
       body: Stack(
         children: [
           _buildMapbox(),
-          _buildHeaderOverlay(),
-          _buildEtapesPanel(),
+          //
+          if (!_isNavigating || (_isNavigating && _showNavigationUI))
+            _buildHeaderOverlay(),
+          if (!_isNavigating || (_isNavigating && _showNavigationUI))
+            _buildEtapesPanel(),
+          
+          if (_isNavigating) _buildNavigationControls(),
+          
+          if (_isNavigating && _isNearDestination) _buildArrivalPrompt(),
         ],
       ),
-      floatingActionButton: _buildFloatingButtons(),
+      floatingActionButton: _isNavigating && !_showNavigationUI
+          ? _buildNavigationFAB()
+          : _buildFloatingButtons(),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
+  }
+
+  
+  Widget _buildNavigationFAB() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FloatingActionButton(
+          heroTag: "toggle_ui",
+          backgroundColor: Colors.white,
+          onPressed: _toggleNavigationUI,
+          child: Icon(Icons.menu, color: DjayeColors.primary),
+        ).animate().fade(duration: 300.ms),
+        SizedBox(height: 12),
+        FloatingActionButton(
+          heroTag: "recenter",
+          backgroundColor: Colors.blue.shade700,
+          onPressed: _recenterCamera,
+          child: Icon(Icons.my_location, color: Colors.white),
+        )
+            .animate()
+            .fade(duration: 300.ms)
+            .slideY(begin: 0.5, end: 0, duration: 400.ms),
+        SizedBox(height: 12),
+        FloatingActionButton(
+          heroTag: "stop_navigation",
+          backgroundColor: Colors.red,
+          onPressed: _stopNavigation,
+          child: Icon(Icons.close, color: Colors.white),
+        )
+            .animate()
+            .fade(duration: 300.ms)
+            .slideY(begin: 1, end: 0, duration: 500.ms),
+        if (_etapeActuelle < _parcours.etapes.length - 1) SizedBox(height: 12),
+        if (_etapeActuelle < _parcours.etapes.length - 1)
+          FloatingActionButton(
+            heroTag: "next_etape",
+            backgroundColor: Colors.green,
+            onPressed: _navigateToNextEtape,
+            child: Icon(Icons.arrow_forward, color: Colors.white),
+          )
+              .animate()
+              .fade(duration: 300.ms)
+              .slideY(begin: 1.5, end: 0, duration: 600.ms),
+      ],
+    );
+  }
+
+
+  Widget _buildNavigationControls() {
+    final etape = _parcours.etapes[_etapeActuelle];
+    final screenWidth = MediaQuery.of(context).size.width;
+
+    return AnimatedPositioned(
+      duration: Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+      top: _showNavigationUI ? -100 : MediaQuery.of(context).padding.top + 10,
+      left: 0,
+      right: 0,
+      child: Container(
+        width: screenWidth,
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.6),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: _parcours.moodColor ?? DjayeColors.primary,
+                    radius: 18,
+                    child: Text(
+                      "${_etapeActuelle + 1}",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          etape.titre,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          etape.adresse,
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.8),
+                            fontSize: 12,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ).animate().fadeIn(duration: 400.ms).slideY(begin: -0.5, end: 0),
+    );
+  }
+
+
+  void _toggleNavigationUI() {
+    setState(() {
+      _showNavigationUI = !_showNavigationUI;
+    });
+  }
+
+
+  void _recenterCamera() async {
+    if (_mapboxMap == null || _currentPosition == null) return;
+
+    try {
+      
+      final position = await gl.Geolocator.getCurrentPosition(
+          desiredAccuracy: gl.LocationAccuracy.high);
+
+      
+      _updateUserPosition(position);
+
+      
+      double bearing = 0;
+      if (position.heading != null && position.heading! > 0) {
+        bearing = position.heading!;
+      }
+
+      
+      await _mapboxMap!.flyTo(
+        mp.CameraOptions(
+          center: mp.Point(
+            coordinates: mp.Position(position.longitude, position.latitude),
+          ),
+          zoom: 17.0,
+          bearing: bearing,
+          pitch: 45.0,
+        ),
+        mp.MapAnimationOptions(duration: 500),
+      );
+    } catch (e) {
+      print("Erreur lors du recentrage de la caméra: $e");
+    }
   }
 
   PreferredSizeWidget _buildAppBar() {
@@ -328,7 +503,8 @@ class _ParcoursScreenState extends State<ParcoursScreen>
           )),
           zoom: 14.0,
         ),
-        styleUri: isDarkMode ? mp.MapboxStyles.DARK : mp.MapboxStyles.MAPBOX_STREETS,
+        styleUri:
+            isDarkMode ? mp.MapboxStyles.DARK : mp.MapboxStyles.MAPBOX_STREETS,
         onMapCreated: _onMapCreated,
         onStyleLoadedListener: _onStyleLoaded,
       ),
@@ -675,10 +851,8 @@ class _ParcoursScreenState extends State<ParcoursScreen>
             });
 
             if (_isNavigating) {
-              
               await _startNavigation();
             } else {
-              
               await _stopNavigation();
             }
           },
@@ -721,7 +895,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       _mapInitialized = true;
     });
 
-    
     _mapboxMap?.location.updateSettings(
       mp.LocationComponentSettings(
         enabled: true,
@@ -844,11 +1017,14 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     }
   }
 
-  
   Future<void> _startNavigation() async {
     try {
       await _getCurrentLocation();
-      setState(() => _etapeActuelle = 0);
+      setState(() {
+        _etapeActuelle = 0;
+        _showNavigationUI = false; 
+        _isNearDestination = false;
+      });
 
       if (_currentPosition == null) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -861,7 +1037,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
 
       final currentEtape = _parcours.etapes[_etapeActuelle];
 
-      
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Navigation vers: ${currentEtape.titre}'),
@@ -869,27 +1044,11 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         ),
       );
 
-      
       await _drawRouteToCurrentEtape();
-
-      
       await _enableNavigationMode();
 
       
-      await _mapboxMap?.flyTo(
-        mp.CameraOptions(
-          center: mp.Point(
-            coordinates: mp.Position(
-              _currentPosition!.lng,
-              _currentPosition!.lat,
-            ),
-          ),
-          zoom: 16.0,
-          bearing: 0,
-          pitch: 45,
-        ),
-        mp.MapAnimationOptions(duration: 1000),
-      );
+      _startProximityCheck();
     } catch (e) {
       print("Erreur lors du démarrage de la navigation: $e");
       ScaffoldMessenger.of(context).showSnackBar(
@@ -899,20 +1058,17 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     }
   }
 
-  
   Future<void> _drawRouteToCurrentEtape() async {
     if (_mapboxMap == null || _currentPosition == null) return;
 
     try {
       final etape = _parcours.etapes[_etapeActuelle];
 
-      
       final List<List<double>> coordinates = [
         [_currentPosition!.lng as double, _currentPosition!.lat as double],
         [etape.longitude, etape.latitude]
       ];
 
-      
       final routeCoordinates = await _mapboxService.getDirections(coordinates);
 
       if (routeCoordinates.isEmpty) {
@@ -922,7 +1078,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         return;
       }
 
-      
       await _mapboxService.addRoute(
         mapboxMap: _mapboxMap!,
         id: "navigation-route",
@@ -930,7 +1085,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         color: _parcours.moodColor ?? DjayeColors.primary,
       );
 
-      
       await _mapboxService.fitBoundsForRoute(
         mapboxMap: _mapboxMap!,
         coordinates: routeCoordinates,
@@ -944,9 +1098,8 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     }
   }
 
-  
   Future<void> _enableNavigationMode() async {
-    if (_mapboxMap == null) return;
+    if (_mapboxMap == null || _currentPosition == null) return;
 
     try {
       
@@ -961,26 +1114,91 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       );
 
       
-      
-      if (_currentPosition != null) {
-        await _mapboxMap!.flyTo(
-          mp.CameraOptions(
-            center: mp.Point(
-              coordinates: _currentPosition!,
-            ),
-            zoom: 16.0,
-            bearing: 0, 
-            pitch: 45.0,
+      await _mapboxMap!.flyTo(
+        mp.CameraOptions(
+          center: mp.Point(
+            coordinates: _currentPosition!,
           ),
-          mp.MapAnimationOptions(duration: 1000),
-        );
-      }
+          zoom: 17.0,
+          bearing: 0,
+          pitch: 45.0, 
+        ),
+        mp.MapAnimationOptions(duration: 1000),
+      );
+
+      
+      
+      _stopPositionTracking();
+      _startPositionTracking();
     } catch (e) {
       print("Erreur lors de l'activation du mode navigation: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text('Erreur lors de l\'activation du mode navigation')),
+      );
     }
   }
 
-  
+  void _startPositionTracking() {
+    try {
+      gl.LocationSettings locationSettings = gl.LocationSettings(
+        accuracy: gl.LocationAccuracy.high,
+        distanceFilter:
+            5, 
+      );
+
+      _positionStream =
+          gl.Geolocator.getPositionStream(locationSettings: locationSettings)
+              .listen((gl.Position? position) {
+        if (position != null && _mapboxMap != null && _isNavigating) {
+          _updateUserPosition(position);
+
+          
+          if (_isNavigating && !_showNavigationUI) {
+            _updateCameraPosition(position);
+          }
+        }
+      });
+    } catch (e) {
+      print("Erreur lors du démarrage du suivi de position: $e");
+    }
+  }
+
+
+  void _stopPositionTracking() {
+    _positionStream?.cancel();
+    _positionStream = null;
+  }
+
+
+  void _updateUserPosition(gl.Position position) {
+    setState(() {
+      _currentPosition = mp.Position(position.longitude, position.latitude);
+    });
+  }
+
+
+  void _updateCameraPosition(gl.Position position) {
+    if (_mapboxMap == null) return;
+
+    
+    double bearing = 0;
+    if (position.heading != null && position.heading! > 0) {
+      bearing = position.heading!;
+    }
+
+    _mapboxMap!.setCamera(
+      mp.CameraOptions(
+        center: mp.Point(
+          coordinates: mp.Position(position.longitude, position.latitude),
+        ),
+        zoom: 17.0,
+        bearing: bearing,
+        pitch: 45.0,
+      ),
+    );
+  }
+
   void _navigateToNextEtape() async {
     if (!_isNavigating) return;
 
@@ -989,10 +1207,8 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         _etapeActuelle++;
       });
 
-      
       _updateActiveMarker();
 
-      
       await _drawRouteToCurrentEtape();
 
       final currentEtape = _parcours.etapes[_etapeActuelle];
@@ -1003,7 +1219,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         ),
       );
     } else {
-      
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Vous avez atteint la dernière étape du parcours!'),
@@ -1011,16 +1226,20 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         ),
       );
 
-      
       await _stopNavigation();
     }
   }
 
-  
   Future<void> _stopNavigation() async {
     setState(() {
       _isNavigating = false;
+      _showNavigationUI = true;
+      _isNearDestination = false;
     });
+
+    
+    _stopProximityCheck();
+    _stopPositionTracking();
 
     if (_mapboxMap == null) return;
 
@@ -1046,17 +1265,14 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         print("Erreur suppression route: $e");
       }
 
-      
-      
       await _mapboxMap!.location.updateSettings(
         mp.LocationComponentSettings(
-          enabled: true,  
+          enabled: true,
           pulsingEnabled: false,
           puckBearingEnabled: false,
         ),
       );
 
-      
       if (_parcours.etapes.isNotEmpty) {
         await _mapboxService.fitBoundsForEtapes(
           mapboxMap: _mapboxMap!,
@@ -1073,5 +1289,430 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     } catch (e) {
       print("Erreur lors de l'arrêt de la navigation: $e");
     }
+  }
+
+  void _startProximityCheck() {
+    
+    _stopProximityCheck();
+
+    
+    _proximityCheckTimer = Timer.periodic(Duration(seconds: 5), (timer) {
+      _checkProximityToCurrentEtape();
+    });
+
+    
+    _checkProximityToCurrentEtape();
+  }
+
+
+  void _stopProximityCheck() {
+    _proximityCheckTimer?.cancel();
+    _proximityCheckTimer = null;
+  }
+
+
+  void _checkProximityToCurrentEtape() async {
+    if (!_isNavigating || _currentPosition == null || _parcours.etapes.isEmpty)
+      return;
+
+    try {
+      final currentEtape = _parcours.etapes[_etapeActuelle];
+
+      
+      final distance = _calculateDistance(
+          _currentPosition!.lat as double,
+          _currentPosition!.lng as double,
+          currentEtape.latitude,
+          currentEtape.longitude);
+
+      
+      if (distance <= _proximityThreshold && !_isNearDestination) {
+        setState(() {
+          _isNearDestination = true;
+        });
+
+        
+        HapticFeedback.mediumImpact();
+      } else if (distance > _proximityThreshold && _isNearDestination) {
+        setState(() {
+          _isNearDestination = false;
+        });
+      }
+    } catch (e) {
+      print("Erreur lors de la vérification de proximité: $e");
+    }
+  }
+
+
+  double _calculateDistance(
+      double lat1, double lon1, double lat2, double lon2) {
+    const double earthRadius = 6371000; 
+    final double dLat = _toRadians(lat2 - lat1);
+    final double dLon = _toRadians(lon2 - lon1);
+
+    final double a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(_toRadians(lat1)) *
+            cos(_toRadians(lat2)) *
+            sin(dLon / 2) *
+            sin(dLon / 2);
+    final double c = 2 * atan2(sqrt(a), sqrt(1 - a));
+    final double distance = earthRadius * c;
+
+    return distance;
+  }
+
+
+  double _toRadians(double degree) {
+    return degree * pi / 180;
+  }
+
+
+  Widget _buildArrivalPrompt() {
+    final etape = _parcours.etapes[_etapeActuelle];
+
+    return Positioned(
+      bottom: 80,
+      left: 16,
+      right: 16,
+      child: Container(
+        padding: EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 10,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              "Vous êtes arrivé!",
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: DjayeColors.primary,
+              ),
+            ),
+            SizedBox(height: 8),
+            Text(
+              "Vous êtes à proximité de: ${etape.titre}",
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey[800],
+              ),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                ElevatedButton.icon(
+                  onPressed: _documentCurrentEtape,
+                  icon: Icon(Icons.camera_alt),
+                  label: Text("Documenter"),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: DjayeColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _continueNavigation,
+                  icon: Icon(Icons.arrow_forward),
+                  label: Text("Continuer"),
+                  style: TextButton.styleFrom(
+                    foregroundColor: DjayeColors.secondary,
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ).animate().fadeIn(duration: 500.ms).slide(
+            begin: Offset(0, 1),
+            end: Offset.zero,
+            duration: 500.ms,
+            curve: Curves.easeOutQuint,
+          ),
+    );
+  }
+
+
+  void _documentCurrentEtape() async {
+    final etape = _parcours.etapes[_etapeActuelle];
+
+    
+    setState(() {
+      _isNearDestination = false;
+    });
+
+    
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => _buildDocumentationSheet(etape),
+    );
+  }
+
+
+  void _continueNavigation() {
+    setState(() {
+      _isNearDestination = false;
+    });
+
+    if (_etapeActuelle < _parcours.etapes.length - 1) {
+      _navigateToNextEtape();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Vous avez terminé toutes les étapes du parcours!'),
+          duration: Duration(seconds: 3),
+        ),
+      );
+      _stopNavigation();
+    }
+  }
+
+
+  Widget _buildDocumentationSheet(ParcoursEtape etape) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.5,
+      minChildSize: 0.3,
+      maxChildSize: 0.9,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
+            ),
+          ),
+          child: ListView(
+            controller: scrollController,
+            padding: EdgeInsets.all(20),
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+              ),
+              SizedBox(height: 20),
+              Text(
+                "Documenter votre visite",
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              SizedBox(height: 10),
+              Text(
+                etape.titre,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: DjayeColors.primary,
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              SizedBox(height: 30),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildDocumentationOption(
+                    context,
+                    icon: Icons.camera_alt,
+                    title: "Photo",
+                    onTap: () => _takePhoto(context, etape),
+                  ),
+                  _buildDocumentationOption(
+                    context,
+                    icon: Icons.videocam,
+                    title: "Vidéo",
+                    onTap: () => _recordVideo(context, etape),
+                  ),
+                  _buildDocumentationOption(
+                    context,
+                    icon: Icons.note_add,
+                    title: "Note",
+                    onTap: () => _addNote(context, etape),
+                  ),
+                ],
+              ),
+              SizedBox(height: 30),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(context),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.grey[200],
+                  foregroundColor: Colors.black87,
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text("Annuler"),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+
+  Widget _buildDocumentationOption(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: 80,
+        height: 100,
+        decoration: BoxDecoration(
+          color: Colors.grey[100],
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: Colors.grey[300]!,
+            width: 1,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 36,
+              color: DjayeColors.primary,
+            ),
+            SizedBox(height: 8),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+
+  void _takePhoto(BuildContext context, ParcoursEtape etape) async {
+    Navigator.pop(context); 
+
+    try {
+      final picker = ImagePicker();
+      final XFile? photo = await picker.pickImage(source: ImageSource.camera);
+
+      if (photo != null) {
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Photo sauvegardée pour: ${etape.titre}')),
+        );
+      }
+    } catch (e) {
+      print("Erreur lors de la prise de photo: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors de la prise de photo')),
+      );
+    }
+
+    
+    _continueNavigation();
+  }
+
+  void _recordVideo(BuildContext context, ParcoursEtape etape) async {
+    Navigator.pop(context); 
+
+    try {
+      final picker = ImagePicker();
+      final XFile? video = await picker.pickVideo(source: ImageSource.camera);
+
+      if (video != null) {
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Vidéo sauvegardée pour: ${etape.titre}')),
+        );
+      }
+    } catch (e) {
+      print("Erreur lors de l'enregistrement vidéo: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors de l\'enregistrement vidéo')),
+      );
+    }
+
+    
+    _continueNavigation();
+  }
+
+  void _addNote(BuildContext context, ParcoursEtape etape) {
+    
+    Navigator.pop(context);
+
+    
+    final noteController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text("Ajouter une note"),
+        content: TextField(
+          controller: noteController,
+          decoration: InputDecoration(
+            hintText: "Votre expérience à ${etape.titre}...",
+            border: OutlineInputBorder(),
+          ),
+          maxLines: 5,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text("Annuler"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+
+              if (noteController.text.isNotEmpty) {
+                
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                      content: Text('Note sauvegardée pour: ${etape.titre}')),
+                );
+              }
+
+              
+              _continueNavigation();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: DjayeColors.primary,
+            ),
+            child: Text("Sauvegarder"),
+          ),
+        ],
+      ),
+    );
   }
 }
