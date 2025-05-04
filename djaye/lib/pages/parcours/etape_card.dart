@@ -11,6 +11,8 @@ class EtapeCard extends StatelessWidget {
   final bool showFullDetails;
   final VoidCallback? onMoveUp;
   final VoidCallback? onMoveDown;
+  final VoidCallback? onEdit;  
+  final VoidCallback? onDelete;  
 
   const EtapeCard({
     super.key,
@@ -21,6 +23,8 @@ class EtapeCard extends StatelessWidget {
     this.showFullDetails = false,
     this.onMoveUp,
     this.onMoveDown,
+    this.onEdit,  
+    this.onDelete,  
   });
 
   @override
@@ -80,6 +84,31 @@ class EtapeCard extends StatelessWidget {
                     ),
 
                     Spacer(),
+
+                    // Boutons d'action
+                    if (onEdit != null || onDelete != null)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (onEdit != null)
+                            IconButton(
+                              icon: Icon(Icons.edit, size: 18, color: Colors.blue),
+                              onPressed: onEdit,
+                              tooltip: 'Modifier',
+                              padding: EdgeInsets.all(4),
+                              constraints: BoxConstraints(),
+                            ),
+                          SizedBox(width: 8),
+                          if (onDelete != null)
+                            IconButton(
+                              icon: Icon(Icons.delete, size: 18, color: Colors.red),
+                              onPressed: onDelete,
+                              tooltip: 'Supprimer',
+                              padding: EdgeInsets.all(4),
+                              constraints: BoxConstraints(),
+                            ),
+                        ],
+                      ),
 
                     // Boutons de réorganisation
                     if (onMoveUp != null || onMoveDown != null)

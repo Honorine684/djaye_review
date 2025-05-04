@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:djaye/pages/parcours/edit_etape/edit_etape_page.dart';
 import 'package:djaye/pages/parcours/etape_card.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye/services/home/home_service.dart';
@@ -12,7 +13,6 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'dart:ui';
 import 'package:djaye/services/parcours/saved_parcours_service.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-
 
 import 'package:geolocator/geolocator.dart' as gl;
 
@@ -44,7 +44,7 @@ class _ParcoursScreenState extends State<ParcoursScreen>
   mp.Position? _currentPosition;
 
   bool _showNavigationUI = true;
-  bool _isNearDestination = false; 
+  bool _isNearDestination = false;
   double _proximityThreshold = 5000000.0; // Seuil de proximité en mètres 50.0
   Timer? _proximityCheckTimer;
   StreamSubscription? _positionStream;
@@ -60,6 +60,12 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     _animationController.forward();
     _getCurrentLocation();
     _isNavigating = false;
+
+    Future.delayed(Duration(seconds: 3), () {
+      if (mounted && _parcours.etapes.length > 0) {
+        _showSwipeInstructions();
+      }
+    });
 
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -255,9 +261,9 @@ class _ParcoursScreenState extends State<ParcoursScreen>
             _buildHeaderOverlay(),
           if (!_isNavigating || (_isNavigating && _showNavigationUI))
             _buildEtapesPanel(),
-          
+
           if (_isNavigating) _buildNavigationControls(),
-          
+
           if (_isNavigating && _isNearDestination) _buildArrivalPrompt(),
         ],
       ),
@@ -268,7 +274,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     );
   }
 
-  
   Widget _buildNavigationFAB() {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -313,7 +318,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       ],
     );
   }
-
 
   Widget _buildNavigationControls() {
     final etape = _parcours.etapes[_etapeActuelle];
@@ -389,32 +393,26 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     );
   }
 
-
   void _toggleNavigationUI() {
     setState(() {
       _showNavigationUI = !_showNavigationUI;
     });
   }
 
-
   void _recenterCamera() async {
     if (_mapboxMap == null || _currentPosition == null) return;
 
     try {
-      
       final position = await gl.Geolocator.getCurrentPosition(
           desiredAccuracy: gl.LocationAccuracy.high);
 
-      
       _updateUserPosition(position);
 
-      
       double bearing = 0;
       if (position.heading != null && position.heading! > 0) {
         bearing = position.heading!;
       }
 
-      
       await _mapboxMap!.flyTo(
         mp.CameraOptions(
           center: mp.Point(
@@ -723,7 +721,7 @@ class _ParcoursScreenState extends State<ParcoursScreen>
                           margin: EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
                             color: Colors.red.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                           alignment: Alignment.centerRight,
                           padding: EdgeInsets.only(right: 20),
@@ -819,6 +817,24 @@ class _ParcoursScreenState extends State<ParcoursScreen>
                           onMoveDown: index < _parcours.etapes.length - 1
                               ? () => _moveEtapeDown(index)
                               : null,
+                          onEdit: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => EditEtapePage(
+                                  etape: etape,
+                                  onUpdate: (updatedEtape) {
+                                    setState(() {
+                                      _parcours.etapes[index] = updatedEtape;
+                                    });
+                                    if (_mapInitialized && _mapboxMap != null) {
+                                      _updateMapForReordering();
+                                    }
+                                  },
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       );
                     },
@@ -834,6 +850,27 @@ class _ParcoursScreenState extends State<ParcoursScreen>
               duration: 500.ms,
               curve: Curves.easeOutQuint,
             ));
+  }
+
+  void _showSwipeInstructions() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(Icons.swipe_left, color: Colors.white),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Glissez vers la gauche pour supprimer une étape',
+                style: TextStyle(fontSize: 14),
+              ),
+            ),
+          ],
+        ),
+        duration: Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Widget _buildFloatingButtons() {
@@ -1022,7 +1059,7 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       await _getCurrentLocation();
       setState(() {
         _etapeActuelle = 0;
-        _showNavigationUI = false; 
+        _showNavigationUI = false;
         _isNearDestination = false;
       });
 
@@ -1047,7 +1084,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       await _drawRouteToCurrentEtape();
       await _enableNavigationMode();
 
-      
       _startProximityCheck();
     } catch (e) {
       print("Erreur lors du démarrage de la navigation: $e");
@@ -1102,7 +1138,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     if (_mapboxMap == null || _currentPosition == null) return;
 
     try {
-      
       await _mapboxMap!.location.updateSettings(
         mp.LocationComponentSettings(
           enabled: true,
@@ -1113,7 +1148,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         ),
       );
 
-      
       await _mapboxMap!.flyTo(
         mp.CameraOptions(
           center: mp.Point(
@@ -1121,13 +1155,11 @@ class _ParcoursScreenState extends State<ParcoursScreen>
           ),
           zoom: 17.0,
           bearing: 0,
-          pitch: 45.0, 
+          pitch: 45.0,
         ),
         mp.MapAnimationOptions(duration: 1000),
       );
 
-      
-      
       _stopPositionTracking();
       _startPositionTracking();
     } catch (e) {
@@ -1143,8 +1175,7 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     try {
       gl.LocationSettings locationSettings = gl.LocationSettings(
         accuracy: gl.LocationAccuracy.high,
-        distanceFilter:
-            5, 
+        distanceFilter: 5,
       );
 
       _positionStream =
@@ -1153,7 +1184,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         if (position != null && _mapboxMap != null && _isNavigating) {
           _updateUserPosition(position);
 
-          
           if (_isNavigating && !_showNavigationUI) {
             _updateCameraPosition(position);
           }
@@ -1164,12 +1194,10 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     }
   }
 
-
   void _stopPositionTracking() {
     _positionStream?.cancel();
     _positionStream = null;
   }
-
 
   void _updateUserPosition(gl.Position position) {
     setState(() {
@@ -1177,11 +1205,9 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     });
   }
 
-
   void _updateCameraPosition(gl.Position position) {
     if (_mapboxMap == null) return;
 
-    
     double bearing = 0;
     if (position.heading != null && position.heading! > 0) {
       bearing = position.heading!;
@@ -1237,14 +1263,12 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       _isNearDestination = false;
     });
 
-    
     _stopProximityCheck();
     _stopPositionTracking();
 
     if (_mapboxMap == null) return;
 
     try {
-      
       final routeSourceId = "route-source-navigation-route";
       final routeOutlineId = "route-outline-navigation-route";
       final routeLineId = "route-line-navigation-route";
@@ -1292,24 +1316,19 @@ class _ParcoursScreenState extends State<ParcoursScreen>
   }
 
   void _startProximityCheck() {
-    
     _stopProximityCheck();
 
-    
     _proximityCheckTimer = Timer.periodic(Duration(seconds: 5), (timer) {
       _checkProximityToCurrentEtape();
     });
 
-    
     _checkProximityToCurrentEtape();
   }
-
 
   void _stopProximityCheck() {
     _proximityCheckTimer?.cancel();
     _proximityCheckTimer = null;
   }
-
 
   void _checkProximityToCurrentEtape() async {
     if (!_isNavigating || _currentPosition == null || _parcours.etapes.isEmpty)
@@ -1318,20 +1337,17 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     try {
       final currentEtape = _parcours.etapes[_etapeActuelle];
 
-      
       final distance = _calculateDistance(
           _currentPosition!.lat as double,
           _currentPosition!.lng as double,
           currentEtape.latitude,
           currentEtape.longitude);
 
-      
       if (distance <= _proximityThreshold && !_isNearDestination) {
         setState(() {
           _isNearDestination = true;
         });
 
-        
         HapticFeedback.mediumImpact();
       } else if (distance > _proximityThreshold && _isNearDestination) {
         setState(() {
@@ -1343,10 +1359,9 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     }
   }
 
-
   double _calculateDistance(
       double lat1, double lon1, double lat2, double lon2) {
-    const double earthRadius = 6371000; 
+    const double earthRadius = 6371000;
     final double dLat = _toRadians(lat2 - lat1);
     final double dLon = _toRadians(lon2 - lon1);
 
@@ -1361,11 +1376,9 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     return distance;
   }
 
-
   double _toRadians(double degree) {
     return degree * pi / 180;
   }
-
 
   Widget _buildArrivalPrompt() {
     final etape = _parcours.etapes[_etapeActuelle];
@@ -1446,16 +1459,13 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     );
   }
 
-
   void _documentCurrentEtape() async {
     final etape = _parcours.etapes[_etapeActuelle];
 
-    
     setState(() {
       _isNearDestination = false;
     });
 
-    
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1463,7 +1473,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       builder: (context) => _buildDocumentationSheet(etape),
     );
   }
-
 
   void _continueNavigation() {
     setState(() {
@@ -1482,7 +1491,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       _stopNavigation();
     }
   }
-
 
   Widget _buildDocumentationSheet(ParcoursEtape etape) {
     return DraggableScrollableSheet(
@@ -1575,7 +1583,6 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     );
   }
 
-
   Widget _buildDocumentationOption(
     BuildContext context, {
     required IconData icon,
@@ -1618,16 +1625,14 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     );
   }
 
-
   void _takePhoto(BuildContext context, ParcoursEtape etape) async {
-    Navigator.pop(context); 
+    Navigator.pop(context);
 
     try {
       final picker = ImagePicker();
       final XFile? photo = await picker.pickImage(source: ImageSource.camera);
 
       if (photo != null) {
-        
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Photo sauvegardée pour: ${etape.titre}')),
         );
@@ -1639,19 +1644,17 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       );
     }
 
-    
     _continueNavigation();
   }
 
   void _recordVideo(BuildContext context, ParcoursEtape etape) async {
-    Navigator.pop(context); 
+    Navigator.pop(context);
 
     try {
       final picker = ImagePicker();
       final XFile? video = await picker.pickVideo(source: ImageSource.camera);
 
       if (video != null) {
-        
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Vidéo sauvegardée pour: ${etape.titre}')),
         );
@@ -1663,15 +1666,12 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       );
     }
 
-    
     _continueNavigation();
   }
 
   void _addNote(BuildContext context, ParcoursEtape etape) {
-    
     Navigator.pop(context);
 
-    
     final noteController = TextEditingController();
 
     showDialog(
@@ -1696,14 +1696,12 @@ class _ParcoursScreenState extends State<ParcoursScreen>
               Navigator.pop(context);
 
               if (noteController.text.isNotEmpty) {
-                
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                       content: Text('Note sauvegardée pour: ${etape.titre}')),
                 );
               }
 
-              
               _continueNavigation();
             },
             style: ElevatedButton.styleFrom(

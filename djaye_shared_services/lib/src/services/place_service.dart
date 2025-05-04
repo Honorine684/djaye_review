@@ -13,73 +13,71 @@ class PlaceService {
     return categoriePlace;
   }
 
-  Stream<QuerySnapshot> getfewCategoriePlace(){
-    final categoriePlace = categorie.
-    where('type',isEqualTo: 'place').
-    limit(8).
-    snapshots();
+  Stream<QuerySnapshot> getfewCategoriePlace() {
+    final categoriePlace =
+        categorie.where('type', isEqualTo: 'place').limit(8).snapshots();
     return categoriePlace;
   }
 
   Future<DocumentReference<Object?>> addlieu(
-  String adminId,
-  String adminNom,
-  String nom,
-  String description,
-  String categorieId,
-  String categorieNom,
-  String adresse,
-  String ville,
-  double latitude,
-  double longitude,
-  double prixEntree,
-  List<String> equipements,
-  List<String> images,
-  List<String> tags,
-  String photoCouverture,
-  String heureOuverture, {
-  String etat = "sans partenaire",
-  String partenaireId = '',
-  String partenaireNom = '',
-  String disponibiliteMenu = "non disponible",
-  int views = 0,
-  bool visibilite = true,
-  List<String> followers = const [],
-}) async {
-  try {
-    final lieuRef = await FirebaseFirestore.instance.collection('lieux').add({
-      'adminId': adminId,
-      'adminNom': adminNom,
-      'nom': nom,
-      'description': description,
-      'categorieId': categorieId,
-      'categorieNom': categorieNom,
-      'adresse': adresse,
-      'ville': ville,
-      'position': GeoPoint(latitude, longitude),
-      'prixEntree': prixEntree,
-      'equipements': equipements, 
-      'images': images,
-      'tags': tags,
-      'photoCouverture': photoCouverture,
-      'heureOuverture': heureOuverture,
-      'etat': etat,
-      'partenaireId': partenaireId,
-      'partenaireNom': partenaireNom,
-      'disponibiliteMenu': disponibiliteMenu,
-      'views': views,
-      'visibilite': visibilite,
-      'followers': followers,
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(), 
-    });
+    String adminId,
+    String adminNom,
+    String nom,
+    String description,
+    String categorieId,
+    String categorieNom,
+    String adresse,
+    String ville,
+    double latitude,
+    double longitude,
+    double prixEntree,
+    List<String> equipements,
+    List<String> images,
+    List<String> tags,
+    String photoCouverture,
+    String heureOuverture, {
+    String etat = "sans partenaire",
+    String partenaireId = '',
+    String partenaireNom = '',
+    String disponibiliteMenu = "non disponible",
+    int views = 0,
+    bool visibilite = true,
+    List<String> followers = const [],
+  }) async {
+    try {
+      final lieuRef = await FirebaseFirestore.instance.collection('lieux').add({
+        'adminId': adminId,
+        'adminNom': adminNom,
+        'nom': nom,
+        'description': description,
+        'categorieId': categorieId,
+        'categorieNom': categorieNom,
+        'adresse': adresse,
+        'ville': ville,
+        'position': GeoPoint(latitude, longitude),
+        'prixEntree': prixEntree,
+        'equipements': equipements,
+        'images': images,
+        'tags': tags,
+        'photoCouverture': photoCouverture,
+        'heureOuverture': heureOuverture,
+        'etat': etat,
+        'partenaireId': partenaireId,
+        'partenaireNom': partenaireNom,
+        'disponibiliteMenu': disponibiliteMenu,
+        'views': views,
+        'visibilite': visibilite,
+        'followers': followers,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
 
-    return lieuRef;
-  } catch (e) {
-    print("Erreur lors de l'ajout du lieu: $e");
-    rethrow;
+      return lieuRef;
+    } catch (e) {
+      print("Erreur lors de l'ajout du lieu: $e");
+      rethrow;
+    }
   }
-}
 
   Future<void> deleteLocation(String id) async {
     return lieu.doc(id).delete();
@@ -132,6 +130,37 @@ class PlaceService {
     } catch (e) {
       print("Erreur lors de la recommandation par humeur $e");
       rethrow;
+    }
+  }
+
+  Future<List<DocumentSnapshot>> searchLieuxByText(String searchText,
+      {int limit = 10}) async {
+    try {
+      final searchLower = searchText.toLowerCase();
+
+      final snapshot = await lieu.where('visibilite', isEqualTo: true).get();
+
+      final filteredDocs = snapshot.docs.where((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        final nom = (data['nom'] ?? '').toLowerCase();
+        final description = (data['description'] ?? '').toLowerCase();
+        final adresse = (data['adresse'] ?? '').toLowerCase();
+        final ville = (data['ville'] ?? '').toLowerCase();
+
+        return nom.contains(searchLower) ||
+            description.contains(searchLower) ||
+            adresse.contains(searchLower) ||
+            ville.contains(searchLower);
+      }).toList();
+
+      if (filteredDocs.length > limit) {
+        return filteredDocs.sublist(0, limit);
+      }
+
+      return filteredDocs;
+    } catch (e) {
+      print("Erreur lors de la recherche de lieux par texte: $e");
+      return [];
     }
   }
 }
