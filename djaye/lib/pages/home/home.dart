@@ -1,12 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/components/simple_notification_badge.dart';
 import 'package:djaye/components/theme_toggle_icon.dart';
+import 'package:djaye/main.dart';
 import 'package:djaye/pages/common/search_results_screen.dart';
 import 'package:djaye/pages/common/vocal_search_popup.dart';
 import 'package:djaye/pages/detail/event/page_detail_evenement.dart';
 import 'package:djaye/pages/detail/place/place_detail_screen.dart';
 import 'package:djaye/pages/home/mar/emoji_category_icons.dart';
+import 'package:djaye/pages/map/mabox_page.dart';
 import 'package:djaye/pages/notification/notification_screen.dart';
+import 'package:djaye/pages/parcours/parcours_creation_page.dart';
+import 'package:djaye/pages/parcours/parcours_screen.dart';
 import 'package:djaye/pages/see_more/all_categories_screen.dart';
 import 'package:djaye/pages/see_more/list_from_home.dart';
 import 'package:djaye/providers/theme_provider.dart';
@@ -342,9 +346,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         IconButton(
           icon: Icon(Icons.search),
           onPressed: () {
-            setState(() {
-              _showSearchPopup = true;
-            });
+            Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ParcoursCreationPage(),
+                ),
+              );
           },
         ),
         CustomNotificationBadge(
@@ -363,6 +370,28 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
         ),
         ThemeToggleIcon(),
+        IconButton(
+          icon: Icon(Icons.search),
+          onPressed: () {
+            var _testParcours = createTestParcours();
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => ParcoursScreen(parcours: _testParcours))
+            );
+           
+          },
+        ),
+        IconButton(
+          icon: Icon(Icons.search),
+          onPressed: () {
+            var _testParcours = createTestParcours();
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => MapBoxScreen())
+            );
+           
+          },
+        ),
       ],
     );
   }

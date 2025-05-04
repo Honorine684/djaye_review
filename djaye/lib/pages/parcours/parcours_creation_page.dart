@@ -70,7 +70,6 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
     _loadCurrentMood();
     _initCategories();
     
-    //
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       _promptController.text = widget.initialQuery!;
       

@@ -1,4 +1,3 @@
-import 'dart:ffi';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/pages/parcours/etape_card.dart';
@@ -6,12 +5,13 @@ import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye/services/home/home_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:latlong2/latlong.dart';
-import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
+import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mp;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'dart:ui';
-import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:djaye/services/parcours/saved_parcours_service.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
+// import 'package:latlong2/latlong.dart';
+// import 'package:geolocator/geolocator.dart' as gl;
 
 class ParcoursScreen extends StatefulWidget {
   final Parcours parcours;
@@ -24,7 +24,7 @@ class ParcoursScreen extends StatefulWidget {
 
 class _ParcoursScreenState extends State<ParcoursScreen>
     with SingleTickerProviderStateMixin {
-  MapboxMap? _mapboxMap;
+  mp.MapboxMap? _mapboxMap;
   final MapboxService _mapboxService = MapboxService();
   final SavedParcoursService _savedParcoursService = SavedParcoursService();
   late AnimationController _animationController;
@@ -33,10 +33,12 @@ class _ParcoursScreenState extends State<ParcoursScreen>
   int _etapeActuelle = 0;
   bool _mapInitialized = false;
   bool _showDetails = false;
+  bool _isNavigating = false;
   double _dragExtent = 0.0;
   bool _isSaving = false;
   late Parcours _parcours;
-  Position? _currentPosition;
+  
+  mp.Position? _currentPosition;
 
   @override
   void initState() {
@@ -48,6 +50,7 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     );
     _animationController.forward();
     _getCurrentLocation();
+    _isNavigating = false;
 
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -148,7 +151,7 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     try {
       final style = _mapboxMap!.style;
 
-      // Suppression des sources et layers existants
+      
       for (int i = 0; i < _parcours.etapes.length; i++) {
         final sourceId = "source-marker-etape-$i";
         final circleLayerId = "circle-layer-marker-etape-$i";
@@ -169,7 +172,7 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         }
       }
 
-      // Suppression de la route
+      
       final routeSourceId = "route-source-parcours-route";
       final routeOutlineId = "route-outline-parcours-route";
       final routeLineId = "route-line-parcours-route";
@@ -188,7 +191,7 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         print("Erreur suppression route: $e");
       }
 
-      // Redessin
+      
       await _addMarkers();
       await _drawRoute();
     } catch (e) {
@@ -199,30 +202,37 @@ class _ParcoursScreenState extends State<ParcoursScreen>
   Future<void> _getCurrentLocation() async {
     try {
       final position = await _homeService.getCurrentLocationR();
-      setState(() => _currentPosition = position as Position?);
-      print("Position actuelle $_currentPosition");
+      if (position != null) {
+        
+        setState(() {
+          _currentPosition = mp.Position(
+            position.longitude,
+            position.latitude
+          );
+        });
+        print("Position actuelle $_currentPosition");
 
-      if (_mapInitialized && _mapboxMap != null && _currentPosition != null) {
-        // Activer la composante de localisation
-        await _mapboxMap!.location.updateSettings(
-          LocationComponentSettings(
-            enabled: true,
-          ),
-        );
-        print("Ronaldinho $_currentPosition");
-        // Recentrage immédiat
-        await _mapboxMap!.flyTo(
-          CameraOptions(
-            center: Point(
-              coordinates: Position(
-                _currentPosition!.lng,
-                _currentPosition!.lat,
-              ),
+        if (_mapInitialized && _mapboxMap != null && _currentPosition != null) {
+          
+          await _mapboxMap!.location.updateSettings(
+            mp.LocationComponentSettings(
+              enabled: true,
             ),
-            zoom: 15.0,
-          ),
-          MapAnimationOptions(duration: 1000),
-        );
+          );
+          print("Ronaldinho $_currentPosition");
+          
+          await _mapboxMap!.flyTo(
+            mp.CameraOptions(
+              center: mp.Point(
+                coordinates: _currentPosition!,
+              ),
+              zoom: 15.0,
+            ),
+            mp.MapAnimationOptions(duration: 1000),
+          );
+        }
+      } else {
+        print("Position actuelle non disponible");
       }
     } catch (e) {
       print("Erreur position: $e");
@@ -308,17 +318,17 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return SizedBox.expand(
-      child: MapWidget(
+      child: mp.MapWidget(
         key: ValueKey("mapWidget"),
-        cameraOptions: CameraOptions(
-          center: Point(
-              coordinates: Position(
+        cameraOptions: mp.CameraOptions(
+          center: mp.Point(
+              coordinates: mp.Position(
             _parcours.etapes[_etapeActuelle].longitude,
             _parcours.etapes[_etapeActuelle].latitude,
           )),
           zoom: 14.0,
         ),
-        styleUri: isDarkMode ? MapboxStyles.DARK : MapboxStyles.MAPBOX_STREETS,
+        styleUri: isDarkMode ? mp.MapboxStyles.DARK : mp.MapboxStyles.MAPBOX_STREETS,
         onMapCreated: _onMapCreated,
         onStyleLoadedListener: _onStyleLoaded,
       ),
@@ -656,57 +666,34 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       children: [
         FloatingActionButton(
           heroTag: "navigation",
-          backgroundColor: Colors.blue,
+          backgroundColor: _isNavigating ? Colors.red : Colors.blue,
           onPressed: () async {
             if (_parcours.etapes.isEmpty) return;
 
-            try {
-              await _getCurrentLocation();
-              setState(() => _etapeActuelle = 0);
-              await _drawRoute();
+            setState(() {
+              _isNavigating = !_isNavigating;
+            });
 
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content:
-                      Text('Navigation vers ${_parcours.etapes.first.titre}'),
-                  duration: Duration(seconds: 3),
-                ),
-              );
-            } catch (e) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Erreur de navigation: $e')),
-              );
+            if (_isNavigating) {
+              
+              await _startNavigation();
+            } else {
+              
+              await _stopNavigation();
             }
           },
-          child: Icon(Icons.directions, color: Colors.white),
+          child: Icon(_isNavigating ? Icons.close : Icons.directions,
+              color: Colors.white),
         ),
         SizedBox(height: 12),
-        FloatingActionButton(
-          heroTag: "start",
-          backgroundColor: Colors.green,
-          onPressed: () async {
-            if (_parcours.etapes.isEmpty) return;
-
-            setState(() => _etapeActuelle = 0);
-
-            // Animation vers la première étape
-            _animateCameraToEtape(_parcours.etapes.first);
-
-            // Calcul et affichage de l'itinéraire
-            if (_mapInitialized) {
-              await _drawRoute();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                      'Navigation démarrée vers ${_parcours.etapes.first.titre}'),
-                  duration: Duration(seconds: 2),
-                ),
-              );
-            }
-          },
-          child: Icon(Icons.directions, color: Colors.white),
-        ),
-        SizedBox(height: 12),
+        if (_isNavigating)
+          FloatingActionButton(
+            heroTag: "next_etape",
+            backgroundColor: Colors.green,
+            onPressed: _navigateToNextEtape,
+            child: Icon(Icons.arrow_forward, color: Colors.white),
+          ),
+        if (_isNavigating) SizedBox(height: 12),
         FloatingActionButton(
           heroTag: "booking",
           backgroundColor: DjayeColors.secondary,
@@ -725,22 +712,22 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         .slideX(begin: 1, end: 0, duration: 400.ms, curve: Curves.easeOutQuad);
   }
 
-  void _onMapCreated(MapboxMap mapboxMap) {
+  void _onMapCreated(mp.MapboxMap mapboxMap) {
     _mapboxMap = mapboxMap;
   }
 
-  void _onStyleLoaded(StyleLoadedEventData data) {
+  void _onStyleLoaded(mp.StyleLoadedEventData data) {
     setState(() {
       _mapInitialized = true;
     });
 
-    // Activer la localisation
+    
     _mapboxMap?.location.updateSettings(
-      LocationComponentSettings(
+      mp.LocationComponentSettings(
         enabled: true,
         showAccuracyRing: true,
         pulsingEnabled: true,
-        puckBearing: PuckBearing.HEADING,
+        puckBearing: mp.PuckBearing.HEADING,
       ),
     );
 
@@ -774,20 +761,18 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     }
   }
 
-// CORRECTION DES COORDONNÉES
   Future<void> _drawRoute() async {
     if (_mapboxMap == null || _parcours.etapes.isEmpty) return;
 
     try {
-      List<Position> allCoordinates = [];
+      List<mp.Position> allCoordinates = [];
 
       if (_currentPosition != null) {
-        allCoordinates
-            .add(Position(_currentPosition!.lng, _currentPosition!.lat));
+        allCoordinates.add(_currentPosition!);
       }
 
       allCoordinates.addAll(_parcours.etapes
-          .map((e) => Position(e.longitude, e.latitude))
+          .map((e) => mp.Position(e.longitude, e.latitude))
           .toList());
 
       if (allCoordinates.length < 2) return;
@@ -856,6 +841,237 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       );
     } catch (e) {
       print("Erreur lors de l'animation de la caméra: $e");
+    }
+  }
+
+  
+  Future<void> _startNavigation() async {
+    try {
+      await _getCurrentLocation();
+      setState(() => _etapeActuelle = 0);
+
+      if (_currentPosition == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text('Impossible d\'obtenir votre position actuelle')),
+        );
+        setState(() => _isNavigating = false);
+        return;
+      }
+
+      final currentEtape = _parcours.etapes[_etapeActuelle];
+
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Navigation vers: ${currentEtape.titre}'),
+          duration: Duration(seconds: 3),
+        ),
+      );
+
+      
+      await _drawRouteToCurrentEtape();
+
+      
+      await _enableNavigationMode();
+
+      
+      await _mapboxMap?.flyTo(
+        mp.CameraOptions(
+          center: mp.Point(
+            coordinates: mp.Position(
+              _currentPosition!.lng,
+              _currentPosition!.lat,
+            ),
+          ),
+          zoom: 16.0,
+          bearing: 0,
+          pitch: 45,
+        ),
+        mp.MapAnimationOptions(duration: 1000),
+      );
+    } catch (e) {
+      print("Erreur lors du démarrage de la navigation: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors du démarrage de la navigation')),
+      );
+      setState(() => _isNavigating = false);
+    }
+  }
+
+  
+  Future<void> _drawRouteToCurrentEtape() async {
+    if (_mapboxMap == null || _currentPosition == null) return;
+
+    try {
+      final etape = _parcours.etapes[_etapeActuelle];
+
+      
+      final List<List<double>> coordinates = [
+        [_currentPosition!.lng as double, _currentPosition!.lat as double],
+        [etape.longitude, etape.latitude]
+      ];
+
+      
+      final routeCoordinates = await _mapboxService.getDirections(coordinates);
+
+      if (routeCoordinates.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Impossible de trouver un itinéraire')),
+        );
+        return;
+      }
+
+      
+      await _mapboxService.addRoute(
+        mapboxMap: _mapboxMap!,
+        id: "navigation-route",
+        coordinates: routeCoordinates,
+        color: _parcours.moodColor ?? DjayeColors.primary,
+      );
+
+      
+      await _mapboxService.fitBoundsForRoute(
+        mapboxMap: _mapboxMap!,
+        coordinates: routeCoordinates,
+        padding: 100.0,
+      );
+    } catch (e) {
+      print("Erreur lors du tracé de la route: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors du tracé de la route: $e')),
+      );
+    }
+  }
+
+  
+  Future<void> _enableNavigationMode() async {
+    if (_mapboxMap == null) return;
+
+    try {
+      
+      await _mapboxMap!.location.updateSettings(
+        mp.LocationComponentSettings(
+          enabled: true,
+          pulsingEnabled: true,
+          puckBearingEnabled: true,
+          puckBearing: mp.PuckBearing.HEADING,
+          showAccuracyRing: true,
+        ),
+      );
+
+      
+      
+      if (_currentPosition != null) {
+        await _mapboxMap!.flyTo(
+          mp.CameraOptions(
+            center: mp.Point(
+              coordinates: _currentPosition!,
+            ),
+            zoom: 16.0,
+            bearing: 0, 
+            pitch: 45.0,
+          ),
+          mp.MapAnimationOptions(duration: 1000),
+        );
+      }
+    } catch (e) {
+      print("Erreur lors de l'activation du mode navigation: $e");
+    }
+  }
+
+  
+  void _navigateToNextEtape() async {
+    if (!_isNavigating) return;
+
+    if (_etapeActuelle < _parcours.etapes.length - 1) {
+      setState(() {
+        _etapeActuelle++;
+      });
+
+      
+      _updateActiveMarker();
+
+      
+      await _drawRouteToCurrentEtape();
+
+      final currentEtape = _parcours.etapes[_etapeActuelle];
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Navigation vers: ${currentEtape.titre}'),
+          duration: Duration(seconds: 3),
+        ),
+      );
+    } else {
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Vous avez atteint la dernière étape du parcours!'),
+          duration: Duration(seconds: 3),
+        ),
+      );
+
+      
+      await _stopNavigation();
+    }
+  }
+
+  
+  Future<void> _stopNavigation() async {
+    setState(() {
+      _isNavigating = false;
+    });
+
+    if (_mapboxMap == null) return;
+
+    try {
+      
+      final routeSourceId = "route-source-navigation-route";
+      final routeOutlineId = "route-outline-navigation-route";
+      final routeLineId = "route-line-navigation-route";
+
+      final style = _mapboxMap!.style;
+
+      try {
+        if (await style.styleSourceExists(routeSourceId)) {
+          await style.removeStyleSource(routeSourceId);
+        }
+        if (await style.styleLayerExists(routeOutlineId)) {
+          await style.removeStyleLayer(routeOutlineId);
+        }
+        if (await style.styleLayerExists(routeLineId)) {
+          await style.removeStyleLayer(routeLineId);
+        }
+      } catch (e) {
+        print("Erreur suppression route: $e");
+      }
+
+      
+      
+      await _mapboxMap!.location.updateSettings(
+        mp.LocationComponentSettings(
+          enabled: true,  
+          pulsingEnabled: false,
+          puckBearingEnabled: false,
+        ),
+      );
+
+      
+      if (_parcours.etapes.isNotEmpty) {
+        await _mapboxService.fitBoundsForEtapes(
+          mapboxMap: _mapboxMap!,
+          etapes: _parcours.etapes,
+          padding: 100.0,
+          includeUserLocation: true,
+          userPosition: _currentPosition,
+        );
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Navigation terminée')),
+      );
+    } catch (e) {
+      print("Erreur lors de l'arrêt de la navigation: $e");
     }
   }
 }

@@ -7,7 +7,6 @@ import 'package:djaye/pages/map/mabox_page.dart';
 import 'package:djaye/pages/mood/mood_selection_screen.dart';
 import 'package:djaye/pages/parcours/parcours_creation_page.dart';
 import 'package:djaye/pages/parcours/parcours_screen.dart';
-import 'package:djaye/pages/parcours/percours_main_page.dart';
 import 'package:djaye/pages/profil/page_profil.dart';
 import 'package:djaye/pages/voice/voice_search_widget.dart';
 import 'package:djaye/providers/theme_provider.dart';
