@@ -16,14 +16,12 @@ class EventService {
   }
 
   Future<DocumentReference<Object?>> addEvent(
-    String partenaireId,
-    String partenaireNom,
+    String adminId,
+    String adminNom,
     String nom,
     String description,
     String lieuId,
     String lieuNom,
-    double latitude,
-    double longitude,
     String adresse,
     String ville,
     String categorieId,
@@ -33,23 +31,30 @@ class EventService {
     double prixEntree,
     List<String> equipements,
     List<String> images,
+    List<String> tags,
     String photoCouverture,
+    GeoPoint position,
     {
-      String etat = "partenaire",
-      bool visibilite = false,
-      String disponibiliteTicket = "non disponible"
+      
+      String etat = "sans partenaire",
+      bool visibilite = true,
+      String disponibiliteTicket = "non disponible",
+      int views = 0,
+      String partenaireId = '',
+      String partenaireNom = '',
     }
   ) async {
     try {
       DocumentReference eventRef = await evenement.add({
+        'adminId':adminId,
+        'adminNom':adminNom,
         'partenaireId':partenaireId,
         'partenaireNom':partenaireNom,
         'nom': nom,
         'description': description,
         'lieuId': lieuId,
         'lieuNom': lieuNom,
-        'latitude': latitude,
-        'longitude': longitude,
+        'position': position,
         'adresse': adresse,
         'ville': ville,
         'categorieId': categorieId,
@@ -57,13 +62,16 @@ class EventService {
         'dateDebut': dateDebut,
         'dateFin': dateFin,
         'prixEntree': prixEntree,
-        'equipements': FieldValue.arrayUnion(equipements),
-        'images': FieldValue.arrayUnion(images),
+        'equipements': equipements,
+        'images': images,
+        'tags':tags,
         'photoCouverture': photoCouverture,
         'etat': etat,
         'visibilite':visibilite,
+        'views':views,
         'disponibiliteTicket':disponibiliteTicket,
         'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(), 
       });
       return eventRef;
     } catch (e) {
@@ -95,5 +103,107 @@ class EventService {
     }
   }
 
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  Future<List<Map<String, dynamic>>> getEventsByUser(String userId) async {
+    try {
+      final querySnapshot = await _firestore
+          .collection('evenements')
+          .where('createdBy', isEqualTo: userId)
+          .orderBy('dateDebut', descending: false)
+          .get();
+      
+      return querySnapshot.docs
+          .map((doc) => {...doc.data(), 'id': doc.id})
+          .toList();
+    } catch (e) {
+      print('Erreur lors de la récupération des événements par utilisateur: $e');
+      rethrow;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getUpcomingEvents() async {
+    try {
+      final querySnapshot = await _firestore
+          .collection('evenements')
+          .where('dateDebut', isGreaterThan: Timestamp.fromDate(DateTime.now()))
+          .orderBy('dateDebut', descending: false)
+          .get();
+      
+      return querySnapshot.docs
+          .map((doc) => {...doc.data(), 'id': doc.id})
+          .toList();
+    } catch (e) {
+      print('Erreur lors de la récupération des événements à venir: $e');
+      rethrow;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getPartnerEvents() async {
+    try {
+      final querySnapshot = await _firestore
+          .collection('evenements')
+          .where('etat', isEqualTo: 'partenaire')
+          .where('visibilite', isEqualTo: true)
+          .orderBy('dateDebut', descending: false)
+          .get();
+      
+      return querySnapshot.docs
+          .map((doc) => {...doc.data(), 'id': doc.id})
+          .toList();
+    } catch (e) {
+      print('Erreur lors de la récupération des événements partenaires: $e');
+      rethrow;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getNonPartnerEvents() async {
+    try {
+      final querySnapshot = await _firestore
+          .collection('evenements')
+          .where('etat', isEqualTo: 'admin')
+          .orderBy('dateDebut', descending: false)
+          .get();
+      
+      return querySnapshot.docs
+          .map((doc) => {...doc.data(), 'id': doc.id})
+          .toList();
+    } catch (e) {
+      print('Erreur lors de la récupération des événements sans partenaire: $e');
+      rethrow;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> searchEvents(String searchQuery) async {
+    try {
+      // Recherche basée sur les champs spécifiques
+      final querySnapshot = await _firestore
+          .collection('evenements')
+          .orderBy('dateDebut')
+          .get();
+      
+      // Filtrage manuel car Firestore ne prend pas en charge la recherche textuelle directe
+      final filteredDocs = querySnapshot.docs.where((doc) {
+        final data = doc.data();
+        final searchLower = searchQuery.toLowerCase();
+        
+        final nom = (data['nom'] ?? '').toLowerCase();
+        final description = (data['description'] ?? '').toLowerCase();
+        final lieuNom = (data['lieuNom'] ?? '').toLowerCase();
+        final ville = (data['ville'] ?? '').toLowerCase();
+        
+        return nom.contains(searchLower) ||
+               description.contains(searchLower) ||
+               lieuNom.contains(searchLower) ||
+               ville.contains(searchLower);
+      }).toList();
+      
+      return filteredDocs
+          .map((doc) => {...doc.data(), 'id': doc.id})
+          .toList();
+    } catch (e) {
+      print('Erreur lors de la recherche d\'événements: $e');
+      rethrow;
+    }
+  }
 
 }

@@ -10,111 +10,114 @@ class Auth {
 
   User? get currentUser => _firebaseAuth.currentUser;
   Stream<User?> get authStateChange => _firebaseAuth.authStateChanges();
+  
 
   Future<void> createUserWithEmailAndPassword({
-    required String nom,
-    required String prenom,
-    required String email,
-    required String password,
-    required String role, 
-    String? photo = '',
-    String? phone = '',
-    String? location = '',
-    String? website = '',
-  }) async {
-    try {
-      if (password.length < 6) {
-        throw FirebaseAuthException(
-          code: 'weak-password',
-          message: 'Le mot de passe doit contenir au moins 6 caractères',
+  required String nom, 
+  required String prenom,
+  required String email,
+  String? photo = '',
+  required String password,
+  String? phone = '',
+  String? location = '',
+  String? website = '',
+  String role = 'admin',
+  double solde = 0.0,
+}) async {
+  try {
+    if (password.length < 6) {
+      throw FirebaseAuthException(
+        code: 'weak-password',
+        message: 'Le mot de passe doit contenir au moins 6 caractères',
+      );
+    }
+
+    UserCredential userCredential = await _firebaseAuth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+
+    if (userCredential.user != null) {
+      await firestore.collection('users').doc(userCredential.user!.uid).set({
+        'nom': nom,
+        'prenom': prenom,
+        'email': email,
+        'photo': photo,
+        'role': role,
+        'phone':phone,
+        'location':location,
+        'website':website,
+        'solde':solde,
+        'timestamp': Timestamp.now(),
+      });
+
+      await saveFCMToken(userCredential.user!.uid);
+    }
+  } on FirebaseAuthException catch (e) {
+    String errorMessage = FirebaseAuthException(code: e.code).message ?? 'Erreur inconnue';
+    print("Erreur d'authentification: $errorMessage");
+    rethrow;
+  } catch (e) {
+    print("Erreur lors de la création de l'utilisateur: $e");
+    rethrow;
+  }
+}
+
+ Future<void> signinWithEmailAndPassword(String email, String password) async {
+  try {
+    UserCredential userCredential = await _firebaseAuth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+
+    if (userCredential.user != null) {
+      await saveFCMToken(userCredential.user!.uid);
+    }
+  } on FirebaseAuthException catch (e) {
+    String errorMessage = FirebaseAuthException(code: e.code).message ?? 'Erreur inconnue';
+    print("Erreur de connexion: $errorMessage");
+    rethrow;
+  } catch (e) {
+    print("Erreur inattendue: $e");
+    rethrow;
+  }
+}
+  Future<void> signInWithGoogle() async {
+  try {
+    final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+    if (googleUser == null) return;
+
+    final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+    final AuthCredential credential = GoogleAuthProvider.credential(
+      accessToken: googleAuth.accessToken,
+      idToken: googleAuth.idToken,
+    );
+
+    final UserCredential result = await _firebaseAuth.signInWithCredential(credential);
+    final User? user = result.user;
+
+    if (user != null) {
+      if (result.additionalUserInfo?.isNewUser == true) {
+        await _addGoogleUser(
+          userID: user.uid,
+          email: googleUser.email,
+          firstName: googleUser.displayName?.split(' ').first ?? 'Utilisateur',
+          lastName: googleUser.displayName?.split(' ').skip(1).join(' ') ?? '',
+          avatar: googleUser.photoUrl ?? '',
         );
       }
 
-      UserCredential userCredential = await _firebaseAuth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-
-      if (userCredential.user != null) {
-        await firestore.collection('users').doc(userCredential.user!.uid).set({
-          'nom': nom,
-          'prenom': prenom,
-          'email': email,
-          'photo': photo,
-          'role': role,
-          'phone': phone,
-          'location': location,
-          'website': website,
-          'timestamp': Timestamp.now(),
-        });
-
-        await saveFCMToken(userCredential.user!.uid);
-      }
-    } on FirebaseAuthException catch (e) {
-      print("Erreur d'authentification: ${e.message}");
-      rethrow;
-    } catch (e) {
-      print("Erreur lors de la création de l'utilisateur: $e");
-      rethrow;
+      await Future.delayed(const Duration(seconds: 2));
+      await saveFCMToken(user.uid);
     }
+  } on FirebaseAuthException catch (e) {
+    print('Erreur Firebase: ${e.code} - ${e.message}');
+    rethrow;
+  } catch (e) {
+    print('Erreur inattendue: $e');
+    rethrow;
   }
-
-  Future<void> signinWithEmailAndPassword(String email, String password) async {
-    try {
-      UserCredential userCredential = await _firebaseAuth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-
-      if (userCredential.user != null) {
-        await saveFCMToken(userCredential.user!.uid);
-      }
-    } on FirebaseAuthException catch (e) {
-      print("Erreur de connexion: ${e.message}");
-      rethrow;
-    } catch (e) {
-      print("Erreur inattendue: $e");
-      rethrow;
-    }
-  }
-
-  Future<void> signInWithGoogle({required String role}) async { 
-    try {
-      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
-      if (googleUser == null) return;
-
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-      final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      final UserCredential result = await _firebaseAuth.signInWithCredential(credential);
-      final User? user = result.user;
-
-      if (user != null) {
-        if (result.additionalUserInfo?.isNewUser == true) {
-          await _addGoogleUser(
-            userID: user.uid,
-            email: googleUser.email,
-            firstName: googleUser.displayName?.split(' ').first ?? 'Utilisateur',
-            lastName: googleUser.displayName?.split(' ').skip(1).join(' ') ?? '',
-            avatar: googleUser.photoUrl ?? '',
-            role: role, // ✅ ici
-          );
-        }
-
-        await Future.delayed(const Duration(seconds: 2));
-        await saveFCMToken(user.uid);
-      }
-    } on FirebaseAuthException catch (e) {
-      print('Erreur Firebase: ${e.code} - ${e.message}');
-      rethrow;
-    } catch (e) {
-      print('Erreur inattendue: $e');
-      rethrow;
-    }
-  }
+}
 
   Future<void> _addGoogleUser({
     required String userID,
@@ -122,10 +125,11 @@ class Auth {
     required String lastName,
     required String email,
     required String avatar,
-    required String role,
     String? phone = '',
-    String? location = '',
-    String? website = '',
+  String? location = '',
+  String? website = '',
+    String role = 'admin',
+    double solde = 0.0,
   }) async {
     try {
       await firestore.collection('users').doc(userID).set({
@@ -134,9 +138,10 @@ class Auth {
         'email': email.isNotEmpty ? email : 'Non disponible',
         'photo': avatar.isNotEmpty ? avatar : '',
         'role': role,
-        'phone': phone,
-        'location': location,
-        'website': website,
+        'phone':phone,
+        'location':location,
+        'website':website,
+        'solde':solde,
         'timestamp': Timestamp.now(),
       });
 
@@ -152,7 +157,7 @@ class Auth {
         await removeFCMToken(currentUser!.uid);
       }
       await _firebaseAuth.signOut();
-      await GoogleSignIn().signOut();
+      await GoogleSignIn().signOut(); 
     } catch (e) {
       print("Erreur lors de la déconnexion: $e");
     }
@@ -181,8 +186,8 @@ class Auth {
       } else {
         print("⚠️ FCM Token inchangé pour $userId");
       }
-    } catch (e) {
-      print("Erreur mise à jour FCM Token: $e");
+        } catch (e) {
+      print( "Erreur mise à jour FCM Token: $e");
     }
   }
 
@@ -193,15 +198,43 @@ class Auth {
     }
   }
 
-  Future<String?> getUserFCMToken(String userId) async {
+  /*Future<List<Map<String, dynamic>>> getProprietairesSansCurrentUser() async {
     try {
-      DocumentSnapshot userDoc = await firestore.collection('users').doc(userId).get();
-      if (userDoc.exists) {
-        return (userDoc.data() as Map<String, dynamic>)['fcmToken'] as String?;
-      }
+      final currentUserId = _firebaseAuth.currentUser?.uid;
+      if (currentUserId == null) return [];
+
+      final snapshot = await firestore
+          .collection('users')
+          .where('role', isEqualTo: 'proprietaire')
+          .get();
+
+      return snapshot.docs
+          .where((doc) => doc.id != currentUserId)
+          .map((doc) {
+            final data = doc.data();
+            return {
+              'uid': doc.id,
+              'email': data['email'] ?? 'Pas d\'email',
+              'nomComplet': '${data['prenom'] ?? ''} ${data['nom'] ?? ''}'.trim(),
+            };
+          })
+          .toList();
     } catch (e) {
-      print("Erreur lors de la récupération du FCM Token: $e");
+      print("Erreur lors de la récupération des propriétaires: $e");
+      return [];
     }
-    return null;
+  }*/
+  Future<String?> getUserFCMToken(String userId) async {
+  try {
+    DocumentSnapshot userDoc = await firestore.collection('users').doc(userId).get();
+
+    if (userDoc.exists) {
+      return (userDoc.data() as Map<String, dynamic>)['fcmToken'] as String?;
+    }
+  } catch (e) {
+    print(" Erreur lors de la récupération du FCM Token: $e");
   }
+  return null;
+}
+
 }
