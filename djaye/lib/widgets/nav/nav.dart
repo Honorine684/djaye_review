@@ -3,8 +3,8 @@ import 'dart:ui';
 import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
 
 class EnhancedGlassmorphicNavBar extends StatelessWidget {
-  final List<IconData> iconList;
-  final List<IconData> activeIconList;
+  final List iconList;
+  final List activeIconList;
   final int activeIndex;
   final Function(int) onTap;
   final NotchSmoothness notchSmoothness;
@@ -20,38 +20,59 @@ class EnhancedGlassmorphicNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Détecter si le thème est sombre ou clair
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    
+    // Adapter les couleurs en fonction du thème
+    final backgroundColor = isDarkMode 
+        ? Colors.black.withOpacity(0.1)
+        : Colors.white.withOpacity(0.8); // Plus opaque en mode clair
+    
+    final borderColor = isDarkMode
+        ? Colors.white.withOpacity(0.2)
+        : Colors.black.withOpacity(0.1);
+    
+    final iconColor = isDarkMode
+        ? Colors.white
+        : Colors.black;
+    
+    final splashColor = isDarkMode
+        ? Colors.purple.withOpacity(0.2)
+        : Colors.purple.withOpacity(0.1);
+    
     return ClipRRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
         child: AnimatedBottomNavigationBar.builder(
           itemCount: iconList.length,
-          
           activeIndex: activeIndex,
           gapLocation: GapLocation.center,
           notchSmoothness: NotchSmoothness.softEdge,
           onTap: onTap,
-          backgroundColor: Colors.white.withOpacity(0.1),
-          // activeColor: Colors.white,
-          // inactiveColor: Colors.white.withOpacity(0.5),
-          splashColor: Colors.purple.withOpacity(0.2),
+          backgroundColor: backgroundColor,
+          splashColor: splashColor,
           splashRadius: 0,
-          elevation: 0,
+          elevation: isDarkMode ? 0 : 1, // Un peu d'élévation en mode clair
           height: 70,
           borderWidth: 1.5,
-          borderColor: Colors.white.withOpacity(0.2),
-          // Pour l'effet de glassmorphisme
+          borderColor: borderColor,
           leftCornerRadius: 0,
-          rightCornerRadius: 0, 
+          rightCornerRadius: 0,
+          
           tabBuilder: (index, isActive) {
-          final IconData iconData =
-              isActive ? activeIconList[index] : iconList[index];
-          return Icon(iconData,
+            final IconData iconData =
+                isActive ? activeIconList[index] : iconList[index];
+            
+            final Color currentIconColor = isActive 
+                ? Theme.of(context).colorScheme.primary  // Utiliser la couleur primaire pour les icônes actives
+                : iconColor.withOpacity(isDarkMode ? 0.8 : 0.6); // Réduire l'opacité pour inactif
+            
+            return Icon(
+              iconData,
               size: 24,
-              // color: isActive
-              //     ? Theme.of(context).colorScheme.secondary
-              //     : Theme.of(context).colorScheme.onPrimary)
-              color: Colors.white,);
-        },
+              color: currentIconColor,
+            );
+          },
         ),
       ),
     );
@@ -72,6 +93,9 @@ class GlassmorphismFloatingButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Adapter le FAB au thème également
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    
     return SizedBox(
       width: size,
       height: size,
@@ -88,18 +112,23 @@ class GlassmorphismFloatingButton extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
+              colors: isDarkMode ? [
                 Color(0xFFB57FFF),
                 Color(0xFF7157FF),
+              ] : [
+                Color(0xFF9966FF),  // Couleurs légèrement ajustées pour le mode clair
+                Color(0xFF6633FF),  // pour une meilleure visibilité
               ],
             ),
-            /* boxShadow: [
+            boxShadow: [
               BoxShadow(
-                color: Colors.purple.withOpacity(0.4),
+                color: isDarkMode 
+                    ? Colors.purple.withOpacity(0.4)
+                    : Colors.purple.withOpacity(0.5),
                 blurRadius: 12,
                 spreadRadius: 4,
               ),
-            ], */
+            ],
           ),
           child: Icon(
             icon,
@@ -111,4 +140,3 @@ class GlassmorphismFloatingButton extends StatelessWidget {
     );
   }
 }
-
