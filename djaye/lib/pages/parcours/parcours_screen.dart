@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/pages/parcours/edit_etape/edit_etape_page.dart';
 import 'package:djaye/pages/parcours/etape_card.dart';
 import 'package:djaye/providers/theme_constants.dart';
@@ -164,11 +163,17 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     }
   }
 
-  void _updateMapForReordering() async {
+  Future<void> _updateMapForReordering() async {
     try {
+      if (_mapboxMap == null) return;
+
       final style = _mapboxMap!.style;
 
-      for (int i = 0; i < _parcours.etapes.length; i++) {
+      //
+
+      
+      for (int i = 0; i < _parcours.etapes.length + 5; i++) {
+        
         final sourceId = "source-marker-etape-$i";
         final circleLayerId = "circle-layer-marker-etape-$i";
         final textLayerId = "text-layer-marker-etape-$i";
@@ -188,28 +193,54 @@ class _ParcoursScreenState extends State<ParcoursScreen>
         }
       }
 
-      final routeSourceId = "route-source-parcours-route";
-      final routeOutlineId = "route-outline-parcours-route";
-      final routeLineId = "route-line-parcours-route";
+      
+      final routeSources = [
+        "route-source-parcours-route",
+        "route-source-navigation-route"
+      ];
+      final routeLayers = [
+        "route-outline-parcours-route",
+        "route-line-parcours-route",
+        "route-outline-navigation-route",
+        "route-line-navigation-route"
+      ];
 
-      try {
-        if (await style.styleSourceExists(routeSourceId)) {
-          await style.removeStyleSource(routeSourceId);
+      for (final sourceId in routeSources) {
+        try {
+          if (await style.styleSourceExists(sourceId)) {
+            await style.removeStyleSource(sourceId);
+          }
+        } catch (e) {
+          print("Erreur suppression source route: $e");
         }
-        if (await style.styleLayerExists(routeOutlineId)) {
-          await style.removeStyleLayer(routeOutlineId);
-        }
-        if (await style.styleLayerExists(routeLineId)) {
-          await style.removeStyleLayer(routeLineId);
-        }
-      } catch (e) {
-        print("Erreur suppression route: $e");
       }
 
+      for (final layerId in routeLayers) {
+        try {
+          if (await style.styleLayerExists(layerId)) {
+            await style.removeStyleLayer(layerId);
+          }
+        } catch (e) {
+          print("Erreur suppression couche route: $e");
+        }
+      }
+
+      
       await _addMarkers();
       await _drawRoute();
+
+      
+      await _mapboxService.fitBoundsForEtapes(
+        mapboxMap: _mapboxMap!,
+        etapes: _parcours.etapes,
+        padding: 100.0,
+        includeUserLocation: true,
+        userPosition: _currentPosition,
+      );
+
+      print("Carte mise à jour avec succès");
     } catch (e) {
-      print("Erreur mise à jour carte: $e");
+      print("Erreur lors de la mise à jour complète de la carte: $e");
     }
   }
 
@@ -256,7 +287,7 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       body: Stack(
         children: [
           _buildMapbox(),
-          //
+          
           if (!_isNavigating || (_isNavigating && _showNavigationUI))
             _buildHeaderOverlay(),
           if (!_isNavigating || (_isNavigating && _showNavigationUI))
@@ -817,23 +848,63 @@ class _ParcoursScreenState extends State<ParcoursScreen>
                           onMoveDown: index < _parcours.etapes.length - 1
                               ? () => _moveEtapeDown(index)
                               : null,
+                          
                           onEdit: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder: (context) => EditEtapePage(
+                                  moodTag: _parcours.moodTag?? 'joyeux',
                                   etape: etape,
                                   onUpdate: (updatedEtape) {
                                     setState(() {
-                                      _parcours.etapes[index] = updatedEtape;
+                                      
+                                      List<ParcoursEtape> updatedEtapes =
+                                          List<ParcoursEtape>.from(
+                                              _parcours.etapes);
+                                      updatedEtapes[index] = updatedEtape;
+
+                                      
+                                      _parcours = Parcours(
+                                        id: _parcours.id,
+                                        titre: _parcours.titre,
+                                        description: _parcours.description,
+                                        budgetTotal: _parcours.budgetTotal,
+                                        createdAt: _parcours.createdAt,
+                                        etapes: updatedEtapes,
+                                        moodTag: _parcours.moodTag,
+                                        moodColor: _parcours.moodColor,
+                                      );
+
+                                      
+                                      if (_etapeActuelle == index) {
+                                        
+                                        _animateCameraToEtape(updatedEtape);
+                                        _updateActiveMarker();
+                                      }
                                     });
+
+                                    
                                     if (_mapInitialized && _mapboxMap != null) {
                                       _updateMapForReordering();
                                     }
+
+                                    
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                            'Étape mise à jour avec succès'),
+                                        duration: Duration(seconds: 2),
+                                        backgroundColor: Colors.green,
+                                      ),
+                                    );
                                   },
                                 ),
                               ),
-                            );
+                            ).then((_) {
+                              
+                              setState(() {});
+                            });
                           },
                         ),
                       );
@@ -1019,6 +1090,7 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     if (_mapboxMap == null) return;
 
     try {
+      
       for (int i = 0; i < _parcours.etapes.length; i++) {
         final etape = _parcours.etapes[i];
         final isActive = i == _etapeActuelle;
@@ -1034,6 +1106,8 @@ class _ParcoursScreenState extends State<ParcoursScreen>
           text: "${i + 1}",
         );
       }
+
+      print("Marqueurs actifs mis à jour");
     } catch (e) {
       print("Erreur lors de la mise à jour des marqueurs: $e");
     }

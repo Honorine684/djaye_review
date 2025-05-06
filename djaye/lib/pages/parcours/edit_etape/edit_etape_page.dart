@@ -1,17 +1,22 @@
+import 'dart:io';
+
+import 'package:djaye/ai/services/ai_parcours_service.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mp;
-import 'package:cloud_firestore/cloud_firestore.dart'; 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 import 'dart:math';
 
 class EditEtapePage extends StatefulWidget {
+  final String moodTag;
   final ParcoursEtape etape;
   final Function(ParcoursEtape) onUpdate;
 
   const EditEtapePage({
     Key? key,
+    required this.moodTag,
     required this.etape,
     required this.onUpdate,
   }) : super(key: key);
@@ -29,21 +34,23 @@ class _EditEtapePageState extends State<EditEtapePage> {
 
   mp.MapboxMap? _mapboxMap;
   final MapboxService _mapboxService = MapboxService();
-  final PlaceService _placeService = PlaceService(); 
+  final PlaceService _placeService = PlaceService();
 
-  List<Map<String, dynamic>> _firebaseResults = []; 
+  List<Map<String, dynamic>> _firebaseResults = [];
   bool _isLoading = false;
   Timer? _debounce;
   bool _mapInitialized = false;
 
-  
   double _selectedLatitude = 0;
   double _selectedLongitude = 0;
   String _selectedLieu = '';
   String _selectedAdresse = '';
-  String _selectedId = ''; 
-  String _selectedCategorieId = ''; 
-  String _selectedCategorieNom = ''; 
+  String _selectedId = '';
+  String _selectedCategorieId = '';
+  String _selectedCategorieNom = '';
+
+  String _selectedImageUrl = '';
+  List<String> _selectedTags = [];
 
   @override
   void initState() {
@@ -60,7 +67,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
     _selectedLieu = widget.etape.lieu;
     _selectedAdresse = widget.etape.adresse;
 
-    
     _loadRecommendedPlaces();
   }
 
@@ -75,15 +81,13 @@ class _EditEtapePageState extends State<EditEtapePage> {
     super.dispose();
   }
 
-  
   Future<void> _loadRecommendedPlaces() async {
     setState(() {
       _isLoading = true;
     });
 
     try {
-      
-      final docs = await _placeService.getLieuxByMood('joyeux', limit: 5);
+      final docs = await _placeService.getLieuxByMood(widget.moodTag, limit: 5);
 
       setState(() {
         _firebaseResults = _processFirebaseDocs(docs);
@@ -97,7 +101,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
     }
   }
 
-  
   List<Map<String, dynamic>> _processFirebaseDocs(List<DocumentSnapshot> docs) {
     return docs.map((doc) {
       final data = doc.data() as Map<String, dynamic>;
@@ -114,6 +117,8 @@ class _EditEtapePageState extends State<EditEtapePage> {
         'image': data['photoCouverture'] ?? '',
         'categorieId': data['categorieId'] ?? '',
         'categorieNom': data['categorieNom'] ?? 'Lieu',
+        'prix': data['prixEntree'] ?? 0,
+        'tags': data['tags'] ?? [],
         'source': 'firebase',
       };
     }).toList();
@@ -126,7 +131,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
       if (text.length >= 2) {
         _searchPlaces(text);
       } else if (text.isEmpty) {
-        
         _loadRecommendedPlaces();
       } else {
         setState(() {
@@ -144,11 +148,9 @@ class _EditEtapePageState extends State<EditEtapePage> {
     });
 
     try {
-      
       final docs = await _placeService.searchLieuxByText(query);
       final firebaseResults = _processFirebaseDocs(docs);
 
-      
       /*  final mapboxResults = await _mapboxService.getAddressSuggestions(
         query,
         '$_selectedLongitude,$_selectedLatitude',
@@ -183,6 +185,21 @@ class _EditEtapePageState extends State<EditEtapePage> {
       _selectedCategorieId = place['categorieId'];
       _selectedCategorieNom = place['categorieNom'];
       _searchController.text = place['name'];
+
+      _titreController.text = place['name'];
+      _descriptionController.text = place['description'];
+      _prixController.text = place['prix'].toString();
+
+      _selectedImageUrl = place['image'];
+
+      List<String> tags = [];
+
+      try{
+        tags = (place['tags'] as List).map((e) => e.toString()).toList();
+        _selectedTags = tags;
+      }catch(e){
+        print("Tags n'est pas une liste");
+      }
       _firebaseResults = [];
     });
 
@@ -216,7 +233,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
     if (_mapboxMap == null) return;
 
     try {
-      
       final style = _mapboxMap!.style;
 
       try {
@@ -230,7 +246,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
         print("Erreur lors de la suppression des marqueurs: $e");
       }
 
-      
       await _mapboxService.addMarker(
         mapboxMap: _mapboxMap!,
         id: "selected-place",
@@ -273,7 +288,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
   }
 
   void _saveChanges() {
-    
     final updatedEtape = ParcoursEtape(
       id: widget.etape.id,
       titre: _titreController.text,
@@ -284,15 +298,13 @@ class _EditEtapePageState extends State<EditEtapePage> {
       longitude: _selectedLongitude,
       prix: double.tryParse(_prixController.text) ?? widget.etape.prix,
       heure: _heureController.text,
-      imageUrl: widget.etape.imageUrl,
-      tags: widget.etape.tags,
-      icon: widget.etape.icon,
+      imageUrl: _selectedImageUrl,
+      tags: _selectedTags,
+      icon: AIParcoursService().getIconForCategory(_selectedCategorieNom),
     );
 
-    
     widget.onUpdate(updatedEtape);
 
-    
     Navigator.pop(context);
   }
 
@@ -315,7 +327,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
       ),
       body: Column(
         children: [
-          
           Container(
             padding: EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -382,7 +393,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
                   onChanged: _onSearchTextChanged,
                 ),
 
-                
                 /* if (_firebaseResults.isNotEmpty || _searchResults.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 12.0),
@@ -463,7 +473,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
             ),
           ),
 
-          
           /* if (_showFirebaseResults && _firebaseResults.isNotEmpty)
             Container(
               height: min(size.height * 0.4, _firebaseResults.length * 90.0),
@@ -530,13 +539,10 @@ class _EditEtapePageState extends State<EditEtapePage> {
                 },
               ),
             ),
-
-          
           Expanded(
             child: (_firebaseResults.isEmpty)
                 ? Column(
                     children: [
-                      
                       Expanded(
                         flex: 3,
                         child: mp.MapWidget(
@@ -557,8 +563,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
                           onStyleLoadedListener: _onStyleLoaded,
                         ),
                       ),
-
-                      
                       Expanded(
                         flex: 2,
                         child: SingleChildScrollView(
@@ -566,7 +570,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              
                               Container(
                                 padding: EdgeInsets.all(12),
                                 decoration: BoxDecoration(
@@ -611,8 +614,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
                                 ),
                               ),
                               SizedBox(height: 16),
-
-                              
                               TextField(
                                 controller: _titreController,
                                 decoration: InputDecoration(
@@ -624,8 +625,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
                                 ),
                               ),
                               SizedBox(height: 12),
-
-                              
                               TextField(
                                 controller: _descriptionController,
                                 decoration: InputDecoration(
@@ -638,11 +637,8 @@ class _EditEtapePageState extends State<EditEtapePage> {
                                 maxLines: 2,
                               ),
                               SizedBox(height: 12),
-
-                              
                               Row(
                                 children: [
-                                  
                                   Expanded(
                                     child: TextField(
                                       controller: _heureController,
@@ -657,8 +653,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
                                     ),
                                   ),
                                   SizedBox(width: 12),
-
-                                  
                                   Expanded(
                                     child: TextField(
                                       controller: _prixController,
@@ -681,14 +675,13 @@ class _EditEtapePageState extends State<EditEtapePage> {
                       ),
                     ],
                   )
-                : SizedBox(), 
+                : SizedBox(),
           ),
         ],
       ),
     );
   }
 
-  
   Widget _buildFirebasePlaceItem(Map<String, dynamic> place) {
     return Card(
       margin: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -703,7 +696,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
           padding: const EdgeInsets.all(12.0),
           child: Row(
             children: [
-              
               if (place['image'] != null && place['image'].isNotEmpty)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
@@ -732,8 +724,6 @@ class _EditEtapePageState extends State<EditEtapePage> {
                   child: Icon(Icons.place, color: DjayeColors.primary),
                 ),
               SizedBox(width: 12),
-
-              
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -788,8 +778,7 @@ class _EditEtapePageState extends State<EditEtapePage> {
     );
   }
 
-  
- /*  Widget _buildMapboxPlaceItem(Map<String, dynamic> place) {
+  /*  Widget _buildMapboxPlaceItem(Map<String, dynamic> place) {
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: Colors.grey.shade200,

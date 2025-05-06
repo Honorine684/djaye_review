@@ -195,7 +195,7 @@ class AIParcoursService {
           heure: heure,
           imageUrl: lieuDetails?['photoCouverture'] ?? '',
           tags: lieuDetails?['tags'] != null ? List<String>.from(lieuDetails?['tags']) : [],
-          icon: _getIconForCategory(lieuDetails?['categorieNom'] ?? ''),
+          icon: getIconForCategory(lieuDetails?['categorieNom'] ?? ''),
         ));
       }
       
@@ -228,7 +228,7 @@ class AIParcoursService {
   }
   
   
-  IconData? _getIconForCategory(String category) {
+  IconData? getIconForCategory(String category) {
     if (category.isEmpty) return Icons.place;
     
     switch (category.toLowerCase()) {
