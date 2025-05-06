@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/material.dart';
 import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -20,69 +21,96 @@ class ParcoursSuiviService {
   
   
   Future<ParcoursSuivi?> demarrerParcours(Parcours parcours) async {
-    try {
-      final User? currentUser = _auth.currentUser;
-      if (currentUser == null) {
-        throw Exception('Utilisateur non connecté');
-      }
-      
-      
-      final existingQuery = await _parcoursSuivisCollection
-          .where('parcoursId', isEqualTo: parcours.id)
-          .where('userId', isEqualTo: currentUser.uid)
-          .where('status', isEqualTo: 'en_cours')
-          .limit(1)
-          .get();
-      
-      ParcoursSuivi parcoursSuivi;
-      
-      if (existingQuery.docs.isNotEmpty) {
-        
-        parcoursSuivi = ParcoursSuivi.fromSnapshot(existingQuery.docs.first);
-      } else {
-        
-        final newParcoursSuiviRef = await _parcoursSuivisCollection.add({
-          'parcoursId': parcours.id,
-          'userId': currentUser.uid,
-          'dateDebut': FieldValue.serverTimestamp(),
-          'dateFin': null,
-          'etapesCompletees': [],
-          'status': 'en_cours',
-          'note': null,
-          'commentaire': null,
-        });
-        
-        
-        final newParcoursSuiviDoc = await newParcoursSuiviRef.get();
-        parcoursSuivi = ParcoursSuivi.fromSnapshot(newParcoursSuiviDoc);
-        
-        
-        for (var i = 0; i < parcours.etapes.length; i++) {
-          final etape = parcours.etapes[i];
-          final status = i == 0 ? EtapeSuivieStatus.en_cours : EtapeSuivieStatus.a_faire;
-          
-          await _etapesSuiviesCollection.add({
-            'parcoursId': parcours.id,
-            'parcoursEtapeId': etape.id,
-            'parcoursSuiviId': parcoursSuivi.id,
-            'userId': currentUser.uid,
-            'dateArrivee': null,
-            'dateCompletion': null,
-            'rating': null,
-            'commentaire': null,
-            'status': status.toString().split('.').last,
-            'medias': [],
-            'ordre': i,
-          });
-        }
-      }
-      
-      return parcoursSuivi;
-    } catch (e) {
-      print('Erreur lors du démarrage du parcours: $e');
-      return null;
+  try {
+    final User? currentUser = _auth.currentUser;
+    if (currentUser == null) {
+      throw Exception('Utilisateur non connecté');
     }
+    
+    // Vérifier s'il y a déjà un parcours en cours pour ce parcours et cet utilisateur
+    final existingQuery = await _parcoursSuivisCollection
+        .where('parcoursId', isEqualTo: parcours.id)
+        .where('userId', isEqualTo: currentUser.uid)
+        .where('status', isEqualTo: 'en_cours')
+        .limit(1)
+        .get();
+    
+    ParcoursSuivi parcoursSuivi;
+    
+    if (existingQuery.docs.isNotEmpty) {
+      // Utiliser le parcours existant
+      parcoursSuivi = ParcoursSuivi.fromSnapshot(existingQuery.docs.first);
+    } else {
+      // Créer une nouvelle entrée de parcours
+      final newParcoursSuiviRef = await _parcoursSuivisCollection.add({
+        'parcoursId': parcours.id,
+        'userId': currentUser.uid,
+        'dateDebut': FieldValue.serverTimestamp(),
+        'dateFin': null,
+        'etapesCompletees': [],
+        'status': 'en_cours',
+        'note': null,
+        'commentaire': null,
+      });
+      
+      // Récupérer le document créé
+      final newParcoursSuiviDoc = await newParcoursSuiviRef.get();
+      parcoursSuivi = ParcoursSuivi.fromSnapshot(newParcoursSuiviDoc);
+      
+      // Initialiser toutes les étapes avec toutes les informations nécessaires
+      for (var i = 0; i < parcours.etapes.length; i++) {
+        final etape = parcours.etapes[i];
+        final status = i == 0 ? EtapeSuivieStatus.en_cours : EtapeSuivieStatus.a_faire;
+        
+        // Déterminer le type d'icône
+        String iconType = 'place';
+        if (etape.icon == Icons.restaurant) iconType = 'restaurant';
+        else if (etape.icon == Icons.beach_access) iconType = 'beach_access';
+        else if (etape.icon == Icons.icecream) iconType = 'icecream';
+        else if (etape.icon == Icons.museum) iconType = 'museum';
+        else if (etape.icon == Icons.fastfood) iconType = 'fastfood';
+        else if (etape.icon == Icons.music_note) iconType = 'music_note';
+        else if (etape.icon == Icons.coffee) iconType = 'coffee';
+        else if (etape.icon == Icons.shopping_bag) iconType = 'shopping_bag';
+        else if (etape.icon == Icons.local_bar) iconType = 'local_bar';
+        else if (etape.icon == Icons.fitness_center) iconType = 'fitness_center';
+        else if (etape.icon == Icons.park) iconType = 'park';
+        else if (etape.icon == Icons.movie) iconType = 'movie';
+        
+        await _etapesSuiviesCollection.add({
+          'parcoursId': parcours.id,
+          'parcoursEtapeId': etape.id,
+          'parcoursSuiviId': parcoursSuivi.id,
+          'userId': currentUser.uid,
+          'dateArrivee': null,
+          'dateCompletion': null,
+          'rating': null,
+          'commentaire': null,
+          'status': status.toString().split('.').last,
+          'medias': [],
+          'ordre': i,
+          // Informations supplémentaires sur l'étape originale
+          'titre': etape.titre,
+          'description': etape.description,
+          'lieu': etape.lieu,
+          'adresse': etape.adresse,
+          'latitude': etape.latitude,
+          'longitude': etape.longitude,
+          'prix': etape.prix,
+          'heure': etape.heure,
+          'imageUrl': etape.imageUrl,
+          'tags': etape.tags,
+          'iconType': iconType,
+        });
+      }
+    }
+    
+    return parcoursSuivi;
+  } catch (e) {
+    print('Erreur lors du démarrage du parcours: $e');
+    return null;
   }
+}
   
   
   Future<bool> marquerArriveeEtape(String parcoursSuiviId, String etapeId) async {

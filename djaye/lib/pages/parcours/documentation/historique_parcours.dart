@@ -38,15 +38,15 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
       List<Map<String, dynamic>> items = [];
 
       for (var parcoursSuivi in parcoursSuivis) {
-        // Au lieu d'essayer de récupérer le parcours original, utiliser directement
-        // les données que nous avons dans ParcoursSuivi
+        
+        
         try {
-          // Récupérer les étapes suivies pour ce parcours
+          
           final etapesSuivies =
               await _parcoursSuiviService.getEtapesSuivies(parcoursSuivi.id);
 
-          // Créer un objet Parcours à partir des données que nous avons
-          // Noter: c'est une reconstruction simplifiée du parcours original
+          
+          
           final parcoursReconstruit =
               await _reconstruireParcours(parcoursSuivi, etapesSuivies);
 
@@ -63,7 +63,7 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
           }
         } catch (e) {
           print('Erreur pour le parcours ${parcoursSuivi.id}: $e');
-          // Continuer avec le prochain parcours
+          
         }
       }
 
@@ -88,13 +88,13 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
     try {
       if (etapesSuivies.isEmpty) return null;
 
-      // Trier les étapes par ordre
+      
       etapesSuivies.sort((a, b) => a.ordre.compareTo(b.ordre));
 
-      // Récupérer les détails des étapes depuis la collection 'etapes_suivies'
+      
       List<ParcoursEtape> etapes = [];
       for (var etapeSuivie in etapesSuivies) {
-        // On pourrait essayer de récupérer plus de détails depuis Firestore si nécessaire
+        
         final etape = ParcoursEtape(
           id: etapeSuivie.parcoursEtapeId,
           titre: etapeSuivie.commentaire ?? 'Étape ${etapeSuivie.ordre + 1}',
@@ -119,7 +119,7 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
         id: parcoursSuivi.parcoursId,
         titre: 'Parcours du ${_formatDate(parcoursSuivi.dateDebut)}',
         description: parcoursSuivi.commentaire ?? 'Parcours documenté',
-        budgetTotal: 0, // Pas d'info sur le budget
+        budgetTotal: 0, 
         createdAt: parcoursSuivi.dateDebut.toString(),
         etapes: etapes,
         moodTag: null,
@@ -436,7 +436,7 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
             ),
             SizedBox(height: 16),
             for (var i = 0; i < etapesSuivies.length; i++)
-              _buildEtapeItem(context, etapesSuivies[i], parcours.etapes[i], i),
+              _buildEtapeItem(context, etapesSuivies[i], i),
             if (parcoursSuivi.status == ParcoursSuiviStatus.termine &&
                 parcoursSuivi.note != null)
               _buildNoteGlobale(context),
@@ -597,112 +597,132 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
     );
   }
 
-  Widget _buildEtapeItem(BuildContext context, EtapeSuivie etapeSuivie,
-      ParcoursEtape etapeOriginal, int index) {
-    Color statusColor;
-    IconData statusIcon;
-    String statusText;
-
-    switch (etapeSuivie.status) {
-      case EtapeSuivieStatus.completee:
-        statusColor = Colors.green;
-        statusIcon = Icons.check_circle;
-        statusText = 'Complétée';
-        break;
-      case EtapeSuivieStatus.en_cours:
-        statusColor = Colors.blue;
-        statusIcon = Icons.play_circle_filled;
-        statusText = 'En cours';
-        break;
-      case EtapeSuivieStatus.ignoree:
-        statusColor = Colors.orange;
-        statusIcon = Icons.skip_next;
-        statusText = 'Ignorée';
-        break;
-      case EtapeSuivieStatus.a_faire:
-      default:
-        statusColor = Colors.grey;
-        statusIcon = Icons.radio_button_unchecked;
-        statusText = 'À faire';
-        break;
-    }
-
-    bool hasMedias = etapeSuivie.medias.isNotEmpty;
-
-    return Card(
-      margin: EdgeInsets.only(bottom: 16),
-      elevation: etapeSuivie.status == EtapeSuivieStatus.completee ? 2 : 1,
-      color: etapeSuivie.status == EtapeSuivieStatus.completee
-          ? Colors.white
-          : Colors.grey[100],
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: statusColor.withOpacity(0.5),
-          width: etapeSuivie.status == EtapeSuivieStatus.completee ? 2 : 1,
+  Widget _buildEtapeItem(BuildContext context, EtapeSuivie etapeSuivie, int index) {
+  
+  Color statusColor;
+  IconData statusIcon;
+  String statusText;
+  
+  switch (etapeSuivie.status) {
+    case EtapeSuivieStatus.completee:
+      statusColor = Colors.green;
+      statusIcon = Icons.check_circle;
+      statusText = 'Complétée';
+      break;
+    case EtapeSuivieStatus.en_cours:
+      statusColor = Colors.blue;
+      statusIcon = Icons.play_circle_filled;
+      statusText = 'En cours';
+      break;
+    case EtapeSuivieStatus.ignoree:
+      statusColor = Colors.orange;
+      statusIcon = Icons.skip_next;
+      statusText = 'Ignorée';
+      break;
+    case EtapeSuivieStatus.a_faire:
+    default:
+      statusColor = Colors.grey;
+      statusIcon = Icons.radio_button_unchecked;
+      statusText = 'À faire';
+      break;
+  }
+  
+  bool hasMedias = etapeSuivie.medias.isNotEmpty;
+  
+  return Card(
+    margin: EdgeInsets.only(bottom: 16),
+    elevation: etapeSuivie.status == EtapeSuivieStatus.completee ? 2 : 1,
+    color: etapeSuivie.status == EtapeSuivieStatus.completee
+        ? Colors.white
+        : Colors.grey[100],
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(
+        color: statusColor.withOpacity(0.5),
+        width: etapeSuivie.status == EtapeSuivieStatus.completee ? 2 : 1,
+      ),
+    ),
+    child: ExpansionTile(
+      leading: CircleAvatar(
+        backgroundColor: statusColor.withOpacity(0.2),
+        child: Icon(statusIcon, color: statusColor),
+      ),
+      title: Text(
+        etapeSuivie.titre,
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          color: etapeSuivie.status == EtapeSuivieStatus.completee
+              ? Colors.black87
+              : Colors.grey[700],
         ),
       ),
-      child: ExpansionTile(
-        leading: CircleAvatar(
-          backgroundColor: statusColor.withOpacity(0.2),
-          child: Icon(statusIcon, color: statusColor),
-        ),
-        title: Text(
-          etapeOriginal.titre,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: etapeSuivie.status == EtapeSuivieStatus.completee
-                ? Colors.black87
-                : Colors.grey[700],
-          ),
-        ),
-        subtitle: Row(
-          children: [
-            Icon(etapeOriginal.icon ?? Icons.place,
-                size: 12, color: Colors.grey[600]),
-            SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                etapeOriginal.lieu,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey[700],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        trailing: Container(
-          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(
-            color: statusColor.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            statusText,
-            style: TextStyle(
-              color: statusColor,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
+      subtitle: Row(
         children: [
-          Padding(
-            padding: EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          Icon(etapeSuivie.icon, size: 12, color: Colors.grey[600]),
+          SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              etapeSuivie.lieu,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey[700],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+      trailing: Container(
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: statusColor.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          statusText,
+          style: TextStyle(
+            color: statusColor,
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+      children: [
+        Padding(
+          padding: EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.location_on, size: 14, color: Colors.grey[700]),
+                  SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      etapeSuivie.adresse,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[700],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 8),
+              
+              
+              if (etapeSuivie.description.isNotEmpty) ...[
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.location_on, size: 14, color: Colors.grey[700]),
+                    Icon(Icons.description, size: 14, color: Colors.grey[700]),
                     SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        etapeOriginal.adresse,
+                        etapeSuivie.description,
                         style: TextStyle(
                           fontSize: 12,
                           color: Colors.grey[700],
@@ -712,26 +732,9 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: 8),
-                if (etapeOriginal.description.isNotEmpty) ...[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.description,
-                          size: 14, color: Colors.grey[700]),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          etapeOriginal.description,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey[700],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                ],
+              ],
+              
+              
                 if (hasMedias) ...[
                   Divider(),
                   SizedBox(height: 8),

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
 
 enum ParcoursSuiviStatus { en_cours, termine, abandonne }
 enum EtapeSuivieStatus { a_faire, en_cours, completee, ignoree }
@@ -101,8 +102,20 @@ class EtapeSuivie {
   final List<Media> medias;
   final int ordre; 
 
+  final String titre;
+  final String description;
+  final String lieu;
+  final String adresse;
+  final double latitude;
+  final double longitude;
+  final double prix;
+  final String heure;
+  final String imageUrl;
+  final List<String> tags;
+  final String iconType;
+
   EtapeSuivie({
-    required this.id,
+     required this.id,
     required this.parcoursId,
     required this.parcoursEtapeId,
     required this.parcoursSuiviId,
@@ -114,6 +127,17 @@ class EtapeSuivie {
     required this.status,
     required this.medias,
     required this.ordre,
+    required this.titre,
+    required this.description,
+    required this.lieu,
+    required this.adresse,
+    required this.latitude,
+    required this.longitude,
+    required this.prix,
+    required this.heure,
+    required this.imageUrl,
+    required this.tags,
+    required this.iconType,
   });
 
   Map<String, dynamic> toMap() {
@@ -128,11 +152,22 @@ class EtapeSuivie {
       'commentaire': commentaire,
       'status': status.toString().split('.').last,
       'medias': medias.map((m) => m.toMap()).toList(),
-      'ordre': ordre, 
+      'ordre': ordre,
+      'titre': titre,
+      'description': description,
+      'lieu': lieu,
+      'adresse': adresse,
+      'latitude': latitude,
+      'longitude': longitude,
+      'prix': prix,
+      'heure': heure,
+      'imageUrl': imageUrl,
+      'tags': tags,
+      'iconType': iconType,
     };
   }
 
-  factory EtapeSuivie.fromSnapshot(DocumentSnapshot snapshot) {
+   factory EtapeSuivie.fromSnapshot(DocumentSnapshot snapshot) {
     final data = snapshot.data() as Map<String, dynamic>;
     
     return EtapeSuivie(
@@ -153,6 +188,35 @@ class EtapeSuivie {
         ? (data['medias'] as List).map((m) => Media.fromMap(m)).toList() 
         : [],
       ordre: data['ordre'] ?? 0,
+      titre: data['titre'] ?? '',
+      description: data['description'] ?? '',
+      lieu: data['lieu'] ?? '',
+      adresse: data['adresse'] ?? '',
+      latitude: (data['latitude'] ?? 0).toDouble(),
+      longitude: (data['longitude'] ?? 0).toDouble(),
+      prix: (data['prix'] ?? 0).toDouble(),
+      heure: data['heure'] ?? '',
+      imageUrl: data['imageUrl'] ?? '',
+      tags: data['tags'] != null ? List<String>.from(data['tags']) : [],
+      iconType: data['iconType'] ?? 'place',
     );
+  }
+  
+  IconData get icon {
+    switch (iconType) {
+      case 'restaurant': return Icons.restaurant;
+      case 'beach_access': return Icons.beach_access;
+      case 'icecream': return Icons.icecream;
+      case 'museum': return Icons.museum;
+      case 'fastfood': return Icons.fastfood;
+      case 'music_note': return Icons.music_note;
+      case 'coffee': return Icons.coffee;
+      case 'shopping_bag': return Icons.shopping_bag;
+      case 'local_bar': return Icons.local_bar;
+      case 'fitness_center': return Icons.fitness_center;
+      case 'park': return Icons.park;
+      case 'movie': return Icons.movie;
+      default: return Icons.place;
+    }
   }
 }
