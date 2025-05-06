@@ -193,6 +193,8 @@ class _NavigationPageState extends State<NavigationPage> with SingleTickerProvid
   }
 
   Widget _buildInstructionsOverlay(double screenWidth) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return Positioned(
       top: MediaQuery.of(context).padding.top + kToolbarHeight,
       left: 16,
@@ -228,14 +230,16 @@ class _NavigationPageState extends State<NavigationPage> with SingleTickerProvid
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      shadows: [
+                      color: isDarkMode
+                                  ? DjayeColors.lightText
+                                  : DjayeColors.primary,
+                     /*  shadows: [
                         Shadow(
                           offset: Offset(0, 1),
                           blurRadius: 3.0,
                           color: Colors.black.withOpacity(0.5),
                         ),
-                      ],
+                      ], */
                     ),
                   ),
                   if (widget.destinationAddress.isNotEmpty)
@@ -254,14 +258,14 @@ class _NavigationPageState extends State<NavigationPage> with SingleTickerProvid
                               widget.destinationAddress,
                               style: TextStyle(
                                 fontSize: 14,
-                                color: Colors.white.withOpacity(0.8),
-                                shadows: [
+                                color: isDarkMode? Colors.white.withOpacity(0.8) : Colors.black,
+                                /* shadows: [
                                   Shadow(
                                     offset: Offset(0, 1),
                                     blurRadius: 2.0,
                                     color: Colors.black.withOpacity(0.5),
                                   ),
-                                ],
+                                ], */
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -278,14 +282,14 @@ class _NavigationPageState extends State<NavigationPage> with SingleTickerProvid
                           : "Appuyez sur le bouton pour démarrer la navigation",
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.white.withOpacity(0.9),
-                        shadows: [
+                        color: isDarkMode? Colors.white.withOpacity(0.8) : Colors.black,
+                       /*  shadows: [
                           Shadow(
                             offset: Offset(0, 1),
                             blurRadius: 2.0,
                             color: Colors.black.withOpacity(0.5),
                           ),
-                        ],
+                        ], */
                       ),
                       textAlign: TextAlign.center,
                     ),
