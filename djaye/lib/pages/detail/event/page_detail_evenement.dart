@@ -4,6 +4,7 @@ import 'package:djaye/components/friend_selector.dart';
 import 'package:djaye/components/rating_component.dart';
 import 'package:djaye/pages/detail/event/carousel_images.dart';
 import 'package:djaye/pages/detail/event/share_bouton.dart';
+import 'package:djaye/pages/map/navigation_to.dart';
 import 'package:djaye/pages/tickets/mes_tickets.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -1093,21 +1094,25 @@ class _PageDetailEvenementState extends State<PageDetailEvenement> {
   }
 
   void _ouvrirCarte() async {
-    if (donneesEvenement == null) return;
+  if (donneesEvenement == null) return;
 
-    final double latitude = donneesEvenement!['latitude'];
-    final double longitude = donneesEvenement!['longitude'];
-    final String url =
-        'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude';
-
-    if (await canLaunch(url)) {
-      await launch(url);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Impossible d\'ouvrir la carte')),
-      );
-    }
-  }
+  final geoPoint = donneesEvenement!['position'] as GeoPoint;
+  final latitude = geoPoint.latitude;
+  final longitude = geoPoint.longitude;
+  
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => NavigationPage(
+        destinationLatitude: latitude,
+        destinationLongitude: longitude,
+        destinationName: donneesEvenement!['lieuNom'],
+        destinationAddress: donneesEvenement!['adresse'] + ", " + donneesEvenement!['ville'],
+        themeColor: Theme.of(context).primaryColor,
+      ),
+    ),
+  );
+}
 
  Future<void> _envoyerTicketParEmail(String reservationId) async {
   try {
