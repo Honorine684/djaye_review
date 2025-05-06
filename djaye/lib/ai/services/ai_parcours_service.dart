@@ -1,42 +1,38 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/ai/services/tags_data_complete.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:djaye/ai/services/ai_service.dart'; 
+import 'package:djaye/ai/services/ai_service.dart';
 import 'package:flutter/material.dart';
 
 class AIParcoursService {
   final AiService _aiService = AiService();
   final PlaceService _placeService = PlaceService();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  
-  
-  Future<Map<String, dynamic>> generateParcoursFromVoiceQuery(String voiceQuery) async {
+
+  Future<Map<String, dynamic>> generateParcoursFromVoiceQuery(
+      String voiceQuery) async {
     try {
-      
       final queryAnalysis = await _aiService.analyzeUserRequest(voiceQuery);
-      
+
       if (queryAnalysis.containsKey('error')) {
-        print('Erreur lors de l\'analyse de la requête: ${queryAnalysis['error']}');
+        print(
+            'Erreur lors de l\'analyse de la requête: ${queryAnalysis['error']}');
       }
-      
-      
+
       final double budget = (queryAnalysis['budget'] as num).toDouble();
       final String location = queryAnalysis['location'] ?? 'Cotonou';
-      
-      
+
       String mood = queryAnalysis['mood'] ?? '';
       if (mood.isEmpty) {
-        
         mood = await MoodService.getCurrentMood() ?? 'Joyeux';
       }
-      
-      
+
       List<Map<String, dynamic>> availablePlaces = [];
-      
-      
+
       final List<String> moodTags = TagsData.getTagsForMood(mood);
       if (moodTags.isNotEmpty) {
-        final placeDocs = await _placeService.getLieuxByTags(moodTags, limit: 15);
+        final placeDocs =
+            await _placeService.getLieuxByTags(moodTags, limit: 15);
         for (var doc in placeDocs) {
           final data = doc.data() as Map<String, dynamic>;
           availablePlaces.add({
@@ -46,32 +42,29 @@ class AIParcoursService {
           });
         }
       }
-      
-      
+
       final activityType = queryAnalysis['activity_type'];
       if (activityType != null && activityType.isNotEmpty) {
         try {
-          
           final categorySnapshot = await _firestore
               .collection('categories')
               .where('nom', isEqualTo: activityType)
               .limit(1)
               .get();
-          
+
           if (categorySnapshot.docs.isNotEmpty) {
             final categoryId = categorySnapshot.docs.first.id;
-            
-            
+
             final placeSnapshot = await _firestore
                 .collection('lieux')
                 .where('categorieId', isEqualTo: categoryId)
                 .where('visibilite', isEqualTo: true)
                 .limit(10)
                 .get();
-            
+
             for (var doc in placeSnapshot.docs) {
               final data = doc.data();
-              
+
               if (!availablePlaces.any((place) => place['id'] == doc.id)) {
                 availablePlaces.add({
                   'id': doc.id,
@@ -85,8 +78,7 @@ class AIParcoursService {
           print('Erreur lors de la recherche par type d\'activité: $e');
         }
       }
-      
-      
+
       try {
         final eventSnapshot = await _firestore
             .collection('evenements')
@@ -94,7 +86,7 @@ class AIParcoursService {
             .where('visibilite', isEqualTo: true)
             .limit(5)
             .get();
-        
+
         for (var doc in eventSnapshot.docs) {
           final data = doc.data();
           availablePlaces.add({
@@ -106,8 +98,7 @@ class AIParcoursService {
       } catch (e) {
         print('Erreur lors de la récupération des événements: $e');
       }
-      
-      
+
       if (availablePlaces.length < 8) {
         try {
           final popularPlacesSnapshot = await _firestore
@@ -117,10 +108,10 @@ class AIParcoursService {
               .orderBy('views', descending: true)
               .limit(10)
               .get();
-          
+
           for (var doc in popularPlacesSnapshot.docs) {
             final data = doc.data();
-            
+
             if (!availablePlaces.any((place) => place['id'] == doc.id)) {
               availablePlaces.add({
                 'id': doc.id,
@@ -133,16 +124,15 @@ class AIParcoursService {
           print('Erreur lors de la récupération des lieux populaires: $e');
         }
       }
-      
-      
+
       if (availablePlaces.isEmpty) {
         return {
           'success': false,
-          'message': 'Aucun lieu trouvé pour votre demande. Veuillez essayer avec d\'autres critères.',
+          'message':
+              'Aucun lieu trouvé pour votre demande. Veuillez essayer avec d\'autres critères.',
         };
       }
-      
-      
+
       final aiResult = await _aiService.generateParcours(
         query: voiceQuery,
         mood: mood,
@@ -150,7 +140,7 @@ class AIParcoursService {
         location: location,
         availablePlaces: availablePlaces,
       );
-      
+
       if (aiResult.containsKey('error') || aiResult['parcours'] == null) {
         return {
           'success': false,
@@ -158,59 +148,64 @@ class AIParcoursService {
           'error': aiResult['error'] ?? 'Résultat vide',
         };
       }
-      
-      
+
       final parcoursData = aiResult['parcours'];
-      
+
       List<ParcoursEtape> etapes = [];
       double totalBudget = 0;
-      
+
       for (var etapeData in parcoursData['etapes']) {
         String id = etapeData['id'] ?? '';
         String titre = etapeData['titre'] ?? '';
         String heure = etapeData['heure'] ?? '';
         String description = etapeData['raison'] ?? '';
-        double prix = etapeData['prix'] != null ? (etapeData['prix'] as num).toDouble() : 0.0;
-        
-        
+        double prix = etapeData['prix'] != null
+            ? (etapeData['prix'] as num).toDouble()
+            : 0.0;
+
         Map<String, dynamic>? lieuDetails;
         try {
           lieuDetails = await _placeService.getLieuById(id);
         } catch (e) {
           print('Lieu non trouvé: $id');
         }
-        
-        
+
+        final geoPoint = lieuDetails!['position'] as GeoPoint;
+        final latitude = geoPoint.latitude;
+        final longitude = geoPoint.longitude;
+
         totalBudget += prix;
-        
+
         etapes.add(ParcoursEtape(
           id: id,
           titre: titre,
           description: description,
           lieu: lieuDetails?['nom'] ?? titre,
           adresse: lieuDetails?['adresse'] ?? '',
-          latitude: lieuDetails?['latitude'] ?? 0.0,
-          longitude: lieuDetails?['longitude'] ?? 0.0,
+          latitude: latitude,
+          longitude: longitude,
           prix: prix,
           heure: heure,
           imageUrl: lieuDetails?['photoCouverture'] ?? '',
-          tags: lieuDetails?['tags'] != null ? List<String>.from(lieuDetails?['tags']) : [],
+          tags: lieuDetails?['tags'] != null
+              ? List<String>.from(lieuDetails?['tags'])
+              : [],
           icon: getIconForCategory(lieuDetails?['categorieNom'] ?? ''),
         ));
       }
-      
-      
+
       final parcours = Parcours(
         id: 'ai-generated-${DateTime.now().millisecondsSinceEpoch}',
         titre: parcoursData['titre'] ?? 'Parcours personnalisé',
-        description: parcoursData['description'] ?? 'Parcours généré en fonction de votre demande',
+        description: parcoursData['description'] ??
+            'Parcours généré en fonction de votre demande',
         budgetTotal: totalBudget,
         createdAt: DateTime.now().toIso8601String(),
         etapes: etapes,
         moodTag: mood,
         moodColor: _getMoodColor(mood),
       );
-      
+
       return {
         'success': true,
         'message': 'Parcours généré avec succès',
@@ -226,11 +221,10 @@ class AIParcoursService {
       };
     }
   }
-  
-  
+
   IconData? getIconForCategory(String category) {
     if (category.isEmpty) return Icons.place;
-    
+
     switch (category.toLowerCase()) {
       case 'restaurant':
         return Icons.restaurant;
@@ -264,32 +258,31 @@ class AIParcoursService {
         return Icons.place;
     }
   }
-  
-  
+
   Color _getMoodColor(String mood) {
     switch (mood.toLowerCase()) {
       case 'joyeux':
-        return Color(0xFFFFD700); 
+        return Color(0xFFFFD700);
       case 'énergique':
-        return Color(0xFFFF4500); 
+        return Color(0xFFFF4500);
       case 'calme':
-        return Color(0xFF6495ED); 
+        return Color(0xFF6495ED);
       case 'curieux':
-        return Color(0xFF9370DB); 
+        return Color(0xFF9370DB);
       case 'fatigué':
-        return Color(0xFF778899); 
+        return Color(0xFF778899);
       case 'festif':
-        return Color(0xFFFF69B4); 
+        return Color(0xFFFF69B4);
       case 'gourmand':
-        return Color(0xFFC71585); 
+        return Color(0xFFC71585);
       case 'stressé':
-        return Color(0xFF708090); 
+        return Color(0xFF708090);
       case 'romantique':
-        return Color(0xFFE53935); 
+        return Color(0xFFE53935);
       case 'aventureux':
-        return Color(0xFF43A047); 
+        return Color(0xFF43A047);
       default:
-        return Color(0xFF6C4BFB); 
+        return Color(0xFF6C4BFB);
     }
   }
 }

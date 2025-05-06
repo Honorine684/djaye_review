@@ -9,7 +9,7 @@ export 'src/models/event_model.dart';
 export 'src/models/ticket_model.dart';
 export 'src/models/parcours_model.dart';
 export 'src/models/place_model.dart';
-// export 'src/models/notification_model.dart';
+export 'src/models/parcours_suivi_model.dart';
 
 // Export des services
 export 'src/services/auth_service.dart';
@@ -25,6 +25,8 @@ export 'src/services/place_analytics_service.dart';
 export 'src/services/chat_service.dart';
 export 'src/services/feedback_service.dart';
 export 'src/services/storage_service.dart';
+export 'src/services/parcours_suivi_service.dart';
+
 
 
 
