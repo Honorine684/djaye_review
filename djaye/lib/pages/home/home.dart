@@ -309,16 +309,33 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    bool isDarkMode = themeProvider.isDarkMode;
+ Widget build(BuildContext context) {
+  final themeProvider = Provider.of<ThemeProvider>(context);
+  final bool isDarkMode = themeProvider.isDarkMode;
+  final List<Color> gradientColors = isDarkMode
+      ? [Color(0xFF2D2D3A), Color(0xFF1E1E2C)] 
+      : [
+          Color(0xFFF5F7FA),
+          Color(0xFFE4EBF5)
+        ]; 
 
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      extendBody: true,
-      backgroundColor: isDarkMode ? Color(0xFF0F0B16) : Color(0xFFF5F5F5),
-      appBar: _buildAppBar(context),
-      body: Stack(
+  return Scaffold(
+    extendBodyBehindAppBar: true,
+    extendBody: true,
+    backgroundColor: Colors.transparent,
+    appBar: _buildAppBar(context),
+    body: Container(
+      decoration: BoxDecoration(
+        gradient: isDarkMode 
+          ? LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: gradientColors,
+            )
+          : null,
+        color: isDarkMode ? null : Color(0xFFF5F5F5),
+      ),
+      child: Stack(
         children: [
           _buildBody(context),
           if (_showSearchPopup)
@@ -328,8 +345,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   AppBar _buildAppBar(BuildContext context) {
     return AppBar(
@@ -397,43 +415,37 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildBody(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Theme.of(context).colorScheme.primary.withOpacity(0.1),
-            Theme.of(context).colorScheme.surface,
+  final themeProvider = Provider.of<ThemeProvider>(context);
+  final bool isDarkMode = themeProvider.isDarkMode;
+  
+  return Container(
+    // Sans décoration de fond
+    child: SafeArea(
+      child: RefreshIndicator(
+        onRefresh: _loadData,
+        child: ListView(
+          physics: BouncingScrollPhysics(),
+          padding: EdgeInsets.only(top: 10, bottom: 100),
+          children: [
+            _buildWelcomeSection(context),
+            SizedBox(height: 10),
+            _promotions.isNotEmpty ?
+            _buildPromoCarousel(context) : SizedBox.shrink(),
+            _promotions.isNotEmpty ?
+            SizedBox(height: 25) : SizedBox.shrink(),
+            _buildCategorySection(context),
+            SizedBox(height: 20),
+             _events.isNotEmpty ?
+            _buildEventSection(context) : SizedBox.shrink(),
+             _events.isNotEmpty ?
+            SizedBox(height: 25) : SizedBox.shrink(),
+            _buildLocationSections(context),
           ],
         ),
       ),
-      child: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _loadData,
-          child: ListView(
-            physics: BouncingScrollPhysics(),
-            padding: EdgeInsets.only(top: 10, bottom: 100),
-            children: [
-              _buildWelcomeSection(context),
-              SizedBox(height: 10),
-              _promotions.isNotEmpty ?
-              _buildPromoCarousel(context) : SizedBox.shrink(),
-              _promotions.isNotEmpty ?
-              SizedBox(height: 25) : SizedBox.shrink(),
-              _buildCategorySection(context),
-              SizedBox(height: 20),
-               _events.isNotEmpty ?
-              _buildEventSection(context) : SizedBox.shrink(),
-               _events.isNotEmpty ?
-              SizedBox(height: 25) : SizedBox.shrink(),
-              _buildLocationSections(context),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildWelcomeSection(BuildContext context) {
     return Padding(
