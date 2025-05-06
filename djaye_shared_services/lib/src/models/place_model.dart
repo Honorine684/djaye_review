@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class Place {
   final String id;
   final String name;
@@ -46,6 +48,10 @@ class Place {
     if (map['followers'] != null) {
       followersList = List<String>.from(map['followers']);
     }
+
+    final GeoPoint? position = map['position'];
+    final double latitude = position?.latitude ?? 0.0;
+    final double longitude = position?.longitude ?? 0.0;
     
     return Place(
       id: id,
@@ -58,8 +64,8 @@ class Place {
       image: map['photoCouverture'] ?? '',
       address: map['adresse'] ?? '',
       description: map['description'] ?? '',
-      latitude: (map['latitude'] ?? 0.0).toDouble(),
-      longitude: (map['longitude'] ?? 0.0).toDouble(),
+      latitude: latitude,       // Utilisez les valeurs extraites
+      longitude: longitude, 
       views: map['views'] ?? 0,
       viewers: viewersList,
       followers: followersList,
