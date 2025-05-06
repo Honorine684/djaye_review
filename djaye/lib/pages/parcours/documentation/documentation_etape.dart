@@ -49,94 +49,172 @@ class _DocumentationEtapePageState extends State<DocumentationEtapePage> {
   }
 
   Future<void> _prendrePhoto() async {
-    try {
-      setState(() {
-        _isLoading = true;
-      });
-
-      final picker = ImagePicker();
-      final XFile? photo = await picker.pickImage(source: ImageSource.camera);
-
-      if (photo != null) {
-        final File file = File(photo.path);
-        
-        final url = await _parcoursSuiviService.ajouterMedia(
-          widget.etapeSuivieId,
-          file,
-          'image',
+  try {
+    
+    final ImageSource? source = await showDialog<ImageSource>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Choisir une source'),
+          content: SingleChildScrollView(
+            child: ListBody(
+              children: <Widget>[
+                GestureDetector(
+                  child: ListTile(
+                    leading: Icon(Icons.photo_camera, color: DjayeColors.primary),
+                    title: Text('Appareil photo'),
+                    subtitle: Text('Prendre une nouvelle photo'),
+                  ),
+                  onTap: () {
+                    Navigator.of(context).pop(ImageSource.camera);
+                  },
+                ),
+                Divider(),
+                GestureDetector(
+                  child: ListTile(
+                    leading: Icon(Icons.photo_library, color: DjayeColors.secondary),
+                    title: Text('Galerie'),
+                    subtitle: Text('Choisir depuis votre galerie'),
+                  ),
+                  onTap: () {
+                    Navigator.of(context).pop(ImageSource.gallery);
+                  },
+                ),
+              ],
+            ),
+          ),
         );
+      },
+    );
 
-        if (url != null) {
-          setState(() {
-            _medias.add(Media(
-              type: 'image',
-              url: url,
-              timestamp: DateTime.now(),
-            ));
-          });
-          
-          widget.onMediasUpdated(_medias);
-          
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Photo ajoutée avec succès')),
-          );
-        }
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors de la prise de photo: $e')),
+    if (source == null) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    final picker = ImagePicker();
+    final XFile? photo = await picker.pickImage(source: source);
+
+    if (photo != null) {
+      final File file = File(photo.path);
+      
+      final url = await _parcoursSuiviService.ajouterMedia(
+        widget.etapeSuivieId,
+        file,
+        'image',
       );
-    } finally {
-      setState(() {
-        _isLoading = false;
-      });
+
+      if (url != null) {
+        setState(() {
+          _medias.add(Media(
+            type: 'image',
+            url: url,
+            timestamp: DateTime.now(),
+          ));
+        });
+        
+        widget.onMediasUpdated(_medias);
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Photo ajoutée avec succès')),
+        );
+      }
     }
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Erreur lors de l\'ajout de la photo: $e')),
+    );
+  } finally {
+    setState(() {
+      _isLoading = false;
+    });
   }
+}
 
   Future<void> _enregistrerVideo() async {
-    try {
-      setState(() {
-        _isLoading = true;
-      });
-
-      final picker = ImagePicker();
-      final XFile? video = await picker.pickVideo(source: ImageSource.camera);
-
-      if (video != null) {
-        final File file = File(video.path);
-        
-        final url = await _parcoursSuiviService.ajouterMedia(
-          widget.etapeSuivieId,
-          file,
-          'video',
+  try {
+    
+    final ImageSource? source = await showDialog<ImageSource>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Choisir une source'),
+          content: SingleChildScrollView(
+            child: ListBody(
+              children: <Widget>[
+                GestureDetector(
+                  child: ListTile(
+                    leading: Icon(Icons.videocam, color: DjayeColors.primary),
+                    title: Text('Appareil photo'),
+                    subtitle: Text('Enregistrer une nouvelle vidéo'),
+                  ),
+                  onTap: () {
+                    Navigator.of(context).pop(ImageSource.camera);
+                  },
+                ),
+                Divider(),
+                GestureDetector(
+                  child: ListTile(
+                    leading: Icon(Icons.video_library, color: DjayeColors.secondary),
+                    title: Text('Galerie'),
+                    subtitle: Text('Choisir depuis votre galerie'),
+                  ),
+                  onTap: () {
+                    Navigator.of(context).pop(ImageSource.gallery);
+                  },
+                ),
+              ],
+            ),
+          ),
         );
+      },
+    );
 
-        if (url != null) {
-          setState(() {
-            _medias.add(Media(
-              type: 'video',
-              url: url,
-              timestamp: DateTime.now(),
-            ));
-          });
-          
-          widget.onMediasUpdated(_medias);
-          
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Vidéo ajoutée avec succès')),
-          );
-        }
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors de l\'enregistrement vidéo: $e')),
+    if (source == null) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    final picker = ImagePicker();
+    final XFile? video = await picker.pickVideo(source: source);
+
+    if (video != null) {
+      final File file = File(video.path);
+      
+      final url = await _parcoursSuiviService.ajouterMedia(
+        widget.etapeSuivieId,
+        file,
+        'video',
       );
-    } finally {
-      setState(() {
-        _isLoading = false;
-      });
+
+      if (url != null) {
+        setState(() {
+          _medias.add(Media(
+            type: 'video',
+            url: url,
+            timestamp: DateTime.now(),
+          ));
+        });
+        
+        widget.onMediasUpdated(_medias);
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Vidéo ajoutée avec succès')),
+        );
+      }
     }
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Erreur lors de l\'ajout de la vidéo: $e')),
+    );
+  } finally {
+    setState(() {
+      _isLoading = false;
+    });
   }
+}
 
   Future<void> _ajouterNote() async {
     if (_noteController.text.trim().isEmpty) {
@@ -715,58 +793,58 @@ class _DocumentationEtapePageState extends State<DocumentationEtapePage> {
   }
 
   Widget _buildBottomActionBar() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: Offset(0, -5),
+  return Container(
+    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.05),
+          blurRadius: 10,
+          offset: Offset(0, -5),
+        ),
+      ],
+    ),
+    child: SafeArea(
+      child: Row(
+        children: [
+          Expanded(
+            child: ElevatedButton.icon(
+              onPressed: _isLoading ? null : _prendrePhoto,
+              icon: Icon(Icons.add_photo_alternate),
+              label: Text('Photo'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: DjayeColors.primary,
+                foregroundColor: Colors.white,
+                padding: EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ),
+          SizedBox(width: 8),
+          Expanded(
+            child: ElevatedButton.icon(
+              onPressed: _isLoading ? null : _enregistrerVideo,
+              icon: Icon(Icons.video_library),
+              label: Text('Vidéo'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: DjayeColors.secondary,
+                foregroundColor: Colors.white,
+                padding: EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ),
+          SizedBox(width: 8),
+          FloatingActionButton(
+            onPressed: _isLoading ? null : _terminerEtape,
+            backgroundColor: Colors.green,
+            child: Icon(Icons.check, color: Colors.white),
+            tooltip: 'Terminer cette étape',
           ),
         ],
       ),
-      child: SafeArea(
-        child: Row(
-          children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: _isLoading ? null : _prendrePhoto,
-                icon: Icon(Icons.camera_alt),
-                label: Text('Photo'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: DjayeColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-            ),
-            SizedBox(width: 8),
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: _isLoading ? null : _enregistrerVideo,
-                icon: Icon(Icons.videocam),
-                label: Text('Vidéo'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: DjayeColors.secondary,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-            ),
-            SizedBox(width: 8),
-            FloatingActionButton(
-              onPressed: _isLoading ? null : _terminerEtape,
-              backgroundColor: Colors.green,
-              child: Icon(Icons.check, color: Colors.white),
-              tooltip: 'Terminer cette étape',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+    ),
+  );
+}
 
   String _formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
