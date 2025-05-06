@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -30,27 +32,41 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
     });
 
     try {
-      final parcoursSuivis = await _parcoursSuiviService.getHistoriqueParcours();
-      
+      final parcoursSuivis =
+          await _parcoursSuiviService.getHistoriqueParcours();
+
       List<Map<String, dynamic>> items = [];
-      
+
       for (var parcoursSuivi in parcoursSuivis) {
-        
-        final parcours = await _parcoursService.getParcoursById(parcoursSuivi.parcoursId);
-        if (parcours != null) {
-          
-          final etapesSuivies = await _parcoursSuiviService.getEtapesSuivies(parcoursSuivi.id);
-          
-          items.add({
-            'parcoursSuivi': parcoursSuivi,
-            'parcours': parcours,
-            'etapesSuivies': etapesSuivies,
-            'etapesCompletees': etapesSuivies.where((e) => e.status == EtapeSuivieStatus.completee).length,
-            'totalEtapes': etapesSuivies.length,
-          });
+        // Au lieu d'essayer de récupérer le parcours original, utiliser directement
+        // les données que nous avons dans ParcoursSuivi
+        try {
+          // Récupérer les étapes suivies pour ce parcours
+          final etapesSuivies =
+              await _parcoursSuiviService.getEtapesSuivies(parcoursSuivi.id);
+
+          // Créer un objet Parcours à partir des données que nous avons
+          // Noter: c'est une reconstruction simplifiée du parcours original
+          final parcoursReconstruit =
+              await _reconstruireParcours(parcoursSuivi, etapesSuivies);
+
+          if (parcoursReconstruit != null) {
+            items.add({
+              'parcoursSuivi': parcoursSuivi,
+              'parcours': parcoursReconstruit,
+              'etapesSuivies': etapesSuivies,
+              'etapesCompletees': etapesSuivies
+                  .where((e) => e.status == EtapeSuivieStatus.completee)
+                  .length,
+              'totalEtapes': etapesSuivies.length,
+            });
+          }
+        } catch (e) {
+          print('Erreur pour le parcours ${parcoursSuivi.id}: $e');
+          // Continuer avec le prochain parcours
         }
       }
-      
+
       setState(() {
         _historiqueItems = items;
         _isLoading = false;
@@ -60,11 +76,63 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
       setState(() {
         _isLoading = false;
       });
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Erreur lors du chargement de l\'historique')),
       );
     }
+  }
+
+  Future<Parcours?> _reconstruireParcours(
+      ParcoursSuivi parcoursSuivi, List<EtapeSuivie> etapesSuivies) async {
+    try {
+      if (etapesSuivies.isEmpty) return null;
+
+      // Trier les étapes par ordre
+      etapesSuivies.sort((a, b) => a.ordre.compareTo(b.ordre));
+
+      // Récupérer les détails des étapes depuis la collection 'etapes_suivies'
+      List<ParcoursEtape> etapes = [];
+      for (var etapeSuivie in etapesSuivies) {
+        // On pourrait essayer de récupérer plus de détails depuis Firestore si nécessaire
+        final etape = ParcoursEtape(
+          id: etapeSuivie.parcoursEtapeId,
+          titre: etapeSuivie.commentaire ?? 'Étape ${etapeSuivie.ordre + 1}',
+          description: '',
+          lieu: '',
+          adresse: '',
+          latitude: 0,
+          longitude: 0,
+          prix: 0,
+          heure: '',
+          imageUrl: etapeSuivie.medias.isNotEmpty &&
+                  etapeSuivie.medias.first.type == 'image'
+              ? etapeSuivie.medias.first.url
+              : '',
+          tags: [],
+          icon: Icons.place,
+        );
+        etapes.add(etape);
+      }
+
+      return Parcours(
+        id: parcoursSuivi.parcoursId,
+        titre: 'Parcours du ${_formatDate(parcoursSuivi.dateDebut)}',
+        description: parcoursSuivi.commentaire ?? 'Parcours documenté',
+        budgetTotal: 0, // Pas d'info sur le budget
+        createdAt: parcoursSuivi.dateDebut.toString(),
+        etapes: etapes,
+        moodTag: null,
+        moodColor: null,
+      );
+    } catch (e) {
+      print('Erreur lors de la reconstruction du parcours: $e');
+      return null;
+    }
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day}/${date.month}/${date.year}';
   }
 
   @override
@@ -143,14 +211,13 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
     final parcours = item['parcours'] as Parcours;
     final etapesCompletees = item['etapesCompletees'] as int;
     final totalEtapes = item['totalEtapes'] as int;
-    
-    
-    final progression = totalEtapes > 0 ? (etapesCompletees / totalEtapes) : 0.0;
-    
-    
+
+    final progression =
+        totalEtapes > 0 ? (etapesCompletees / totalEtapes) : 0.0;
+
     String statusText = '';
     Color statusColor = Colors.grey;
-    
+
     switch (parcoursSuivi.status) {
       case ParcoursSuiviStatus.en_cours:
         statusText = 'En cours';
@@ -165,7 +232,7 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
         statusColor = Colors.red;
         break;
     }
-    
+
     return Card(
       margin: EdgeInsets.only(bottom: 16),
       elevation: 3,
@@ -237,7 +304,6 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
                 ),
               ),
               SizedBox(height: 16),
-              
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -273,13 +339,13 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
                 ],
               ),
               SizedBox(height: 16),
-              
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.calendar_today, size: 16, color: Colors.grey[600]),
+                      Icon(Icons.calendar_today,
+                          size: 16, color: Colors.grey[600]),
                       SizedBox(width: 4),
                       Text(
                         'Démarré ${timeago.format(parcoursSuivi.dateDebut, locale: 'fr')}',
@@ -293,7 +359,8 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
                   if (parcours.budgetTotal > 0)
                     Row(
                       children: [
-                        Icon(Icons.payments_outlined, size: 16, color: Colors.grey[600]),
+                        Icon(Icons.payments_outlined,
+                            size: 16, color: Colors.grey[600]),
                         SizedBox(width: 4),
                         Text(
                           '${parcours.budgetTotal.toInt()} FCFA',
@@ -320,7 +387,6 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
   }
 
   void _ouvrirDetailsParcours(Map<String, dynamic> item) {
-    
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -333,7 +399,6 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
     );
   }
 }
-
 
 class DetailsHistoriqueParcoursPage extends StatelessWidget {
   final ParcoursSuivi parcoursSuivi;
@@ -360,11 +425,8 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            
             _buildParcourHeader(context),
             SizedBox(height: 24),
-            
-            
             Text(
               'Étapes du parcours',
               style: TextStyle(
@@ -375,9 +437,8 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
             SizedBox(height: 16),
             for (var i = 0; i < etapesSuivies.length; i++)
               _buildEtapeItem(context, etapesSuivies[i], parcours.etapes[i], i),
-            
-            
-            if (parcoursSuivi.status == ParcoursSuiviStatus.termine && parcoursSuivi.note != null)
+            if (parcoursSuivi.status == ParcoursSuiviStatus.termine &&
+                parcoursSuivi.note != null)
               _buildNoteGlobale(context),
           ],
         ),
@@ -429,9 +490,11 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
                       if (parcours.moodTag != null)
                         Container(
                           margin: EdgeInsets.only(top: 4),
-                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: parcours.moodColor?.withOpacity(0.1) ?? DjayeColors.primary.withOpacity(0.1),
+                            color: parcours.moodColor?.withOpacity(0.1) ??
+                                DjayeColors.primary.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
@@ -482,7 +545,8 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
                 _buildInfoItem(
                   icon: Icons.route,
                   label: 'Étapes complétées',
-                  value: '${parcoursSuivi.etapesCompletees.length}/${parcours.etapes.length}',
+                  value:
+                      '${parcoursSuivi.etapesCompletees.length}/${parcours.etapes.length}',
                 ),
                 _buildInfoItem(
                   icon: Icons.account_balance_wallet,
@@ -533,12 +597,12 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
     );
   }
 
-  Widget _buildEtapeItem(BuildContext context, EtapeSuivie etapeSuivie, ParcoursEtape etapeOriginal, int index) {
-    
+  Widget _buildEtapeItem(BuildContext context, EtapeSuivie etapeSuivie,
+      ParcoursEtape etapeOriginal, int index) {
     Color statusColor;
     IconData statusIcon;
     String statusText;
-    
+
     switch (etapeSuivie.status) {
       case EtapeSuivieStatus.completee:
         statusColor = Colors.green;
@@ -562,9 +626,9 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
         statusText = 'À faire';
         break;
     }
-    
+
     bool hasMedias = etapeSuivie.medias.isNotEmpty;
-    
+
     return Card(
       margin: EdgeInsets.only(bottom: 16),
       elevation: etapeSuivie.status == EtapeSuivieStatus.completee ? 2 : 1,
@@ -594,7 +658,8 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
         ),
         subtitle: Row(
           children: [
-            Icon(etapeOriginal.icon ?? Icons.place, size: 12, color: Colors.grey[600]),
+            Icon(etapeOriginal.icon ?? Icons.place,
+                size: 12, color: Colors.grey[600]),
             SizedBox(width: 4),
             Expanded(
               child: Text(
@@ -630,7 +695,6 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -648,13 +712,12 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: 8),
-                
-                
                 if (etapeOriginal.description.isNotEmpty) ...[
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.description, size: 14, color: Colors.grey[700]),
+                      Icon(Icons.description,
+                          size: 14, color: Colors.grey[700]),
                       SizedBox(width: 4),
                       Expanded(
                         child: Text(
@@ -669,8 +732,6 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
                   ),
                   SizedBox(height: 8),
                 ],
-                
-                
                 if (hasMedias) ...[
                   Divider(),
                   SizedBox(height: 8),
@@ -684,9 +745,8 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
                   SizedBox(height: 8),
                   _buildMediasGrid(context, etapeSuivie.medias),
                 ],
-                
-                
-                if (etapeSuivie.status == EtapeSuivieStatus.completee && etapeSuivie.rating != null) ...[
+                if (etapeSuivie.status == EtapeSuivieStatus.completee &&
+                    etapeSuivie.rating != null) ...[
                   Divider(),
                   SizedBox(height: 8),
                   Text(
@@ -718,7 +778,8 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (etapeSuivie.commentaire != null && etapeSuivie.commentaire!.isNotEmpty) ...[
+                  if (etapeSuivie.commentaire != null &&
+                      etapeSuivie.commentaire!.isNotEmpty) ...[
                     SizedBox(height: 8),
                     Container(
                       padding: EdgeInsets.all(12),
@@ -737,9 +798,8 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
                     ),
                   ],
                 ],
-                
-                
-                if (etapeSuivie.dateArrivee != null || etapeSuivie.dateCompletion != null) ...[
+                if (etapeSuivie.dateArrivee != null ||
+                    etapeSuivie.dateCompletion != null) ...[
                   Divider(),
                   SizedBox(height: 8),
                   if (etapeSuivie.dateArrivee != null)
@@ -791,7 +851,7 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
     final images = medias.where((m) => m.type == 'image').toList();
     final videos = medias.where((m) => m.type == 'video').toList();
     final notes = medias.where((m) => m.type == 'note').toList();
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -822,8 +882,7 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
           SizedBox(height: 12),
         ],
         if (notes.isNotEmpty)
-          for (var note in notes)
-            _buildNoteThumbnail(context, note),
+          for (var note in notes) _buildNoteThumbnail(context, note),
       ],
     );
   }
@@ -1086,7 +1145,8 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
               ),
             ],
           ),
-          if (parcoursSuivi.commentaire != null && parcoursSuivi.commentaire!.isNotEmpty) ...[
+          if (parcoursSuivi.commentaire != null &&
+              parcoursSuivi.commentaire!.isNotEmpty) ...[
             SizedBox(height: 12),
             Text(
               'Commentaire:',
@@ -1104,7 +1164,10 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
           ],
         ],
       ),
-    ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.2, end: 0, delay: 300.ms);
+    )
+        .animate()
+        .fadeIn(duration: 400.ms)
+        .slideY(begin: 0.2, end: 0, delay: 300.ms);
   }
 
   String _formatDate(DateTime date) {
