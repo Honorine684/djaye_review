@@ -8,7 +8,7 @@ import 'package:timeago/timeago.dart' as timeago;
 import 'package:flutter_animate/flutter_animate.dart';
 
 class HistoriqueParcoursPage extends StatefulWidget {
-  const HistoriqueParcoursPage({Key? key}) : super(key: key);
+  const HistoriqueParcoursPage({super.key});
 
   @override
   _HistoriqueParcoursPageState createState() => _HistoriqueParcoursPageState();

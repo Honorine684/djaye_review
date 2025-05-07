@@ -16,14 +16,14 @@ class DocumentationEtapePage extends StatefulWidget {
   final Function() onTerminer;
 
   const DocumentationEtapePage({
-    Key? key,
+    super.key,
     required this.etape,
     required this.parcoursSuiviId,
     required this.etapeSuivieId,
     required this.mediasExistants,
     required this.onMediasUpdated,
     required this.onTerminer,
-  }) : super(key: key);
+  });
 
   @override
   _DocumentationEtapePageState createState() => _DocumentationEtapePageState();
@@ -837,8 +837,8 @@ class _DocumentationEtapePageState extends State<DocumentationEtapePage> {
           FloatingActionButton(
             onPressed: _isLoading ? null : _terminerEtape,
             backgroundColor: Colors.green,
-            child: Icon(Icons.check, color: Colors.white),
             tooltip: 'Terminer cette étape',
+            child: Icon(Icons.check, color: Colors.white),
           ),
         ],
       ),

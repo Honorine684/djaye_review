@@ -11,10 +11,10 @@ class EditEtapePageSaved extends StatefulWidget {
   final Function(ParcoursEtape) onUpdate;
 
   const EditEtapePageSaved({
-    Key? key,
+    super.key,
     required this.etape,
     required this.onUpdate,
-  }) : super(key: key);
+  });
 
   @override
   _EditEtapePageSavedState createState() => _EditEtapePageSavedState();
@@ -34,7 +34,7 @@ class _EditEtapePageSavedState extends State<EditEtapePageSaved> {
   List<Map<String, dynamic>> _searchResults = [];
   List<Map<String, dynamic>> _firebaseResults = []; 
   bool _isLoading = false;
-  bool _showFirebaseResults =
+  final bool _showFirebaseResults =
       true; 
   Timer? _debounce;
   bool _mapInitialized = false;

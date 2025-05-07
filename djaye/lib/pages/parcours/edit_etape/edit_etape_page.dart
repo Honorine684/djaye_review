@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:djaye/ai/services/ai_parcours_service.dart';
 import 'package:djaye/providers/theme_constants.dart';
@@ -15,11 +14,11 @@ class EditEtapePage extends StatefulWidget {
   final Function(ParcoursEtape) onUpdate;
 
   const EditEtapePage({
-    Key? key,
+    super.key,
     required this.moodTag,
     required this.etape,
     required this.onUpdate,
-  }) : super(key: key);
+  });
 
   @override
   _EditEtapePageState createState() => _EditEtapePageState();

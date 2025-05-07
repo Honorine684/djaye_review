@@ -1,6 +1,5 @@
 import 'package:djaye/main.dart';
 import 'package:djaye/pages/auth/inscription.dart';
-import 'package:djaye/widgets/onbording/animate_background.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:glass_kit/glass_kit.dart';
@@ -42,7 +41,6 @@ class _ConnexionState extends State<Connexion> {
     }
   }
 
-
   Future<void> _signInWithGoogle() async {
     setState(() => _isLoading = true);
     
@@ -57,6 +55,7 @@ class _ConnexionState extends State<Connexion> {
       );
     }
   }
+
   Future<void> _resetPassword() async {
     final email = _emailController.text.trim();
     
@@ -102,11 +101,24 @@ class _ConnexionState extends State<Connexion> {
       }
     }
   }
+
   @override
   Widget build(BuildContext context) {
-    return AnimatedBackgroundDJAYE(
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+          Color(0xFF6A0DAD), // Violet profond
+          Color(0xFF9C27B0), // Violet magenta
+          Color(0xFFD500F9), // Magenta électrique
+        ],
+        stops: [0.1, 0.5, 0.9],
+        ),
+      ),
       child: Scaffold(
-        backgroundColor: const Color.fromARGB(0, 99, 90, 90),
+        backgroundColor: Colors.transparent,
         body: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
@@ -124,12 +136,12 @@ class _ConnexionState extends State<Connexion> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderGradient: LinearGradient(
-                colors: [
-                  Colors.white.withOpacity(0.5),
-                  Colors.purpleAccent.withOpacity(0.3),
-                ],
-              ),
+  borderGradient: LinearGradient(
+  colors: [
+    Colors.purpleAccent.withOpacity(0.6),
+    Colors.pinkAccent.withOpacity(0.4),
+  ],
+),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [

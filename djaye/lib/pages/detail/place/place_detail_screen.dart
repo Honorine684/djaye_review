@@ -4,7 +4,6 @@ import 'package:djaye/components/rating_component.dart';
 import 'package:djaye/pages/map/navigation_to.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 

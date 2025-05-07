@@ -180,17 +180,17 @@ class AIParcoursService {
           id: id,
           titre: titre,
           description: description,
-          lieu: lieuDetails?['nom'] ?? titre,
-          adresse: lieuDetails?['adresse'] ?? '',
+          lieu: lieuDetails['nom'] ?? titre,
+          adresse: lieuDetails['adresse'] ?? '',
           latitude: latitude,
           longitude: longitude,
           prix: prix,
           heure: heure,
-          imageUrl: lieuDetails?['photoCouverture'] ?? '',
-          tags: lieuDetails?['tags'] != null
-              ? List<String>.from(lieuDetails?['tags'])
+          imageUrl: lieuDetails['photoCouverture'] ?? '',
+          tags: lieuDetails['tags'] != null
+              ? List<String>.from(lieuDetails['tags'])
               : [],
-          icon: getIconForCategory(lieuDetails?['categorieNom'] ?? ''),
+          icon: getIconForCategory(lieuDetails['categorieNom'] ?? ''),
         ));
       }
 

@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:djaye_shared_services/src/models/parcours_suivi_model.dart';
 
 class ParcoursSuiviService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;

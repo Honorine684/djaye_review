@@ -391,10 +391,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         IconButton(
           icon: Icon(Icons.search),
           onPressed: () {
-            var _testParcours = createTestParcours();
+            var testParcours = createTestParcours();
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => ParcoursScreen(parcours: _testParcours))
+              MaterialPageRoute(builder: (context) => ParcoursScreen(parcours: testParcours))
             );
            
           },
@@ -402,7 +402,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         IconButton(
           icon: Icon(Icons.search),
           onPressed: () {
-            var _testParcours = createTestParcours();
+            var testParcours = createTestParcours();
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => MapBoxScreen())
@@ -415,8 +415,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildBody(BuildContext context) {
-  final themeProvider = Provider.of<ThemeProvider>(context);
-  final bool isDarkMode = themeProvider.isDarkMode;
   
   return Container(
     // Sans décoration de fond
@@ -474,8 +472,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       ),
     );
   }
-
-  Widget _buildPromoCarousel(BuildContext context) {
+ Widget _buildPromoCarousel(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -595,8 +592,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     String validUntilText = '';
-    if (promo['validUntil'] != null) {
-      final validUntil = (promo['validUntil'] as Timestamp).toDate();
+    if (promo['validDe'] != null) {
+      final validUntil = (promo['validDe'] as Timestamp).toDate();
       validUntilText =
           'Valable jusqu\'au ${validUntil.day}/${validUntil.month}/${validUntil.year}';
     }
@@ -792,6 +789,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
+
   Widget _buildCategorySection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -872,55 +870,55 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildEventSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Événements à venir',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+Widget _buildEventSection(BuildContext context) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Événements à venir',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
               ),
-              TextButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => GenericListScreen(
-                        title: 'Événements à venir',
-                        items: _events,
-                        type: 'event',
-                        loadMoreFunction: () async {
-                          return _homeService.getEvents();
-                        },
-                      ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => GenericListScreen(
+                      title: 'Événements à venir',
+                      items: _events,
+                      type: 'event',
+                      loadMoreFunction: () async {
+                        return _homeService.getEvents();
+                      },
                     ),
-                  );
-                },
-                child: Text('Voir tout'),
-              ),
-            ],
-          ),
+                  ),
+                );
+              },
+              child: Text('Voir tout'),
+            ),
+          ],
         ),
-        SizedBox(height: 10),
-        SizedBox(
-          height: 327,
-          child: _isLoadingEvents
-              ? Center(child: CircularProgressIndicator())
-              : _events.isEmpty
-                  ? Center(child: Text('Aucun événement à venir'))
-                  : _buildEventsList(context, _events),
-        ),
-      ],
-    );
-  }
+      ),
+      SizedBox(height: 10),
+      SizedBox(
+        height: 327,
+        child: _isLoadingEvents
+            ? Center(child: CircularProgressIndicator())
+            : _events.isEmpty
+                ? Center(child: Text('Aucun événement à venir'))
+                : _buildEventsList(context, _events),
+      ),
+    ],
+  );
+}
 
   Widget _buildLocationSections(BuildContext context) {
     
@@ -1156,8 +1154,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildEventsList(
-      BuildContext context, List<Map<String, dynamic>> events) {
+Widget _buildEventsList(
+    BuildContext context, List<Map<String, dynamic>> events) {
+  if (events.length == 1) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16),
+      child: _buildEventCard(context, events.first),
+    );
+  } else {
     return ListView.builder(
       scrollDirection: Axis.horizontal,
       padding: EdgeInsets.all(16),
@@ -1169,6 +1173,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       },
     );
   }
+}
 
   Widget _buildPlaceCard(BuildContext context, Map<String, dynamic> place) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
