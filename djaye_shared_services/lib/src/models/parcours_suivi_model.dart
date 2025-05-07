@@ -42,6 +42,7 @@ class ParcoursSuivi {
   final ParcoursSuiviStatus status;
   final double? note;
   final String? commentaire;
+  final bool isPublic; // Nouveau champ
 
   ParcoursSuivi({
     required this.id,
@@ -53,6 +54,7 @@ class ParcoursSuivi {
     required this.status,
     this.note,
     this.commentaire,
+    this.isPublic = false, 
   });
 
   Map<String, dynamic> toMap() {
@@ -65,6 +67,7 @@ class ParcoursSuivi {
       'status': status.toString().split('.').last,
       'note': note,
       'commentaire': commentaire,
+      'isPublic': isPublic,
     };
   }
 
@@ -84,6 +87,7 @@ class ParcoursSuivi {
       ),
       note: data['note']?.toDouble(),
       commentaire: data['commentaire'],
+      isPublic: data['isPublic'] ?? false,
     );
   }
 }

@@ -8,15 +8,17 @@ import 'package:provider/provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class DetailsHistoriqueParcoursPage extends StatefulWidget {
-  final ParcoursSuivi parcoursSuivi;
   final Parcours parcours;
   final List<EtapeSuivie> etapesSuivies;
+  final ParcoursSuivi parcoursSuivi;
+  final Function? onParcoursUpdated; 
 
   const DetailsHistoriqueParcoursPage({
     Key? key,
     required this.parcoursSuivi,
     required this.parcours,
     required this.etapesSuivies,
+    this.onParcoursUpdated,
   }) : super(key: key);
 
   @override
@@ -30,22 +32,46 @@ class _DetailsHistoriqueParcoursPageState
   bool _isLoading = false;
   bool _isOwner = false;
   late List<EtapeSuivie> _etapesSuivies;
+  late ParcoursSuivi _parcoursSuivi; 
 
   @override
   void initState() {
     super.initState();
     _etapesSuivies = List.from(widget.etapesSuivies);
+    _parcoursSuivi =
+        widget.parcoursSuivi; 
     _checkIfOwner();
 
-    
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        _refreshParcoursSuiviData();
         _refreshEtapesSuivies();
       }
     });
   }
 
-  
+  Future<void> _refreshParcoursSuiviData() async {
+    if (!mounted) return;
+
+    try {
+      
+      final updatedParcoursSuivi =
+          await _parcoursSuiviService.getParcoursSuivi(widget.parcoursSuivi.id);
+
+      if (updatedParcoursSuivi != null && mounted) {
+        setState(() {
+          _parcoursSuivi = updatedParcoursSuivi;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du rafraîchissement des données du parcours: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Erreur lors du rafraîchissement des données')));
+      }
+    }
+  }
+
   void _checkIfOwner() {
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser != null && widget.parcoursSuivi.userId == currentUser.uid) {
@@ -66,7 +92,6 @@ class _DetailsHistoriqueParcoursPageState
       final List<EtapeSuivie> updatedEtapes =
           await _parcoursSuiviService.getEtapesSuivies(widget.parcoursSuivi.id);
 
-      
       if (!mounted) return;
 
       setState(() {
@@ -82,7 +107,6 @@ class _DetailsHistoriqueParcoursPageState
         _isLoading = false;
       });
 
-      
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
             content: Text('Erreur lors du rafraîchissement des données: $e')),
@@ -95,61 +119,66 @@ class _DetailsHistoriqueParcoursPageState
     final themeProvider = Provider.of<ThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
 
-    
     final hasIncompleteEtapes = _etapesSuivies
         .any((etape) => etape.status != EtapeSuivieStatus.completee);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Détails du Parcours'),
-        backgroundColor:
-            isDarkMode ? DjayeColors.darkSurface : DjayeColors.lightSurface,
-        foregroundColor:
-            isDarkMode ? DjayeColors.lightText : DjayeColors.darkText,
-        actions: [
-          if (_isOwner && hasIncompleteEtapes)
-            IconButton(
-              icon: Icon(Icons.play_circle_filled),
-              onPressed: () {
-                _navigateToParcours();
-              },
-              tooltip: 'Continuer le parcours',
-            ),
-        ],
-      ),
-      body: _isLoading
-          ? Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _refreshEtapesSuivies,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildParcourHeader(context),
-                    SizedBox(height: 24),
-                    Text(
-                      'Étapes du parcours',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 16),
-                    for (var i = 0; i < _etapesSuivies.length; i++)
-                      _buildEtapeItem(context, _etapesSuivies[i], i),
-                    if (widget.parcoursSuivi.note != null)
-                      _buildNoteGlobale(context),
-                  ],
+    return WillPopScope(
+        onWillPop: () async {
+          
+          if (widget.onParcoursUpdated != null) {
+            widget.onParcoursUpdated!();
+          }
+          return true; 
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text('Détails du Parcours'),
+            backgroundColor:
+                isDarkMode ? DjayeColors.darkSurface : DjayeColors.lightSurface,
+            foregroundColor:
+                isDarkMode ? DjayeColors.lightText : DjayeColors.darkText,
+            actions: [
+              if (_isOwner && hasIncompleteEtapes)
+                IconButton(
+                  icon: Icon(Icons.play_circle_filled),
+                  onPressed: () {
+                    _navigateToParcours();
+                  },
+                  tooltip: 'Continuer le parcours',
                 ),
-              ),
-            ),
-    );
+            ],
+          ),
+          body: _isLoading
+              ? Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _refreshEtapesSuivies,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildParcourHeader(context),
+                        SizedBox(height: 24),
+                        Text(
+                          'Étapes du parcours',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(height: 16),
+                        for (var i = 0; i < _etapesSuivies.length; i++)
+                          _buildEtapeItem(context, _etapesSuivies[i], i),
+                        if (widget.parcoursSuivi.note != null)
+                          _buildNoteGlobale(context),
+                      ],
+                    ),
+                  ),
+                ),
+        ));
   }
 
   void _navigateToParcours() {
-    
-    
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
           content: Text('Fonctionnalité de continuation en développement')),
@@ -157,6 +186,9 @@ class _DetailsHistoriqueParcoursPageState
   }
 
   Widget _buildParcourHeader(BuildContext context) {
+    
+    bool isPublic = widget.parcoursSuivi.isPublic;
+
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(
@@ -233,6 +265,108 @@ class _DetailsHistoriqueParcoursPageState
             SizedBox(height: 16),
             Divider(),
             SizedBox(height: 8),
+
+            
+            if (_isOwner) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(_parcoursSuivi.isPublic ? Icons.public : Icons.lock,
+                          size: 20,
+                          color: _parcoursSuivi.isPublic
+                              ? Colors.green
+                              : Colors.grey),
+                      SizedBox(width: 8),
+                      Text(
+                        _parcoursSuivi.isPublic
+                            ? 'Parcours public'
+                            : 'Parcours privé',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Switch(
+                    value: _parcoursSuivi.isPublic,
+                    activeColor: DjayeColors.primary,
+                    onChanged: (bool value) async {
+                      
+                      showDialog(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (BuildContext context) {
+                          return AlertDialog(
+                            content: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CircularProgressIndicator(),
+                                SizedBox(width: 16),
+                                Text("Mise à jour..."),
+                              ],
+                            ),
+                          );
+                        },
+                      );
+
+                      try {
+                        final success = await _parcoursSuiviService
+                            .toggleParcoursPublicStatus(
+                          _parcoursSuivi.id,
+                          value,
+                        );
+
+                        
+                        if (Navigator.canPop(context)) {
+                          Navigator.of(context).pop();
+                        }
+
+                        if (success) {
+                          
+                          await _refreshParcoursSuiviData();
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(value
+                                  ? 'Parcours rendu public'
+                                  : 'Parcours rendu privé'),
+                              backgroundColor:
+                                  value ? Colors.green : Colors.blue,
+                            ),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                  'Erreur lors de la mise à jour du statut'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        
+                        if (Navigator.canPop(context)) {
+                          Navigator.of(context).pop();
+                        }
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Erreur: $e'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                ],
+              ),
+              SizedBox(height: 8),
+              Divider(),
+              SizedBox(height: 8),
+            ],
+
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -341,11 +475,9 @@ class _DetailsHistoriqueParcoursPageState
 
     bool hasMedias = etapeSuivie.medias.isNotEmpty;
 
-    
     bool canEdit =
         _isOwner && etapeSuivie.status != EtapeSuivieStatus.completee;
 
-    
     bool canComplete = _isOwner &&
         (etapeSuivie.status == EtapeSuivieStatus.en_cours ||
             etapeSuivie.status == EtapeSuivieStatus.a_faire);
@@ -415,7 +547,6 @@ class _DetailsHistoriqueParcoursPageState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  
                   if (_isOwner &&
                       etapeSuivie.status != EtapeSuivieStatus.completee)
                     Padding(
@@ -452,7 +583,6 @@ class _DetailsHistoriqueParcoursPageState
                         ],
                       ),
                     ),
-
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -471,7 +601,6 @@ class _DetailsHistoriqueParcoursPageState
                     ],
                   ),
                   SizedBox(height: 8),
-
                   if (etapeSuivie.description.isNotEmpty) ...[
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -492,7 +621,6 @@ class _DetailsHistoriqueParcoursPageState
                     ),
                     SizedBox(height: 8),
                   ],
-
                   if (hasMedias) ...[
                     Divider(),
                     SizedBox(height: 8),
@@ -607,12 +735,10 @@ class _DetailsHistoriqueParcoursPageState
             ));
   }
 
-  
   void _completeEtape(EtapeSuivie etape) {
     showDialog(
       context: context,
-      barrierDismissible:
-          false, 
+      barrierDismissible: false,
       builder: (BuildContext dialogContext) {
         double rating = 3.0;
         final commentController = TextEditingController();
@@ -664,10 +790,8 @@ class _DetailsHistoriqueParcoursPageState
               ),
               ElevatedButton(
                 onPressed: () async {
-                  
                   Navigator.of(dialogContext).pop();
 
-                  
                   setState(() {
                     _isLoading = true;
                   });
@@ -687,7 +811,6 @@ class _DetailsHistoriqueParcoursPageState
                         SnackBar(content: Text('Étape complétée avec succès!')),
                       );
 
-                      
                       if (mounted) {
                         await _refreshEtapesSuivies();
                       }
@@ -707,7 +830,6 @@ class _DetailsHistoriqueParcoursPageState
                       SnackBar(content: Text('Erreur: $e')),
                     );
                   } finally {
-                    
                     if (mounted) {
                       setState(() {
                         _isLoading = false;
@@ -728,9 +850,7 @@ class _DetailsHistoriqueParcoursPageState
     );
   }
 
-  
   void _documentEtape(EtapeSuivie etape) async {
-    
     final parcoursEtape = ParcoursEtape(
       id: etape.parcoursEtapeId,
       titre: etape.titre,
@@ -746,7 +866,6 @@ class _DetailsHistoriqueParcoursPageState
       icon: etape.icon,
     );
 
-    
     bool needsRefresh = false;
 
     await Navigator.push(
@@ -758,18 +877,15 @@ class _DetailsHistoriqueParcoursPageState
           etapeSuivieId: etape.id,
           mediasExistants: etape.medias,
           onMediasUpdated: (medias) {
-            
             needsRefresh = true;
           },
           onTerminer: () {
-            
             Navigator.pop(context);
           },
         ),
       ),
     );
 
-    
     if (needsRefresh) {
       await _refreshEtapesSuivies();
     }
