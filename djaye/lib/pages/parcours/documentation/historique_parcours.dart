@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:djaye/providers/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:djaye_shared_services/src/models/parcours_suivi_model.dart';
+import 'package:provider/provider.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:flutter_animate/flutter_animate.dart';
 
@@ -137,11 +139,13 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
     return Scaffold(
       appBar: AppBar(
         title: Text('Mes Parcours'),
-        backgroundColor: DjayeColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: isDarkMode ? DjayeColors.darkSurface : DjayeColors.lightSurface,
+        foregroundColor: isDarkMode ? DjayeColors.lightText : DjayeColors.darkText,
       ),
       body: _isLoading
           ? Center(child: CircularProgressIndicator())
@@ -414,11 +418,14 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
     return Scaffold(
       appBar: AppBar(
         title: Text('Détails du Parcours'),
-        backgroundColor: DjayeColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: isDarkMode ? DjayeColors.darkSurface : DjayeColors.lightSurface,
+        foregroundColor: isDarkMode ? DjayeColors.lightText : DjayeColors.darkText,
+
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(16),

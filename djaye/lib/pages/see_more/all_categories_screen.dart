@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye/pages/home/mar/emoji_category_icons.dart';
+import 'package:djaye/pages/home/categorie/emoji_category_icons.dart';
 import 'package:djaye/providers/theme_provider.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter/material.dart';
