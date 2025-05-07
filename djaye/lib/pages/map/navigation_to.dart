@@ -18,13 +18,13 @@ class NavigationPage extends StatefulWidget {
   final Color? themeColor;
 
   const NavigationPage({
-    Key? key,
+    super.key,
     required this.destinationLatitude,
     required this.destinationLongitude,
     required this.destinationName,
     this.destinationAddress = '',
     this.themeColor,
-  }) : super(key: key);
+  });
 
   @override
   _NavigationPageState createState() => _NavigationPageState();
@@ -44,7 +44,7 @@ class _NavigationPageState extends State<NavigationPage> with SingleTickerProvid
   mp.Position? _userPosition;
   mp.Point? _destinationPoint;
   
-  double _proximityThreshold = 50.0; // Seuil de proximité en mètres
+  final double _proximityThreshold = 50.0; // Seuil de proximité en mètres
   Timer? _proximityCheckTimer;
   StreamSubscription? _positionStream;
 
@@ -664,8 +664,8 @@ class _NavigationPageState extends State<NavigationPage> with SingleTickerProvid
       _updateUserPosition(position);
 
       double bearing = 0;
-      if (position.heading != null && position.heading! > 0) {
-        bearing = position.heading!;
+      if (position.heading > 0) {
+        bearing = position.heading;
       }
 
       await _mapboxMap!.flyTo(
@@ -789,8 +789,8 @@ class _NavigationPageState extends State<NavigationPage> with SingleTickerProvid
     if (_mapboxMap == null) return;
 
     double bearing = 0;
-    if (position.heading != null && position.heading! > 0) {
-      bearing = position.heading!;
+    if (position.heading > 0) {
+      bearing = position.heading;
     }
 
     _mapboxMap!.setCamera(

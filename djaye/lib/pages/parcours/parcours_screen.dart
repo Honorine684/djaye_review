@@ -46,7 +46,7 @@ class _ParcoursScreenState extends State<ParcoursScreen>
 
   bool _showNavigationUI = true;
   bool _isNearDestination = false;
-  double _proximityThreshold = 5000000.0; // Seuil de proximité en mètres 50.0
+  final double _proximityThreshold = 5000000.0; // Seuil de proximité en mètres 50.0
   Timer? _proximityCheckTimer;
   StreamSubscription? _positionStream;
 
@@ -68,7 +68,7 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     _isNavigating = false;
 
     Future.delayed(Duration(seconds: 3), () {
-      if (mounted && _parcours.etapes.length > 0) {
+      if (mounted && _parcours.etapes.isNotEmpty) {
         _showSwipeInstructions();
       }
     });
@@ -444,8 +444,8 @@ class _ParcoursScreenState extends State<ParcoursScreen>
       _updateUserPosition(position);
 
       double bearing = 0;
-      if (position.heading != null && position.heading! > 0) {
-        bearing = position.heading!;
+      if (position.heading > 0) {
+        bearing = position.heading;
       }
 
       await _mapboxMap!.flyTo(
@@ -1003,8 +1003,8 @@ class _ParcoursScreenState extends State<ParcoursScreen>
             ),
           );
         },
-        child: Icon(Icons.history, color: Colors.white),
         tooltip: 'Historique des parcours',
+        child: Icon(Icons.history, color: Colors.white),
       ),
     ],
   )
@@ -1319,8 +1319,8 @@ class _ParcoursScreenState extends State<ParcoursScreen>
     if (_mapboxMap == null) return;
 
     double bearing = 0;
-    if (position.heading != null && position.heading! > 0) {
-      bearing = position.heading!;
+    if (position.heading > 0) {
+      bearing = position.heading;
     }
 
     _mapboxMap!.setCamera(
@@ -1492,8 +1492,9 @@ class _ParcoursScreenState extends State<ParcoursScreen>
   }
 
   void _checkProximityToCurrentEtape() async {
-  if (!_isNavigating || _currentPosition == null || _parcours.etapes.isEmpty)
+  if (!_isNavigating || _currentPosition == null || _parcours.etapes.isEmpty) {
     return;
+  }
 
   try {
     final currentEtape = _parcours.etapes[_etapeActuelle];

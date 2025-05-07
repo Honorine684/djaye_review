@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:djaye_shared_services/src/models/parcours_suivi_model.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:flutter_animate/flutter_animate.dart';
 
 class HistoriqueParcoursPage extends StatefulWidget {
-  const HistoriqueParcoursPage({Key? key}) : super(key: key);
+  const HistoriqueParcoursPage({super.key});
 
   @override
   _HistoriqueParcoursPageState createState() => _HistoriqueParcoursPageState();
@@ -341,11 +340,11 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
   final List<EtapeSuivie> etapesSuivies;
 
   const DetailsHistoriqueParcoursPage({
-    Key? key,
+    super.key,
     required this.parcoursSuivi,
     required this.parcours,
     required this.etapesSuivies,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -796,7 +795,7 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (images.isNotEmpty) ...[
-          Container(
+          SizedBox(
             height: 100,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
@@ -809,7 +808,7 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
           SizedBox(height: 12),
         ],
         if (videos.isNotEmpty) ...[
-          Container(
+          SizedBox(
             height: 100,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,

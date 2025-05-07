@@ -4,8 +4,6 @@ import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:uuid/uuid.dart';
 
 class DocumentationEtapePage extends StatefulWidget {
   final ParcoursEtape etape;
@@ -16,14 +14,14 @@ class DocumentationEtapePage extends StatefulWidget {
   final Function() onTerminer;
 
   const DocumentationEtapePage({
-    Key? key,
+    super.key,
     required this.etape,
     required this.parcoursSuiviId,
     required this.etapeSuivieId,
     required this.mediasExistants,
     required this.onMediasUpdated,
     required this.onTerminer,
-  }) : super(key: key);
+  });
 
   @override
   _DocumentationEtapePageState createState() => _DocumentationEtapePageState();
@@ -837,8 +835,8 @@ class _DocumentationEtapePageState extends State<DocumentationEtapePage> {
           FloatingActionButton(
             onPressed: _isLoading ? null : _terminerEtape,
             backgroundColor: Colors.green,
-            child: Icon(Icons.check, color: Colors.white),
             tooltip: 'Terminer cette étape',
+            child: Icon(Icons.check, color: Colors.white),
           ),
         ],
       ),

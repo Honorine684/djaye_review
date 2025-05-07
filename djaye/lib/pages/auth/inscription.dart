@@ -1,5 +1,4 @@
 import 'package:djaye/main.dart';
-import 'package:djaye/widgets/onbording/animate_background.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -130,281 +129,318 @@ class _InscriptionState extends State<Inscription> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedBackgroundDJAYE(
-      child: Scaffold(
-        backgroundColor: const Color.fromARGB(0, 99, 90, 90),
-        body: SingleChildScrollView( 
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 40), 
-            child: Center(
-              child: GlassContainer(
-                borderRadius: BorderRadius.circular(20),
-                blur: 15,
-                borderWidth: 1.5,
-               height: MediaQuery.of(context).size.width,
-                width: MediaQuery.of(context).size.width * 0.9,
-                padding: const EdgeInsets.all(20),
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.white.withOpacity(0.2),
-                    Colors.white.withOpacity(0.05),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+@override
+Widget build(BuildContext context) {
+  return Container(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color(0xFF6A0DAD), // Violet profond
+          Color(0xFF9C27B0), // Violet magenta
+          Color(0xFFD500F9), // Magenta électrique
+        ],
+        stops: [0.1, 0.5, 0.9],
+      ),
+    ),
+    child: Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+          child: GlassContainer(
+            borderRadius: BorderRadius.circular(20),
+            blur: 15,
+            borderWidth: 1.5,
+            width: MediaQuery.of(context).size.width * 0.9,
+            // On doit spécifier une hauteur pour GlassContainer
+            // Mais assez grande pour tout contenir
+            height: MediaQuery.of(context).size.height * 0.7,
+            padding: EdgeInsets.all(20),
+            gradient: LinearGradient(
+              colors: [
+                Colors.white.withOpacity(0.2),
+                Colors.white.withOpacity(0.05),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderGradient: LinearGradient(
+              colors: [
+                Colors.white.withOpacity(0.4),
+                Colors.purpleAccent.withOpacity(0.2),
+              ],
+            ),
+            child: Column(
+              children: [
+                // En-tête (toujours visible)
+                Image.asset(
+                  "assets/images/logodjaye.png",
+                  height: 70,
                 ),
-                borderGradient: LinearGradient(
-                  colors: [
-                    Colors.white.withOpacity(0.4),
-                    Colors.purpleAccent.withOpacity(0.2),
-                  ],
+                const SizedBox(height: 10),
+                const Text(
+                  "Inscription",
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
-                child: SingleChildScrollView(
-                  child: Form(
-                  key: _formKey,
-                  child: Column(
-                    //mainAxisSize: MainAxisSize.min, 
-                    children: [
-                      const SizedBox(height: 10),
-                      Image.asset(
-                        "assets/images/logodjaye.png",
-                        height: 70,
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        "Inscription",
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      _buildInputField(
-                        "Nom", 
-                        _nomController,
-                        prefix: Icons.person,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Veuillez entrer votre nom';
-                          }
-                          if (value.length < 2) {
-                            return 'Le nom doit contenir au moins 2 caractères';
-                          }
-                          if (!RegExp(r'^[a-zA-ZÀ-ÿ -]+$').hasMatch(value)) {
-                            return 'Le nom ne doit contenir que des lettres';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 15),
-                      _buildInputField(
-                        "Prénom", 
-                        _prenomController,
-                        prefix: Icons.person_outline,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Veuillez entrer votre prénom';
-                          }
-                          if (value.length < 2) {
-                            return 'Le prénom doit contenir au moins 2 caractères';
-                          }
-                          if (!RegExp(r'^[a-zA-ZÀ-ÿ -]+$').hasMatch(value)) {
-                            return 'Le prénom ne doit contenir que des lettres';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 15),
-                      _buildInputField(
-                        "Pseudo", 
-                        _pseudoController,
-                        prefix: Icons.alternate_email,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Veuillez choisir un pseudo';
-                          }
-                          if (value.length < 3) {
-                            return 'Le pseudo doit contenir au moins 3 caractères';
-                          }
-                          if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(value)) {
-                            return 'Caractères spéciaux non autorisés (sauf _)';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 15),
-                      _buildInputField(
-                        "Email", 
-                        _emailController,
-                        prefix: Icons.email,
-                        keyboardType: TextInputType.emailAddress,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Veuillez entrer votre email';
-                          }
-                          if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-                            return 'Adresse email invalide';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 15),
-                      _buildInputField(
-                        "Numéro de téléphone", 
-                        _phoneController,
-                        prefix: Icons.phone,
-                        keyboardType: TextInputType.phone,
-                        validator: (value) {
-                          if (value != null && value.isNotEmpty && !RegExp(r'^[0-9]{9,15}$').hasMatch(value)) {
-                            return 'Numéro de téléphone invalide mettez le 01';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 15),
-                      TextFormField(
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        decoration: InputDecoration(
-                          labelText: "Mot de passe",
-                          labelStyle: const TextStyle(color: Colors.white70),
-                          prefixIcon: const Icon(Icons.lock, color: Colors.white),
-                          suffixIcon: IconButton(
-                            icon: Icon(_obscurePassword
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                                color: Colors.white70),
-                            onPressed: () {
-                              setState(() =>
-                                  _obscurePassword = !_obscurePassword);
+                
+                // Indicateur de défilement
+                const SizedBox(height: 10),
+                Icon(
+                  Icons.swipe_vertical,
+                  color: Colors.white.withOpacity(0.7),
+                  size: 24,
+                ),
+                const SizedBox(height: 10),
+                
+                // Zone défilante pour le formulaire
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: BouncingScrollPhysics(),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildInputField(
+                            "Nom", 
+                            _nomController,
+                            prefix: Icons.person,
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Veuillez entrer votre nom';
+                              }
+                              if (value.length < 2) {
+                                return 'Le nom doit contenir au moins 2 caractères';
+                              }
+                              if (!RegExp(r'^[a-zA-ZÀ-ÿ -]+$').hasMatch(value)) {
+                                return 'Le nom ne doit contenir que des lettres';
+                              }
+                              return null;
                             },
                           ),
-                          filled: true,
-                          fillColor: Colors.white.withOpacity(0.2),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                        style: const TextStyle(color: Colors.white),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Veuillez entrer un mot de passe';
-                          }
-                          if (value.length < 6) {
-                            return 'Le mot de passe doit contenir au moins 6 caractères';
-                          }
-                          if (!RegExp(r'[A-Z]').hasMatch(value)) {
-                            return 'Ajoutez une majuscule pour plus de sécurité';
-                          }
-                          if (!RegExp(r'[0-9]').hasMatch(value)) {
-                            return 'Ajoutez un chiffre pour plus de sécurité';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 15),
-                      TextFormField(
-                        controller: _confirmPasswordController,
-                        obscureText: _obscureConfirmPassword,
-                        decoration: InputDecoration(
-                          labelText: "Confirmer le mot de passe",
-                          labelStyle: const TextStyle(color: Colors.white70),
-                          prefixIcon: const Icon(Icons.lock_outline, color: Colors.white),
-                          suffixIcon: IconButton(
-                            icon: Icon(_obscureConfirmPassword
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                                color: Colors.white70),
-                            onPressed: () {
-                              setState(() =>
-                                  _obscureConfirmPassword = !_obscureConfirmPassword);
+                          const SizedBox(height: 15),
+                          _buildInputField(
+                            "Prénom", 
+                            _prenomController,
+                            prefix: Icons.person_outline,
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Veuillez entrer votre prénom';
+                              }
+                              if (value.length < 2) {
+                                return 'Le prénom doit contenir au moins 2 caractères';
+                              }
+                              if (!RegExp(r'^[a-zA-ZÀ-ÿ -]+$').hasMatch(value)) {
+                                return 'Le prénom ne doit contenir que des lettres';
+                              }
+                              return null;
                             },
                           ),
-                          filled: true,
-                          fillColor: Colors.white.withOpacity(0.2),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: BorderSide.none,
+                          const SizedBox(height: 15),
+                          _buildInputField(
+                            "Pseudo", 
+                            _pseudoController,
+                            prefix: Icons.alternate_email,
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Veuillez choisir un pseudo';
+                              }
+                              if (value.length < 3) {
+                                return 'Le pseudo doit contenir au moins 3 caractères';
+                              }
+                              if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(value)) {
+                                return 'Caractères spéciaux non autorisés (sauf _)';
+                              }
+                              return null;
+                            },
                           ),
-                        ),
-                        style: const TextStyle(color: Colors.white),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Veuillez confirmer votre mot de passe';
-                          }
-                          if (value != _passwordController.text) {
-                            return 'Les mots de passe ne correspondent pas';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 25),
+                          const SizedBox(height: 15),
+                          _buildInputField(
+                            "Email", 
+                            _emailController,
+                            prefix: Icons.email,
+                            keyboardType: TextInputType.emailAddress,
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Veuillez entrer votre email';
+                              }
+                              if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                                return 'Adresse email invalide';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 15),
+                          _buildInputField(
+                            "Numéro de téléphone", 
+                            _phoneController,
+                            prefix: Icons.phone,
+                            keyboardType: TextInputType.phone,
+                            validator: (value) {
+                              if (value != null && value.isNotEmpty && !RegExp(r'^[0-9]{9,15}$').hasMatch(value)) {
+                                return 'Numéro de téléphone invalide mettez le 01';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 15),
+                          TextFormField(
+                            controller: _passwordController,
+                            obscureText: _obscurePassword,
+                            decoration: InputDecoration(
+                              labelText: "Mot de passe",
+                              labelStyle: const TextStyle(color: Colors.white70),
+                              prefixIcon: const Icon(Icons.lock, color: Colors.white),
+                              suffixIcon: IconButton(
+                                icon: Icon(_obscurePassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                                    color: Colors.white70),
+                                onPressed: () {
+                                  setState(() =>
+                                      _obscurePassword = !_obscurePassword);
+                                },
+                              ),
+                              filled: true,
+                              fillColor: Colors.white.withOpacity(0.2),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                            style: const TextStyle(color: Colors.white),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Veuillez entrer un mot de passe';
+                              }
+                              if (value.length < 6) {
+                                return 'Le mot de passe doit contenir au moins 6 caractères';
+                              }
+                              if (!RegExp(r'[A-Z]').hasMatch(value)) {
+                                return 'Ajoutez une majuscule pour plus de sécurité';
+                              }
+                              if (!RegExp(r'[0-9]').hasMatch(value)) {
+                                return 'Ajoutez un chiffre pour plus de sécurité';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 15),
+                          TextFormField(
+                            controller: _confirmPasswordController,
+                            obscureText: _obscureConfirmPassword,
+                            decoration: InputDecoration(
+                              labelText: "Confirmer le mot de passe",
+                              labelStyle: const TextStyle(color: Colors.white70),
+                              prefixIcon: const Icon(Icons.lock_outline, color: Colors.white),
+                              suffixIcon: IconButton(
+                                icon: Icon(_obscureConfirmPassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                                    color: Colors.white70),
+                                onPressed: () {
+                                  setState(() =>
+                                      _obscureConfirmPassword = !_obscureConfirmPassword);
+                                },
+                              ),
+                              filled: true,
+                              fillColor: Colors.white.withOpacity(0.2),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                            style: const TextStyle(color: Colors.white),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Veuillez confirmer votre mot de passe';
+                              }
+                              if (value != _passwordController.text) {
+                                return 'Les mots de passe ne correspondent pas';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 25),
 
-                      _isLoading
-                          ? const CircularProgressIndicator(color: Colors.white)
-                          : ElevatedButton(
-                              onPressed: _registerUser,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF3D0D91),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 40, vertical: 15),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                          _isLoading
+                              ? const CircularProgressIndicator(color: Colors.white)
+                              : ElevatedButton(
+  onPressed: () {},
+  style: ElevatedButton.styleFrom(
+    backgroundColor: Color(0xFF8E24AA),
+    padding: EdgeInsets.symmetric(horizontal: 40, vertical: 15),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    ),
+    elevation: 3,
+    shadowColor: Color(0xFF9C27B0).withOpacity(0.5),
+  ),
+  child: Text(
+    "S'inscrire",
+    style: TextStyle(
+      color: Colors.white,
+      fontSize: 16,
+      fontWeight: FontWeight.w500,
+    ),
+  ),
+),
+                          const SizedBox(height: 15),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text(
+                                "Déjà un compte ?",
+                                style: TextStyle(color: Colors.white),
+                              ),
+                              GestureDetector(
+                                onTap: () => Navigator.pop(context),
+                                child: const Text(
+                                  " Connectez-vous",
+                                  style: TextStyle(
+                                      color: Colors.lightBlueAccent,
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
-                              child: const Text("S'inscrire",
-                              style: TextStyle(color: Colors.white, fontSize: 16)),
-                            ),
-                      const SizedBox(height: 15),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text(
-                            "Déjà un compte ?",
-                            style: TextStyle(color: Colors.white),
+                            ],
                           ),
-                          GestureDetector(
-                            onTap: () => Navigator.pop(context),
-                            child: const Text(
-                              " Connectez-vous",
-                              style: TextStyle(
-                                  color: Colors.lightBlueAccent,
-                                  fontWeight: FontWeight.bold),
+                          const SizedBox(height: 10),
+                          const Divider(color: Colors.white38),
+                          const SizedBox(height: 10),
+                          ElevatedButton.icon(
+                            onPressed: _signInWithGoogle,
+                            icon: Image.asset("assets/images/google-logo.png", height: 22),
+                            label: const Text("Connexion avec Google",
+                                style: TextStyle(color: Colors.black)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              elevation: 4,
                             ),
                           ),
                         ],
                       ),
-                                        const SizedBox(height: 10),
-                  const Divider(color: Colors.white38),
-                  const SizedBox(height: 10),
-                  ElevatedButton.icon(
-                    onPressed: _signInWithGoogle,
-                    icon: Image.asset("assets/images/google-logo.png", height: 22),
-                    label: const Text("Connexion avec Google",
-                        style: TextStyle(color: Colors.black)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      elevation: 4,
                     ),
                   ),
-                    ],
-                  ),
                 ),
-                )
-              ),
+              ],
             ),
           ),
         ),
       ),
-    );
-  }
-
+    ),
+  );
+}
+ 
   Widget _buildInputField(
     String label, 
     TextEditingController controller, {
