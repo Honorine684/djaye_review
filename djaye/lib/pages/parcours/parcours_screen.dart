@@ -987,8 +987,8 @@ class _ParcoursScreenState extends State<ParcoursScreen>
               ),
             );
           },
-          tooltip: 'Historique des parcours',
           child: Icon(Icons.history, color: Colors.white),
+          tooltip: 'Historique des parcours',
         ),
       ],
     )
@@ -1476,9 +1476,8 @@ class _ParcoursScreenState extends State<ParcoursScreen>
   }
 
   void _checkProximityToCurrentEtape() async {
-    if (!_isNavigating || _currentPosition == null || _parcours.etapes.isEmpty) {
+    if (!_isNavigating || _currentPosition == null || _parcours.etapes.isEmpty)
       return;
-    }
 
     try {
       final currentEtape = _parcours.etapes[_etapeActuelle];

@@ -108,7 +108,7 @@ class _MoodCheckWrapperState extends State<MoodCheckWrapper> {
   }
 
   Future<void> _checkMoodStatus() async {
-    // S'assurer que la permission de localisation est gérée
+    // Assurance que la permission de localisation est gérée
     await LocationService.checkLocationPermission();
     
     final shouldUpdate = await MoodService.shouldUpdateMood();
@@ -171,7 +171,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-        WidgetsBinding.instance.addObserver(this);  // Ajoutez cette ligne
+        WidgetsBinding.instance.addObserver(this);  
     _loadCurrentMood();
     _testParcours = createTestParcours(); 
         _updateUserOnlineStatus(true);
@@ -183,7 +183,6 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
       // CommunityScreen(),
       EnhancedCommunityScreen(),
       // ParcoursMainPage(),
-      EnhancedCommunityScreen(),
       ProfilePage(),
     ];
   }
@@ -243,7 +242,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     _hideVoiceSearchOverlay();
     
     if (query.isNotEmpty) {
-      // Naviguer vers la page de création de parcours avec la requête vocale
+      // Navigation vers la page de création de parcours avec la requête vocale
       Navigator.push(
         context,
         MaterialPageRoute(
