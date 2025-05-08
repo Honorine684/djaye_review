@@ -1,4 +1,3 @@
-import 'package:djaye/widgets/onbording/animate_background.dart';
 import 'package:flutter/material.dart';
 import 'package:glass_kit/glass_kit.dart';
 
@@ -113,10 +112,19 @@ class _OnboardingpageState extends State<Onboardingpage>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBackgroundDJAYE(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: Stack(
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              Color(0xFF6A0DAD), // Violet profond
+              Color(0xFF9C27B0), // Violet magenta
+              Color(0xFFD500F9), // Magenta électrique
+            ],
+            stops: [0.1, 0.5, 0.9],
+          ),
+        ),
+        child: Stack(
           children: [
             PageView.builder(
               controller: _controller,
