@@ -4,6 +4,8 @@ import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+// import 'package:path_provider/path_provider.dart';
+// import 'package:uuid/uuid.dart';
 
 class DocumentationEtapePage extends StatefulWidget {
   final ParcoursEtape etape;

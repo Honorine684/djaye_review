@@ -6,7 +6,7 @@ import 'package:djaye/pages/common/search_results_screen.dart';
 import 'package:djaye/pages/common/vocal_search_popup.dart';
 import 'package:djaye/pages/detail/event/page_detail_evenement.dart';
 import 'package:djaye/pages/detail/place/place_detail_screen.dart';
-import 'package:djaye/pages/home/mar/emoji_category_icons.dart';
+import 'package:djaye/pages/home/categorie/emoji_category_icons.dart';
 import 'package:djaye/pages/map/mabox_page.dart';
 import 'package:djaye/pages/notification/notification_screen.dart';
 import 'package:djaye/pages/parcours/parcours_creation_page.dart';

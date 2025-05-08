@@ -1,5 +1,6 @@
 import 'package:djaye/pages/community/friends/active_friends_list.dart';
 import 'package:djaye/pages/community/friends/friend_request_screen.dart';
+import 'package:djaye/providers/theme_constants.dart';
 import 'package:djaye/services/friendship/friendship_service.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -8,6 +9,8 @@ import 'package:djaye/components/glassmorphic_container.dart';
 import 'package:djaye/pages/community/user_search_screen.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:djaye/pages/chat/chat_page.dart';
+import 'package:provider/provider.dart';
+import 'package:djaye/providers/theme_provider.dart';
 
 class EnhancedCommunityScreen extends StatefulWidget {
   const EnhancedCommunityScreen({super.key});
@@ -61,7 +64,6 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
       final currentUserId = _auth.currentUser?.uid;
       if (currentUserId == null) return;
       
-      
       final chatRoomsSnapshot = await _firestore
           .collection('chat_rooms')
           .where('participants', arrayContains: currentUserId)
@@ -74,15 +76,12 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
       for (var doc in chatRoomsSnapshot.docs) {
         final data = doc.data();
         
-        
         if (data['lastMessage'] == null) continue;
         
         final List<String> participants = List<String>.from(data['participants'] ?? []);
         
-        
         final bool isGroup = data['isGroup'] ?? false;
         if (isGroup) continue;
-        
         
         final otherUserId = participants.firstWhere(
           (id) => id != currentUserId, 
@@ -90,12 +89,10 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
         );
         if (otherUserId.isEmpty) continue;
         
-        
         final userDoc = await _firestore.collection('users').doc(otherUserId).get();
         if (!userDoc.exists) continue;
         
         final userData = userDoc.data()!;
-        
         
         final lastMessageData = data['lastMessage'] as Map<String, dynamic>;
         final lastMessageTimestamp = lastMessageData['timestamp'] as Timestamp?;
@@ -121,13 +118,11 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
           }
         }
         
-        
         bool hasUnread = false;
         final readBy = List<String>.from(lastMessageData['readBy'] ?? []);
         if (lastMessageSenderId != currentUserId && !readBy.contains(currentUserId)) {
           hasUnread = true;
         }
-        
         
         DocumentSnapshot? statusDoc;
         try {
@@ -185,7 +180,6 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
           )
         );
         
-        
         if (accept) {
           Future.delayed(Duration(seconds: 1), () {
             setState(() {});
@@ -203,8 +197,15 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
   
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final bool isDarkMode = themeProvider.isDarkMode;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    final backgroundColor = Theme.of(context).scaffoldBackgroundColor;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: backgroundColor,
+      appBar: _buildSimpleAppBar(),
       body: RefreshIndicator(
         onRefresh: () async {
           await Future.wait([
@@ -214,7 +215,6 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
         },
         child: CustomScrollView(
           slivers: [
-            _buildAppBar(),
             SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,101 +237,82 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
             context,
             MaterialPageRoute(builder: (context) => UserSearchScreen()),
           ).then((_) {
-            
             _loadPendingRequests();
           });
         },
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        child: Icon(Icons.person_add),
+        backgroundColor: primaryColor,
+        child: Icon(Icons.person_add, color: Colors.white),
       ),
     );
   }
   
-  Widget _buildAppBar() {
-    return SliverAppBar(
-      expandedHeight: 120,
-      pinned: true,
-      backgroundColor: Theme.of(context).colorScheme.primary,
-      flexibleSpace: FlexibleSpaceBar(
-        title: Text(
-          'Ma communauté',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        background: Stack(
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Theme.of(context).colorScheme.primary,
-                    Theme.of(context).colorScheme.secondary,
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              right: -30,
-              bottom: -10,
-              child: Icon(
-                Icons.people,
-                size: 100,
-                color: Colors.white.withOpacity(0.2),
-              ),
-            ),
-          ],
+  AppBar _buildSimpleAppBar() {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    
+    return AppBar(
+      backgroundColor: isDarkMode ? DjayeColors.darkSurface : DjayeColors.lightSurface,
+      elevation: 0,
+      title: Text(
+        'Ma communauté',
+        style: TextStyle(
+          color: isDarkMode ? DjayeColors.lightText : DjayeColors.darkText,
+          fontWeight: FontWeight.bold,
         ),
       ),
+      centerTitle: true,
       actions: [
-        IconButton(
-          icon: Stack(
-            children: [
-              Icon(Icons.notifications_none, color: Colors.white),
-              if (_pendingRequests.isNotEmpty)
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: Container(
-                    padding: EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      shape: BoxShape.circle,
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            IconButton(
+              icon: Icon(Icons.notifications_none),
+              color: isDarkMode ? DjayeColors.lightText : DjayeColors.darkText,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => FriendRequestScreen()),
+                ).then((_) {
+                  _loadPendingRequests();
+                });
+              },
+            ),
+            if (_pendingRequests.isNotEmpty)
+              Positioned(
+                right: 8,
+                top: 8,
+                child: Container(
+                  padding: EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: Colors.red,
+                    shape: BoxShape.circle,
+                  ),
+                  constraints: BoxConstraints(
+                    minWidth: 16,
+                    minHeight: 16,
+                  ),
+                  child: Text(
+                    _pendingRequests.length.toString(),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
                     ),
-                    constraints: BoxConstraints(
-                      minWidth: 14,
-                      minHeight: 14,
-                    ),
-                    child: Text(
-                      _pendingRequests.length.toString(),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 8,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
+                    textAlign: TextAlign.center,
                   ),
                 ),
-            ],
-          ),
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => FriendRequestScreen()),
-            ).then((_) {
-              _loadPendingRequests();
-            });
-          },
+              ),
+          ],
         ),
       ],
     );
   }
   
+  
   Widget _buildSearchBar() {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: GestureDetector(
@@ -346,7 +327,7 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
         child: GlassmorphicContainer(
           borderRadius: 30,
           blur: 10,
-          opacity: 0.05,
+          opacity: isDarkMode ? 0.1 : 0.05,
           child: Container(
             height: 50,
             padding: EdgeInsets.symmetric(horizontal: 16),
@@ -354,13 +335,13 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
               children: [
                 Icon(
                   Icons.search,
-                  color: Colors.grey[600],
+                  color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
                 ),
                 SizedBox(width: 12),
                 Text(
                   'Rechercher des amis...',
                   style: TextStyle(
-                    color: Colors.grey[600],
+                    color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
                     fontSize: 16,
                   ),
                 ),
@@ -373,6 +354,9 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
   }
   
   Widget _buildSectionTitle(String title) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
       child: Text(
@@ -380,143 +364,16 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
         style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
-          color: Colors.black87,
-        ),
-      ),
-    );
-  }
-  
-  Widget _buildFriendRequests() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Demandes d\'amitié',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => FriendRequestScreen()),
-                  ).then((_) {
-                    _loadPendingRequests();
-                  });
-                },
-                child: Text(
-                  'Voir tout',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(
-          height: 180,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: 12),
-            itemCount: _pendingRequests.length,
-            itemBuilder: (context, index) {
-              final request = _pendingRequests[index];
-              return _buildRequestCard(request);
-            },
-          ),
-        ),
-      ],
-    );
-  }
-  
-  Widget _buildRequestCard(Map<String, dynamic> request) {
-    return Container(
-      width: 160,
-      margin: EdgeInsets.symmetric(horizontal: 8),
-      child: Card(
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: Column(
-            children: [
-              CircleAvatar(
-                radius: 30,
-                backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                backgroundImage: request['photo'].isNotEmpty
-                    ? CachedNetworkImageProvider(request['photo'])
-                    : null,
-                child: request['photo'].isEmpty
-                    ? Icon(
-                        Icons.person,
-                        size: 30,
-                        color: Theme.of(context).colorScheme.primary,
-                      )
-                    : null,
-              ),
-              SizedBox(height: 8),
-              Text(
-                request['name'],
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _handleFriendRequest(request['id'], false),
-                      style: OutlinedButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        side: BorderSide(color: Colors.grey),
-                      ),
-                      child: Icon(Icons.close, size: 16, color: Colors.grey[700]),
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => _handleFriendRequest(request['id'], true),
-                      style: ElevatedButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-                      child: Icon(Icons.check, size: 16, color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+          color: isDarkMode ? DjayeColors.lightText : DjayeColors.darkText,
         ),
       ),
     );
   }
   
   Widget _buildChatsList() {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    
     if (_isLoadingChats) {
       return Center(
         child: Padding(
@@ -532,12 +389,16 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
           padding: const EdgeInsets.all(32.0),
           child: Column(
             children: [
-              Icon(Icons.chat_bubble_outline, size: 48, color: Colors.grey[400]),
+              Icon(
+                Icons.chat_bubble_outline, 
+                size: 48, 
+                color: isDarkMode ? Colors.grey[600] : Colors.grey[400]
+              ),
               SizedBox(height: 16),
               Text(
                 'Aucune conversation récente',
                 style: TextStyle(
-                  color: Colors.grey[600],
+                  color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
                   fontSize: 16,
                 ),
               ),
@@ -545,7 +406,7 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
               Text(
                 'Commencez à discuter avec vos amis',
                 style: TextStyle(
-                  color: Colors.grey[500],
+                  color: isDarkMode ? Colors.grey[600] : Colors.grey[500],
                   fontSize: 14,
                 ),
               ),
@@ -555,21 +416,29 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
       );
     }
     
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      itemCount: _recentChats.length,
-      itemBuilder: (context, index) {
-        final chat = _recentChats[index];
-        return _buildChatItem(chat);
-      },
+    double listHeight = MediaQuery.of(context).size.height * 0.5;
+    
+    return SizedBox(
+      height: listHeight,
+      child: ListView.builder(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        itemCount: _recentChats.length,
+        itemBuilder: (context, index) {
+          final chat = _recentChats[index];
+          return _buildChatItem(chat);
+        },
+      ),
     );
   }
   
   Widget _buildChatItem(Map<String, dynamic> chat) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    
     return Card(
       elevation: 2,
+      color: isDarkMode ? DjayeColors.darkSurface : DjayeColors.lightSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
@@ -603,7 +472,7 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: Colors.white,
+                        color: isDarkMode ? DjayeColors.darkBackground : Colors.white,
                         width: 2,
                       ),
                       boxShadow: [
@@ -620,15 +489,15 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
                         ? CachedNetworkImage(
                             imageUrl: chat['avatar'],
                             fit: BoxFit.cover,
-                            placeholder: (context, url) => Container(color: Colors.grey[300]),
+                            placeholder: (context, url) => Container(color: isDarkMode ? Colors.grey[800] : Colors.grey[300]),
                             errorWidget: (context, url, error) => Container(
-                              color: Colors.grey[300],
-                              child: Icon(Icons.person, color: Colors.white),
+                              color: isDarkMode ? Colors.grey[800] : Colors.grey[300],
+                              child: Icon(Icons.person, color: isDarkMode ? Colors.grey[600] : Colors.white),
                             ),
                           )
                         : Container(
-                            color: Colors.grey[300],
-                            child: Icon(Icons.person, color: Colors.white),
+                            color: isDarkMode ? Colors.grey[800] : Colors.grey[300],
+                            child: Icon(Icons.person, color: isDarkMode ? Colors.grey[600] : Colors.white),
                           ),
                     ),
                   ),
@@ -643,7 +512,7 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
                           color: Colors.green,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: Colors.white,
+                            color: isDarkMode ? DjayeColors.darkBackground : Colors.white,
                             width: 2,
                           ),
                         ),
@@ -661,13 +530,16 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
                       style: TextStyle(
                         fontWeight: chat['hasUnread'] ? FontWeight.bold : FontWeight.normal,
                         fontSize: 16,
+                        color: isDarkMode ? DjayeColors.lightText : DjayeColors.darkText,
                       ),
                     ),
                     SizedBox(height: 4),
                     Text(
                       chat['lastMessage'],
                       style: TextStyle(
-                        color: chat['hasUnread'] ? Colors.black87 : Colors.grey[600],
+                        color: chat['hasUnread'] 
+                            ? (isDarkMode ? DjayeColors.lightText : DjayeColors.darkText) 
+                            : (isDarkMode ? Colors.grey[400] : Colors.grey[600]),
                         fontWeight: chat['hasUnread'] ? FontWeight.w500 : FontWeight.normal,
                       ),
                       maxLines: 1,
@@ -683,7 +555,7 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
                     chat['time'],
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.grey[600],
+                      color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
                     ),
                   ),
                   SizedBox(height: 4),
@@ -692,7 +564,7 @@ class _EnhancedCommunityScreenState extends State<EnhancedCommunityScreen> {
                       width: 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary,
+                        color: primaryColor,
                         shape: BoxShape.circle,
                       ),
                     ),
