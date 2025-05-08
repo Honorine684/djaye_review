@@ -195,7 +195,7 @@ class _ConnexionState extends State<Connexion> {
                             child: const Text(
                               "Mot de passe oublié ?",
                               style: TextStyle(
-                                color: Colors.pinkAccent,
+                                color: Colors.lightBlueAccent,
                                 fontSize: 14,
                               ),
                             ),
@@ -209,13 +209,15 @@ class _ConnexionState extends State<Connexion> {
                       ? const CircularProgressIndicator(color: Colors.white)
                       : ElevatedButton(
                           onPressed: _loginUser,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF3D0D91),
-                            padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
+                          style:ElevatedButton.styleFrom(
+    backgroundColor: Color(0xFF8E24AA),
+    padding: EdgeInsets.symmetric(horizontal: 40, vertical: 15),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    ),
+    elevation: 3,
+    shadowColor: Color(0xFF9C27B0).withOpacity(0.5),
+  ),
                           child: const Text("Se connecter",
                               style: TextStyle(color: Colors.white, fontSize: 16)),
                         ),
@@ -234,7 +236,7 @@ class _ConnexionState extends State<Connexion> {
                         },
                         child: const Text("S'inscrire",
                             style: TextStyle(
-                                color: Colors.pinkAccent,
+                                color: Colors.lightBlueAccent,
                                 fontWeight: FontWeight.bold)),
                       ),
                     ],

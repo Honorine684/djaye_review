@@ -14,12 +14,12 @@ class DetailsHistoriqueParcoursPage extends StatefulWidget {
   final Function? onParcoursUpdated; 
 
   const DetailsHistoriqueParcoursPage({
-    Key? key,
+    super.key,
     required this.parcoursSuivi,
     required this.parcours,
     required this.etapesSuivies,
     this.onParcoursUpdated,
-  }) : super(key: key);
+  });
 
   @override
   _DetailsHistoriqueParcoursPageState createState() =>

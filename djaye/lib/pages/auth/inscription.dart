@@ -11,7 +11,7 @@ class Inscription extends StatefulWidget {
   State<Inscription> createState() => _InscriptionState();
 }
 
-class _InscriptionState extends State<Inscription> {
+class _InscriptionState extends State<Inscription> with SingleTickerProviderStateMixin{
   final _formKey = GlobalKey<FormState>();
   final _nomController = TextEditingController();
   final _prenomController = TextEditingController();
@@ -20,6 +20,7 @@ class _InscriptionState extends State<Inscription> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _pseudoController = TextEditingController();
+  AnimationController? _swipeController;
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -128,7 +129,21 @@ class _InscriptionState extends State<Inscription> {
     }
   }
 
-  @override
+@override
+void initState() {
+  super.initState();
+  
+  _swipeController = AnimationController(
+    duration: const Duration(milliseconds: 800),
+    vsync: this,
+  )..repeat(reverse: true);
+}
+
+@override
+void dispose() {
+  _swipeController?.dispose();
+  super.dispose();
+}
 @override
 Widget build(BuildContext context) {
   return Container(
@@ -154,8 +169,7 @@ Widget build(BuildContext context) {
             blur: 15,
             borderWidth: 1.5,
             width: MediaQuery.of(context).size.width * 0.9,
-            // On doit spécifier une hauteur pour GlassContainer
-            // Mais assez grande pour tout contenir
+          
             height: MediaQuery.of(context).size.height * 0.7,
             padding: EdgeInsets.all(20),
             gradient: LinearGradient(
@@ -191,11 +205,7 @@ Widget build(BuildContext context) {
                 
                 // Indicateur de défilement
                 const SizedBox(height: 10),
-                Icon(
-                  Icons.swipe_vertical,
-                  color: Colors.white.withOpacity(0.7),
-                  size: 24,
-                ),
+                _buildAnimatedSwipeIcon(),
                 const SizedBox(height: 10),
                 
                 // Zone défilante pour le formulaire
@@ -471,4 +481,27 @@ Widget build(BuildContext context) {
       },
     );
   }
+  Widget _buildAnimatedSwipeIcon() {
+  return AnimatedBuilder(
+    animation: _swipeController!,
+    builder: (context, child) {
+      double value = Curves.easeInOut.transform(_swipeController!.value) * 2 - 1;
+      
+      return Transform.translate(
+        offset: Offset(0, 15 * value), 
+        child: Transform.scale(
+          scale: 1.0 - (0.2 * value.abs()), 
+          child: Opacity(
+            opacity: 0.6 + (0.4 * (1 - value.abs())), 
+            child: Icon(
+              Icons.swipe_vertical,
+              color: Colors.white.withOpacity(0.7),
+              size: 24,
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
 }

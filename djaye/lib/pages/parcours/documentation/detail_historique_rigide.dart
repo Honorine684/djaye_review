@@ -11,11 +11,11 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
   final List<EtapeSuivie> etapesSuivies;
 
   const DetailsHistoriqueParcoursPage({
-    Key? key,
+    super.key,
     required this.parcoursSuivi,
     required this.parcours,
     required this.etapesSuivies,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -467,7 +467,7 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (images.isNotEmpty) ...[
-          Container(
+          SizedBox(
             height: 100,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
@@ -480,7 +480,7 @@ class DetailsHistoriqueParcoursPage extends StatelessWidget {
           SizedBox(height: 12),
         ],
         if (videos.isNotEmpty) ...[
-          Container(
+          SizedBox(
             height: 100,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,

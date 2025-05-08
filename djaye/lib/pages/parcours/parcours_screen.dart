@@ -1649,9 +1649,9 @@ class _ParcoursScreenState extends State<ParcoursScreen>
                   _etapeActuelle < _etapesSuivies.length) {
                 // Déterminer le type d'icône
                 String iconType = 'place';
-                if (etape.icon == Icons.restaurant)
+                if (etape.icon == Icons.restaurant) {
                   iconType = 'restaurant';
-                else if (etape.icon == Icons.beach_access)
+                } else if (etape.icon == Icons.beach_access)
                   iconType = 'beach_access';
                 else if (etape.icon == Icons.icecream)
                   iconType = 'icecream';
