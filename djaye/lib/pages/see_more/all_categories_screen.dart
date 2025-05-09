@@ -28,7 +28,6 @@ class _AllCategoriesScreenState extends State<AllCategoriesScreen> with TickerPr
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     
-    //
     if (widget.initialFilter != null) {
       if (widget.initialFilter == 'place') {
         _tabController.index = 1; 
@@ -232,6 +231,8 @@ class _AllCategoriesScreenState extends State<AllCategoriesScreen> with TickerPr
   }
   
   Widget _buildCategoriesGrid(List<Map<String, dynamic>> categories) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
     if (categories.isEmpty) {
       return Center(
         child: Text(
@@ -285,7 +286,7 @@ class _AllCategoriesScreenState extends State<AllCategoriesScreen> with TickerPr
               
               
               _showCategoryDetailsDialog(context, category);
-            },
+            }, isDark: isDarkMode,
           );
         },
       ),

@@ -37,7 +37,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   String _userName = 'Utilisateur';
   String? _selectedCategory;
 
-  //
   bool _isLoadingCategories = true;
   bool _isLoadingPromotions = true;
   bool _isLoadingEvents = true;
@@ -832,6 +831,8 @@ Widget _buildPromoCarousel(BuildContext context) {
   }
 
   Widget _buildCategoriesRow() {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+  final bool isDarkMode = themeProvider.isDarkMode;
     return Container(
       height: 100,
       margin: EdgeInsets.symmetric(vertical: 8),
@@ -868,6 +869,7 @@ Widget _buildPromoCarousel(BuildContext context) {
                         }
                       });
                     },
+                    isDark: isDarkMode
                   ),
                 );
               },
