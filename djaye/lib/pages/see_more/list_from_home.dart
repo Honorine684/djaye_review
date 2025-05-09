@@ -196,7 +196,7 @@ class _GenericListScreenState extends State<GenericListScreen> {
     );
   }
 
-  Widget _buildPlaceCard(BuildContext context, Map<String, dynamic> place, {required bool isGridItem}) {
+ Widget _buildPlaceCard(BuildContext context, Map<String, dynamic> place, {required bool isGridItem}) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (isGridItem) {
@@ -231,7 +231,7 @@ class _GenericListScreenState extends State<GenericListScreen> {
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: place['image'].isNotEmpty
+                        child: (place['image'] != null && place['image'].toString().isNotEmpty)
                             ? Image.network(
                                 place['image'],
                                 fit: BoxFit.cover,
@@ -265,7 +265,7 @@ class _GenericListScreenState extends State<GenericListScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            place['category'],
+                            place['category'] ?? 'Sans catégorie',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 10,
@@ -285,7 +285,7 @@ class _GenericListScreenState extends State<GenericListScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          place['name'],
+                          place['name'] ?? 'Sans nom',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
@@ -380,7 +380,7 @@ class _GenericListScreenState extends State<GenericListScreen> {
                       bottomLeft: Radius.circular(16),
                     ),
                     clipBehavior: Clip.hardEdge,
-                    child: place['image'].isNotEmpty
+                    child: (place['image'] != null && place['image'].toString().isNotEmpty)
                         ? Image.network(
                             place['image'],
                             fit: BoxFit.cover,
@@ -418,7 +418,7 @@ class _GenericListScreenState extends State<GenericListScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            place['category'],
+                            place['category'] ?? 'Sans catégorie',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 10,
@@ -428,7 +428,7 @@ class _GenericListScreenState extends State<GenericListScreen> {
                         ),
                         SizedBox(height: 8),
                         Text(
-                          place['name'],
+                          place['name'] ?? 'Sans nom',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -485,7 +485,7 @@ class _GenericListScreenState extends State<GenericListScreen> {
                           ],
                         ),
                         SizedBox(height: 4),
-                        if (place['description'] != null && place['description'].isNotEmpty)
+                        if (place['description'] != null && place['description'].toString().isNotEmpty)
                           Text(
                             place['description'],
                             style: TextStyle(
@@ -506,7 +506,6 @@ class _GenericListScreenState extends State<GenericListScreen> {
       );
     }
   }
-
   Widget _buildEventCard(BuildContext context, Map<String, dynamic> event, {required bool isGridItem}) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     
