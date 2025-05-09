@@ -215,6 +215,14 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _updateUserOnlineStatus(true);
+    } else if (state == AppLifecycleState.paused || 
+              state == AppLifecycleState.detached ||
+              state == AppLifecycleState.inactive) {
+      _updateUserOnlineStatus(false);
+    }
+    
     if (FirebaseAuth.instance.currentUser == null) return;
     
     switch (state) {
