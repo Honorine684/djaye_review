@@ -37,7 +37,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   String _userName = 'Utilisateur';
   String? _selectedCategory;
 
-  //
   bool _isLoadingCategories = true;
   bool _isLoadingPromotions = true;
   bool _isLoadingEvents = true;
@@ -313,7 +312,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   final themeProvider = Provider.of<ThemeProvider>(context);
   final bool isDarkMode = themeProvider.isDarkMode;
   final List<Color> gradientColors = isDarkMode
-      ? [Color(0xFF2D2D3A), Color(0xFF1E1E2C)] 
+      ? [Color(0xFFE94D97).withOpacity(0.1), Color(0xFF1A1625)] 
       : [
           Color(0xFFF5F7FA),
           Color(0xFFE4EBF5)
@@ -832,6 +831,8 @@ Widget _buildPromoCarousel(BuildContext context) {
   }
 
   Widget _buildCategoriesRow() {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+  final bool isDarkMode = themeProvider.isDarkMode;
     return Container(
       height: 100,
       margin: EdgeInsets.symmetric(vertical: 8),
@@ -868,6 +869,7 @@ Widget _buildPromoCarousel(BuildContext context) {
                         }
                       });
                     },
+                    isDark: isDarkMode
                   ),
                 );
               },
