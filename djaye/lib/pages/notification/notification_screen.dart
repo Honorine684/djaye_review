@@ -43,43 +43,42 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
   }
 
   Future<void> _loadNotifications() async {
-    setState(() {
-      _isLoading = true;
-    });
+  setState(() {
+    _isLoading = true;
+  });
 
-    try {
-      final currentUser = Auth().currentUser;
-      if (currentUser == null) {
-        throw Exception('Utilisateur non connecté');
-      }
-
-      // Récupérer les notifications depuis Firestore
-      final snapshot = await FirebaseFirestore.instance
-          .collection('notifications')
-          .where('receiverId', isEqualTo: currentUser.uid)
-          .orderBy('timestamp', descending: true)
-          .get();
-
-      List<NotificationModel> loadedNotifications = snapshot.docs
-          .map((doc) => NotificationModel.fromMap(doc.id, doc.data()))
-          .toList();
-
-      setState(() {
-        _notifications = loadedNotifications;
-        _isLoading = false;
-      });
-    } catch (e) {
-      print('Erreur lors du chargement des notifications: $e');
-      setState(() {
-        _isLoading = false;
-      });
-      
-      // Afficher un message d'erreur à l'utilisateur
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors du chargement des notifications')),
-      );
+  try {
+    final currentUser = Auth().currentUser;
+    if (currentUser == null) {
+      throw Exception('Utilisateur non connecté');
     }
+
+    final snapshot = await FirebaseFirestore.instance
+        .collection('notifications')
+        .where('receiverId', isEqualTo: currentUser.uid)
+        .where('type', isNotEqualTo: 'message')
+        .orderBy('timestamp', descending: true)
+        .get();
+
+    List<NotificationModel> loadedNotifications = snapshot.docs
+        .map((doc) => NotificationModel.fromMap(doc.id, doc.data()))
+        .toList();
+
+    setState(() {
+      _notifications = loadedNotifications;
+      _isLoading = false;
+    });
+  } catch (e) {
+    print('Erreur lors du chargement des notifications: $e');
+    setState(() {
+      _isLoading = false;
+    });
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Erreur lors du chargement des notifications')),
+    );
   }
+}
 
   Future<void> _markAsRead(String notificationId) async {
     try {
@@ -748,11 +747,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
           'icon': Icons.event_outlined,
           'color': Colors.purple[700],
         };
-      case 'message':
+     /* case 'message':
         return {
           'icon': Icons.message_outlined,
           'color': Colors.orange[700],
-        };
+        };*/
       case 'alert':
         return {
           'icon': Icons.warning_outlined,

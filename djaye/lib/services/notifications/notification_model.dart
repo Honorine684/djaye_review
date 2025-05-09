@@ -13,6 +13,7 @@ class NotificationModel {
   final String? lieuId;
   final String? eventId;
   final String? friendshipId;
+  final String? messageId;
   final NotificationType type;
   final Timestamp timestamp;
   bool isRead;
@@ -27,8 +28,10 @@ class NotificationModel {
     this.lieuId,
     this.eventId,
     this.friendshipId,
+    this.messageId,
     required this.timestamp,
     this.isRead = false,
+
   });
 
   Map<String, dynamic> toMap() {
@@ -40,6 +43,7 @@ class NotificationModel {
       'lieuId': lieuId,
       'eventId': eventId,
       'friendshipId': friendshipId,
+      'messageId':messageId,
       'type': type.name,
       'timestamp': timestamp,
       'isRead': isRead,
@@ -60,6 +64,7 @@ class NotificationModel {
       lieuId: map['lieuId'] as String?,
       eventId: map['eventId'] as String?,
       friendshipId: map['friendshipId'] as String?,
+      messageId: map['messageId'] as String?,
       timestamp: map['timestamp'] as Timestamp? ?? Timestamp.now(),
       isRead: map['isRead'] as bool? ?? false,
     );
@@ -94,6 +99,7 @@ class NotificationService {
     String? lieuId,
     String? eventId,
     String? friendshipId,
+    String? messageId
   }) async {
     try {
       final currentUserId = _auth.currentUser?.uid;
@@ -111,6 +117,7 @@ class NotificationService {
         lieuId: lieuId,
         eventId: eventId,
         friendshipId: friendshipId,
+        messageId: messageId,
         timestamp: Timestamp.now(),
       );
 
@@ -126,6 +133,7 @@ class NotificationService {
             "lieuId": lieuId ?? "",
             "eventId": eventId ?? "",
             "friendshipId": friendshipId ?? "",
+            "messageId": messageId ?? ""
           },
         ),
       ]);

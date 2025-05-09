@@ -11,6 +11,7 @@ import 'package:djaye/pages/voice/voice_search_widget.dart';
 import 'package:djaye/providers/theme_provider.dart';
 import 'package:djaye/services/location/location_service.dart';
 import 'package:djaye/services/notifications/push_notifications.dart';
+import 'package:djaye/services/notifications/user_presence.dart';
 import 'package:djaye/widgets/nav/nav.dart';
 import 'package:djaye/utils/mood_emojis.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -167,7 +168,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     Iconsax.messages_2_outline,
     Iconsax.user_outline,
   ];
-
+  UserPresenceService? _presenceService;
   @override
   void initState() {
     super.initState();
@@ -175,6 +176,9 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     _loadCurrentMood();
     _testParcours = createTestParcours(); 
         _updateUserOnlineStatus(true);
+            _setupPresenceService();
+    
+    FirebaseAuth.instance.authStateChanges().listen(_onAuthStateChanged);
     
     _screens = [
       HomeScreen(),
@@ -186,25 +190,48 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
       ProfilePage(),
     ];
   }
-
+ void _onAuthStateChanged(User? user) {
+    if (user != null) {
+      _setupPresenceService();
+    } else {
+      _presenceService?.dispose();
+      _presenceService = null;
+    }
+  }
+  
+  Future<void> _setupPresenceService() async {
+    if (FirebaseAuth.instance.currentUser != null && _presenceService == null) {
+      _presenceService = await UserPresenceService.initialize();
+      await _presenceService!.startTracking();
+    }
+  }
    @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _updateUserOnlineStatus(false);
+     _presenceService?.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _updateUserOnlineStatus(true);
-    } else if (state == AppLifecycleState.paused || 
-              state == AppLifecycleState.detached ||
-              state == AppLifecycleState.inactive) {
-      _updateUserOnlineStatus(false);
+    if (FirebaseAuth.instance.currentUser == null) return;
+    
+    switch (state) {
+      case AppLifecycleState.resumed:
+        // L'app est au premier plan, le service de présence gère déjà cet état
+        _presenceService?.startTracking();
+        break;
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.detached:
+        // L'app est en arrière-plan ou fermée
+        _presenceService?.setOffline();
+        break;
+      default:
+        break;
     }
   }
-
 
   Future<void> _updateUserOnlineStatus(bool isOnline) async {
     final currentUser = _auth.currentUser;

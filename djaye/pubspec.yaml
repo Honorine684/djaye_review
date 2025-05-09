@@ -79,6 +79,7 @@ dependencies:
   barcode: ^2.2.9
   open_file: ^3.5.10
   firebase_storage: ^12.4.5
+  firebase_database: ^11.3.5
   
 dev_dependencies:
   flutter_test:
