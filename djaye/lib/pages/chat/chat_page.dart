@@ -1,4 +1,6 @@
 import 'package:djaye/components/shared_item_bubble.dart';
+import 'package:djaye/services/notifications/message_notification.dart';
+import 'package:djaye/services/notifications/notification_model.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -30,6 +32,8 @@ class _ChatScreenState extends State<ChatScreen> {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  
+  late NotificationService _notificationService;
 
   String? _chatRoomId;
   bool _isLoading = true;
@@ -42,6 +46,8 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _initialize() async {
+   _notificationService = await NotificationService.initialize();
+    
     await _findOrCreateChatRoom();
     setState(() {
       _isLoading = false;
@@ -129,82 +135,185 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  Future<void> _sendMessage() async {
-    if (_chatRoomId == null || _messageController.text.trim().isEmpty || _isSending) {
-      return;
-    }
+Future<void> _sendMessage() async {
+  if (_chatRoomId == null || _messageController.text.trim().isEmpty || _isSending) {
+    return;
+  }
 
-    final messageText = _messageController.text.trim();
-    _messageController.clear();
+  final messageText = _messageController.text.trim();
+  _messageController.clear();
 
-    setState(() {
-      _isSending = true;
+  setState(() {
+    _isSending = true;
+  });
+
+  try {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) return;
+
+    final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+    if (!userDoc.exists) return;
+
+    final userData = userDoc.data()!;
+    final String userName = userData['pseudo'] ?? 
+                          '${userData['prenom'] ?? ''} ${userData['nom'] ?? ''}'.trim();
+
+    // Envoyer le message normalement
+    await _firestore
+        .collection('chat_rooms')
+        .doc(_chatRoomId)
+        .collection('messages')
+        .add({
+      'senderId': currentUser.uid,
+      'senderName': userName,
+      'receiverId': widget.receiverUserId,
+      'messageText': messageText,
+      'timestamp': FieldValue.serverTimestamp(),
+      'type': 'text',
+      'readBy': [currentUser.uid],
     });
 
-    try {
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) return;
-
-      
-      final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
-      if (!userDoc.exists) return;
-
-      final userData = userDoc.data()!;
-      final String userName = userData['pseudo'] ?? 
-                             '${userData['prenom'] ?? ''} ${userData['nom'] ?? ''}'.trim();
-
-      
-      await _firestore
-          .collection('chat_rooms')
-          .doc(_chatRoomId)
-          .collection('messages')
-          .add({
+    // Mettre à jour la dernière activité
+    await _firestore.collection('chat_rooms').doc(_chatRoomId).update({
+      'lastActivity': FieldValue.serverTimestamp(),
+      'lastMessage': {
         'senderId': currentUser.uid,
-        'senderName': userName,
-        'receiverId': widget.receiverUserId,
-        'messageText': messageText,
+        'text': messageText,
         'timestamp': FieldValue.serverTimestamp(),
         'type': 'text',
         'readBy': [currentUser.uid],
-      });
+      },
+    });
 
-      
-      await _firestore.collection('chat_rooms').doc(_chatRoomId).update({
-        'lastActivity': FieldValue.serverTimestamp(),
-        'lastMessage': {
-          'senderId': currentUser.uid,
-          'text': messageText,
-          'timestamp': FieldValue.serverTimestamp(),
-          'type': 'text',
-          'readBy': [currentUser.uid],
-        },
-      });
+    final messageNotificationHandler = await MessageNotificationHandler.initialize();
+    await messageNotificationHandler.sendMessageNotificationIfNeeded(
+      chatRoomId: _chatRoomId!,
+      receiverId: widget.receiverUserId,
+      messageText: messageText,
+      contentType: 'text',
+    );
 
-      
+    if (mounted) {
       _scrollToBottom();
-    } catch (e) {
-      print('Erreur lors de l\'envoi du message: $e');
+    }
+  } catch (e) {
+    print('Erreur lors de l\'envoi du message: $e');
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Échec de l\'envoi du message')),
       );
-    } finally {
+    }
+  } finally {
+    if (mounted) {
       setState(() {
         _isSending = false;
       });
     }
   }
+}
 
-  void _scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+void _scrollToBottom() {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  });
+}
+
+Future<void> shareItem({
+  required String itemType,
+  required String itemId,
+  required String itemName,
+  String? itemImageUrl,
+  String? messageText,
+}) async {
+  if (_chatRoomId == null || _isSending) {
+    return;
   }
+
+  setState(() {
+    _isSending = true;
+  });
+
+  try {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) return;
+
+    final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+    if (!userDoc.exists) return;
+
+    final userData = userDoc.data()!;
+    final String userName = userData['pseudo'] ?? 
+                          '${userData['prenom'] ?? ''} ${userData['nom'] ?? ''}'.trim();
+
+    // Créer les données de partage
+    final shareData = {
+      'itemType': itemType, // 'place' ou 'event'
+      'itemId': itemId,
+      'itemName': itemName,
+      'itemImageUrl': itemImageUrl,
+    };
+
+    // Ajouter le message de partage
+    await _firestore
+        .collection('chat_rooms')
+        .doc(_chatRoomId)
+        .collection('messages')
+        .add({
+      'senderId': currentUser.uid,
+      'senderName': userName,
+      'receiverId': widget.receiverUserId,
+      'messageText': messageText ?? '',
+      'timestamp': FieldValue.serverTimestamp(),
+      'type': 'share',
+      'shareData': shareData,
+      'readBy': [currentUser.uid],
+    });
+
+    // Mettre à jour la dernière activité
+    await _firestore.collection('chat_rooms').doc(_chatRoomId).update({
+      'lastActivity': FieldValue.serverTimestamp(),
+      'lastMessage': {
+        'senderId': currentUser.uid,
+        'text': itemType == 'place' ? 'A partagé un lieu avec vous' : 'A partagé un événement avec vous',
+        'timestamp': FieldValue.serverTimestamp(),
+        'type': 'share',
+        'readBy': [currentUser.uid],
+      },
+    });
+
+    final messageNotificationHandler = await MessageNotificationHandler.initialize();
+    await messageNotificationHandler.sendMessageNotificationIfNeeded(
+      chatRoomId: _chatRoomId!,
+      receiverId: widget.receiverUserId,
+      messageText: itemType == 'place' 
+          ? 'Vous a partagé un lieu: $itemName' 
+          : 'Vous a partagé un événement: $itemName',
+      contentType: 'share',
+    );
+
+    if (mounted) {
+      _scrollToBottom();
+    }
+  } catch (e) {
+    print('Erreur lors du partage: $e');
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Échec du partage')),
+      );
+    }
+  } finally {
+    if (mounted) {
+      setState(() {
+        _isSending = false;
+      });
+    }
+  }
+}
 
   Future<void> _markMessagesAsRead() async {
     if (_chatRoomId == null) return;
