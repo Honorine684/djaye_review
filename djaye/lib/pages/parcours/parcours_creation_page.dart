@@ -1,9 +1,11 @@
 import 'package:djaye/providers/theme_constants.dart';
+import 'package:djaye/providers/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye/pages/parcours/parcours_screen.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:lottie/lottie.dart';
+import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 class ParcoursCreationPage extends StatefulWidget {
@@ -286,6 +288,9 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
   }
   
   Widget _buildContentArea() {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
@@ -415,6 +420,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
                                         vertical: 16,
                                       ),
                                     ),
+                                    style: TextStyle(color: DjayeColors.darkText),
                                     maxLines: 3,
                                     minLines: 1,
                                   ),
@@ -495,6 +501,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
                             value: _selectedCity,
                             isExpanded: true,
                             icon: Icon(Icons.arrow_drop_down, color: DjayeColors.primary),
+                            style: TextStyle(color: DjayeColors.darkText),
                             items: villes.map((String ville) {
                               return DropdownMenuItem<String>(
                                 value: ville,
@@ -531,6 +538,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
                                 selectedCategories[categorie] = selected;
                               });
                             },
+                            labelStyle: TextStyle(color: (isSelected && isDarkMode)? DjayeColors.lightText : DjayeColors.darkText),
                             selectedColor: DjayeColors.primary.withOpacity(0.2),
                             checkmarkColor: DjayeColors.primary,
                             backgroundColor: Colors.white,
@@ -593,6 +601,9 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
   }
   
   Widget _buildSectionTitle({required IconData icon, required String title}) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Row(
@@ -608,7 +619,7 @@ class _ParcoursCreationPageState extends State<ParcoursCreationPage> with Single
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: Colors.black87,
+              color: isDarkMode? DjayeColors.lightText : DjayeColors.darkText,
             ),
           ),
         ],
