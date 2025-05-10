@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/ai/services/tags_data_complete.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
@@ -156,9 +158,9 @@ class AIParcoursService {
 
       for (var etapeData in parcoursData['etapes']) {
         String id = etapeData['id'] ?? '';
-        String titre = etapeData['titre'] ?? '';
-        String heure = etapeData['heure'] ?? '';
-        String description = etapeData['raison'] ?? '';
+        String titre = _fixEncoding(etapeData['titre'] ?? '');
+        String heure = _fixEncoding(etapeData['heure'] ?? '');
+        String description = _fixEncoding(etapeData['raison'] ?? '');
         double prix = etapeData['prix'] != null
             ? (etapeData['prix'] as num).toDouble()
             : 0.0;
@@ -180,23 +182,25 @@ class AIParcoursService {
           id: id,
           titre: titre,
           description: description,
-          lieu: lieuDetails['nom'] ?? titre,
-          adresse: lieuDetails['adresse'] ?? '',
+          lieu: _fixEncoding(lieuDetails['nom'] ?? titre),
+          adresse: _fixEncoding(lieuDetails['adresse'] ?? ''),
           latitude: latitude,
           longitude: longitude,
           prix: prix,
           heure: heure,
           imageUrl: lieuDetails['photoCouverture'] ?? '',
           tags: lieuDetails['tags'] != null
-              ? List<String>.from(lieuDetails['tags'])
+              ? List<String>.from(
+                  lieuDetails['tags'].map((tag) => _fixEncoding(tag)))
               : [],
-          icon: getIconForCategory(lieuDetails['categorieNom'] ?? ''),
+          icon: getIconForCategory(
+              _fixEncoding(lieuDetails['categorieNom'] ?? '')),
         ));
       }
 
       final parcours = Parcours(
         id: 'ai-generated-${DateTime.now().millisecondsSinceEpoch}',
-        titre: parcoursData['titre'] ?? 'Parcours personnalisé',
+        titre: _fixEncoding(parcoursData['titre'] ?? 'Parcours personnalisé'),
         description: parcoursData['description'] ??
             'Parcours généré en fonction de votre demande',
         budgetTotal: totalBudget,
@@ -284,5 +288,32 @@ class AIParcoursService {
       default:
         return Color(0xFF6C4BFB);
     }
+  }
+
+  
+  String _fixEncoding(String text) {
+    
+    if (text.contains('Ã©') ||
+        text.contains('Ã¨') ||
+        text.contains('Ã»') ||
+        text.contains('Ã®') ||
+        text.contains('Ã´') ||
+        text.contains('Ã»') ||
+        text.contains('Ã§') ||
+        text.contains('Ã ')) {
+      try {
+        
+        List<int> bytes = [];
+        for (int i = 0; i < text.length; i++) {
+          bytes.add(text.codeUnitAt(i));
+        }
+        
+        return utf8.decode(bytes, allowMalformed: true);
+      } catch (e) {
+        print('Erreur lors de la correction de l\'encodage: $e');
+        return text; 
+      }
+    }
+    return text; 
   }
 }
