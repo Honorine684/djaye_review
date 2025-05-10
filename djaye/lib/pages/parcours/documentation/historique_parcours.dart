@@ -153,7 +153,7 @@ class _HistoriqueParcoursPageState extends State<HistoriqueParcoursPage> {
                   onRefresh: _chargerHistorique,
                   color: DjayeColors.primary,
                   child: ListView.builder(
-                    padding: EdgeInsets.all(16),
+                    padding: EdgeInsets.fromLTRB(16, 16, 16, 100),
                     itemCount: _historiqueItems.length,
                     itemBuilder: (context, index) {
                       final item = _historiqueItems[index];

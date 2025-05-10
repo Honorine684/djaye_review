@@ -422,7 +422,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         onRefresh: _loadData,
         child: ListView(
           physics: BouncingScrollPhysics(),
-          padding: EdgeInsets.only(top: 10, bottom: 100),
+          padding: EdgeInsets.only(top: 10, bottom: 60),
           children: [
             _buildWelcomeSection(context),
             SizedBox(height: 10),
