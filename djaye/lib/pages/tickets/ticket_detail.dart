@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -15,99 +16,108 @@ class TicketDetailScreen extends StatelessWidget {
   
   const TicketDetailScreen({super.key, required this.reservationId});
   
-  Future<File> genererTicketPDF(String reservationId) async {
-    //
+  Future<File> _genererTicketPDF(String reservationId) async {
     final reservationDoc = await FirebaseFirestore.instance
         .collection('reservations')
         .doc(reservationId)
         .get();
-        
+
     if (!reservationDoc.exists) {
       throw Exception('Réservation non trouvée');
     }
-    
+
     final reservationData = reservationDoc.data()!;
-    
-    
+
     final eventDoc = await FirebaseFirestore.instance
         .collection('evenements')
         .doc(reservationData['eventId'])
         .get();
-        
+
     if (!eventDoc.exists) {
       throw Exception('Événement non trouvé');
     }
-    
+
     final eventData = eventDoc.data()!;
-    
-    
+
+    final qrCodeData = 'TICKET:${reservationData['ticketId']}';
+
     final pdf = pw.Document();
-    
-    
+
     pdf.addPage(
       pw.Page(
+        margin: const pw.EdgeInsets.all(30),
         build: (pw.Context context) {
+          final qrCodeSvg = pw.Barcode.qrCode().toSvg(
+            qrCodeData,
+            width: 200,
+            height: 200,
+          );
+
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
-              pw.Text('TICKET D\'ENTRÉE', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
+              pw.Text('TICKET D\'ENTRÉE',
+                  style: pw.TextStyle(
+                      fontSize: 24, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 20),
-              
-              
-              pw.Text(eventData['nom'], style: pw.TextStyle(fontSize: 20)),
+              pw.Text(eventData['nom'],
+                  style: pw.TextStyle(
+                      fontSize: 20, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 10),
-              pw.Text('Date: ${DateFormat('dd/MM/yyyy à HH:mm').format((eventData['dateDebut'] as Timestamp).toDate())}'),
+              pw.Text(
+                  'Date: ${DateFormat('dd/MM/yyyy à HH:mm').format((eventData['dateDebut'] as Timestamp).toDate())}'),
               pw.SizedBox(height: 5),
               pw.Text('Lieu: ${eventData['lieuNom']}'),
               pw.SizedBox(height: 5),
-              pw.Text('Adresse: ${eventData['adresse']}, ${eventData['ville']}'),
-              
+              pw.Text(
+                  'Adresse: ${eventData['adresse']}, ${eventData['ville']}'),
               pw.SizedBox(height: 20),
               pw.Divider(),
               pw.SizedBox(height: 20),
-              
-              
-              pw.Text('TYPE DE TICKET: ${reservationData['ticketData']['nom']}', 
+              pw.Text('TYPE DE TICKET: ${reservationData['ticketData']['nom']}',
                   style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 5),
               pw.Text('Prix: ${reservationData['ticketData']['prix']} FCFA'),
-              
               pw.SizedBox(height: 10),
-              pw.Text('Nom: ${reservationData['personneInfo']['prenom']} ${reservationData['personneInfo']['nom']}'),
-              
+              pw.Text(
+                  'Nom: ${reservationData['personneInfo']['prenom']} ${reservationData['personneInfo']['nom']}'),
               pw.SizedBox(height: 30),
-              
-              
-              pw.Container(
+              // Insérer le QR code généré en SVG
+              pw.SvgImage(
+                svg: qrCodeSvg,
                 width: 200,
                 height: 200,
-                decoration: pw.BoxDecoration(
-                  border: pw.Border.all(color: PdfColors.black, width: 1),
-                ),
-                child: pw.Center(
-                  child: pw.Text('QR Code ici'),
-                ),
               ),
-              
               pw.SizedBox(height: 10),
-              pw.Text('Ticket ID: ${reservationData['ticketId'].substring(0, 8)}...'),
-              
+              pw.Text(
+                  'Ticket ID: ${reservationData['ticketId'].substring(0, 8)}...'),
               pw.SizedBox(height: 20),
-              pw.Text('Ce ticket est personnel et non remboursable.', 
+              pw.Text('Ce ticket est personnel et non remboursable.',
                   style: pw.TextStyle(fontStyle: pw.FontStyle.italic)),
+              pw.Spacer(),
+              pw.Text(
+                  'Généré le ${DateFormat('dd/MM/yyyy à HH:mm').format(DateTime.now())}',
+                  style: pw.TextStyle(fontSize: 8, color: PdfColors.grey)),
             ],
           );
         },
       ),
     );
-    
-    
-    final directory = await getTemporaryDirectory();
+
+    final directory = await getApplicationDocumentsDirectory();
     final filePath = '${directory.path}/${reservationData['ticketId']}.pdf';
     final file = File(filePath);
-    await file.writeAsBytes(await pdf.save());
-    
-    return file;
+
+    try {
+      await file.writeAsBytes(await pdf.save());
+      return file;
+    } catch (e) {
+      final tempDir = await getTemporaryDirectory();
+      final tempPath = '${tempDir.path}/${reservationData['ticketId']}.pdf';
+      final tempFile = File(tempPath);
+      await tempFile.writeAsBytes(await pdf.save());
+      return tempFile;
+    }
   }
   
   @override
@@ -417,30 +427,35 @@ class TicketDetailScreen extends StatelessWidget {
                       child: Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: isUsed || isExpired ? null : () async {
-                                final pdfFile = await genererTicketPDF(reservationId);
-                                final pdfPath = pdfFile.path;
-                                
-                                if (await canLaunch('file://$pdfPath')) {
-                                  await launch('file://$pdfPath');
-                                } else {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Impossible d\'ouvrir le PDF')),
-                                  );
-                                }
-                              },
-                              icon: Icon(Icons.download),
-                              label: Text('Télécharger'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: isUsed || isExpired 
-                                    ? Colors.grey 
-                                    : Theme.of(context).primaryColor,
-                              ),
-                            ),
+                            child:                       OutlinedButton.icon(
+                        onPressed: () async {
+                          try {
+                            final pdfFile =
+                                await _genererTicketPDF(reservationId);
+
+                            final result = await OpenFile.open(pdfFile.path);
+
+                            if (result.type != ResultType.done) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                    content: Text(
+                                        'Impossible d\'ouvrir le PDF: ${result.message}')),
+                              );
+                            }
+                          } catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                  content: Text('Erreur: ${e.toString()}')),
+                            );
+                          }
+                        },
+                        icon: Icon(Icons.download),
+                        label:
+                            Text('Télécharger', style: TextStyle(fontSize: 12)),
+                      ),
                           ),
                           SizedBox(width: 12),
-                          Expanded(
+                          /*Expanded(
                             child: ElevatedButton.icon(
                               onPressed: isUsed || isExpired ? null : () {
                                 // Partager le ticket (par exemple via le PDF)
@@ -456,7 +471,7 @@ class TicketDetailScreen extends StatelessWidget {
                                 disabledBackgroundColor: Colors.grey[300],
                               ),
                             ),
-                          ),
+                          ),*/
                         ],
                       ),
                     ),

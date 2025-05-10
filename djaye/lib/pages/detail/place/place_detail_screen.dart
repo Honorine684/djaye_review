@@ -53,7 +53,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
 
       if (!docSnapshot.exists) {
         setState(() {
-          _errorMessage = 'Ce lieu n\'existe pas';
+          _errorMessage = 'Ceci n\'est pas valide';
           _isLoading = false;
         });
         return;
