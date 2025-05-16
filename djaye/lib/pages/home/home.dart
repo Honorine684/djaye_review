@@ -6,6 +6,7 @@ import 'package:djaye/pages/common/search_results_screen.dart';
 import 'package:djaye/pages/common/vocal_search_popup.dart';
 import 'package:djaye/pages/detail/event/page_detail_evenement.dart';
 import 'package:djaye/pages/detail/place/place_detail_screen.dart';
+import 'package:djaye/pages/home/categorie/categorie_items_screen.dart';
 import 'package:djaye/pages/home/categorie/emoji_category_icons.dart';
 import 'package:djaye/pages/map/mabox_page.dart';
 import 'package:djaye/pages/notification/notification_screen.dart';
@@ -830,52 +831,67 @@ Widget _buildPromoCarousel(BuildContext context) {
     );
   }
 
-  Widget _buildCategoriesRow() {
-    final themeProvider = Provider.of<ThemeProvider>(context);
+Widget _buildCategoriesRow() {
+  final themeProvider = Provider.of<ThemeProvider>(context);
   final bool isDarkMode = themeProvider.isDarkMode;
-    return Container(
-      height: 100,
-      margin: EdgeInsets.symmetric(vertical: 8),
-      child: _isLoadingCategories
-          ? Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: 10),
-              itemCount: _categories.length,
-              itemBuilder: (context, index) {
-                final category = _categories[index];
-                final isSelected = _selectedCategory == category['name'];
-
-                return Container(
-                  margin: EdgeInsets.only(right: 20),
-                  width: 65,
-                  child: GlassmorphicEmojiIcon(
-                    emoji: category['emoji'],
-                    label: category['name'],
-                    colors: isSelected
-                        ? [
-                            Theme.of(context).colorScheme.primary,
-                            Theme.of(context).colorScheme.secondary
-                          ]
-                        : category['colors'],
-                    size: 70,
-                    isSelected: isSelected,
-                    onTap: () {
-                      setState(() {
-                        if (_selectedCategory == category['name']) {
-                          _selectedCategory = null;
-                        } else {
-                          _selectedCategory = category['name'];
-                        }
-                      });
-                    },
-                    isDark: isDarkMode
-                  ),
-                );
-              },
-            ),
-    );
-  }
+    
+  return Container(
+    height: 100,
+    margin: EdgeInsets.symmetric(vertical: 8),
+    child: _isLoadingCategories
+      ? Center(child: CircularProgressIndicator())
+      : ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: 10),
+          itemCount: _categories.length,
+          itemBuilder: (context, index) {
+            final category = _categories[index];
+            final isSelected = _selectedCategory == category['name'];
+              
+            return Container(
+              margin: EdgeInsets.only(right: 20),
+              width: 65,
+              child: GlassmorphicEmojiIcon(
+                emoji: category['emoji'],
+                label: category['name'],
+                colors: isSelected
+                  ? [
+                      Theme.of(context).colorScheme.primary,
+                      Theme.of(context).colorScheme.secondary
+                    ]
+                  : category['colors'],
+                size: 70,
+                isSelected: isSelected,
+                onTap: () {
+                  setState(() {
+                    if (_selectedCategory == category['name']) {
+                      _selectedCategory = null;
+                    } else {
+                      _selectedCategory = category['name'];
+                    }
+                  });
+                  
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => CategoryItemsScreen(
+                        categoryName: category['name'],
+                        categoryId: category['id'],
+                        emoji: category['emoji'],
+                        colors: category['colors'] is List<Color>
+                          ? category['colors']
+                          : [Theme.of(context).colorScheme.primary, Theme.of(context).colorScheme.secondary],
+                      ),
+                    ),
+                  );
+                },
+                isDark: isDarkMode
+              ),
+            );
+          },
+        ),
+  );
+}
 
 Widget _buildEventSection(BuildContext context) {
   return Column(

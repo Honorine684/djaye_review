@@ -714,4 +714,118 @@ class HomeService {
       };
     }
   }
+
+Future<List<Map<String, dynamic>>> getPlacesByCategory(String categoryId, {int limit = 10}) async {
+    try {
+      final QuerySnapshot snapshot = await _firestore
+          .collection('lieux')
+          .where('categoryId', isEqualTo: categoryId)
+          .orderBy('createdAt', descending: true)
+          .limit(limit)
+          .get();
+
+      return snapshot.docs.map((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        return {
+          'id': doc.id,
+          ...data,
+        };
+      }).toList();
+    } catch (e) {
+      print('Erreur lors de la récupération des lieux par catégorie: $e');
+      return [];
+    }
+  }
+
+  // Charger plus de lieux pour une catégorie (pagination)
+  Future<List<Map<String, dynamic>>> getMorePlacesByCategory(
+    String categoryId, {
+    String? lastDocId,
+    int limit = 10,
+  }) async {
+    try {
+      Query query = _firestore
+          .collection('lieux')
+          .where('categoryId', isEqualTo: categoryId)
+          .orderBy('createdAt', descending: true)
+          .limit(limit);
+
+      if (lastDocId != null) {
+        // Obtenir le document de référence pour le startAfter
+        DocumentSnapshot lastDocSnapshot = await _firestore.collection('lieux').doc(lastDocId).get();
+        query = query.startAfterDocument(lastDocSnapshot);
+      }
+
+      final QuerySnapshot snapshot = await query.get();
+
+      return snapshot.docs.map((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        return {
+          'id': doc.id,
+          ...data,
+        };
+      }).toList();
+    } catch (e) {
+      print('Erreur lors du chargement de plus de lieux par catégorie: $e');
+      return [];
+    }
+  }
+
+  // Récupérer les événements par catégorie
+  Future<List<Map<String, dynamic>>> getEventsByCategory(String categoryId, {int limit = 10}) async {
+    try {
+      final QuerySnapshot snapshot = await _firestore
+          .collection('evenements')
+          .where('categorieId', isEqualTo: categoryId)
+          .orderBy('dateDebut', descending: false)
+          .limit(limit)
+          .get();
+
+      return snapshot.docs.map((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        return {
+          'id': doc.id,
+          ...data,
+        };
+      }).toList();
+    } catch (e) {
+      print('Erreur lors de la récupération des événements par catégorie: $e');
+      return [];
+    }
+  }
+
+  // Charger plus d'événements pour une catégorie (pagination)
+  Future<List<Map<String, dynamic>>> getMoreEventsByCategory(
+    String categoryId, {
+    String? lastDocId,
+    int limit = 10,
+  }) async {
+    try {
+      Query query = _firestore
+          .collection('evenements')
+          .where('categorieId', isEqualTo: categoryId)
+          .orderBy('dateDebut', descending: false)
+          .limit(limit);
+
+      if (lastDocId != null) {
+        // Obtenir le document de référence pour le startAfter
+        DocumentSnapshot lastDocSnapshot = await _firestore.collection('evenements').doc(lastDocId).get();
+        query = query.startAfterDocument(lastDocSnapshot);
+      }
+
+      final QuerySnapshot snapshot = await query.get();
+
+      return snapshot.docs.map((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        return {
+          'id': doc.id,
+          ...data,
+        };
+      }).toList();
+    } catch (e) {
+      print('Erreur lors du chargement de plus d\'événements par catégorie: $e');
+      return [];
+    }
+  }
+
 }
