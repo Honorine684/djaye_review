@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/components/theme_toggle_icon.dart';
 import 'package:djaye/pages/auth/redirection_page.dart';
 import 'package:djaye/pages/parcours/new/saved_parcours_screen.dart';
+import 'package:djaye/pages/profil/ai_settings_widget.dart';
 import 'package:djaye/pages/profil/edit_profil.dart';
 import 'package:djaye/pages/tickets/mes_tickets.dart';
 import 'package:djaye/pages/wallet/wallet_screen.dart';
@@ -611,6 +612,19 @@ class ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 5), */
 
+          _buildUtilityItem(
+          context,
+          icon: Icons.smart_toy,
+          iconColor: Colors.blue.shade400,
+          title: 'Paramètres intelligence artificielle',
+          onTap: () {
+            _showAISettingsDialog(context);
+          },
+          isBeginning: false,
+          isEnd: false,
+        ),
+        const SizedBox(height: 5),
+
           _buildUtilityItem(context,
               icon: Icons.logout_outlined,
               iconColor: Colors.orange.shade300,
@@ -650,6 +664,47 @@ class ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
+
+  void _showAISettingsDialog(BuildContext context) {
+  showDialog(
+    context: context,
+    builder: (dialogContext) {
+      return Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          padding: EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Paramètres Intelligence Artificielle',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              SizedBox(height: 20),
+              AISettingsSection(),
+              SizedBox(height: 10),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                },
+                child: Text('Fermer'),
+                style: TextButton.styleFrom(
+                  foregroundColor: DjayeColors.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
 
   Widget _buildUtilityItem(
     BuildContext context, {

@@ -1,13 +1,13 @@
 import 'dart:convert';
-
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye/ai/services/tags_data_complete.dart';
+import 'package:djaye/ai/services/unified_ai_service.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'package:djaye/ai/services/ai_service.dart';
 import 'package:flutter/material.dart';
 
 class AIParcoursService {
-  final AiService _aiService = AiService();
+  final UnifiedAIService _aiService = UnifiedAIService.instance;
   final PlaceService _placeService = PlaceService();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
@@ -15,7 +15,7 @@ class AIParcoursService {
       String voiceQuery) async {
     try {
       final queryAnalysis = await _aiService.analyzeUserRequest(voiceQuery);
-
+      //print(queryAnalysis); exit(0);
       if (queryAnalysis.containsKey('error')) {
         print(
             'Erreur lors de l\'analyse de la requête: ${queryAnalysis['error']}');
@@ -50,7 +50,7 @@ class AIParcoursService {
         try {
           final categorySnapshot = await _firestore
               .collection('categories')
-              .where('nom', isEqualTo: activityType)
+              .where('nom', isEqualTo: _fixEncoding(activityType))
               .limit(1)
               .get();
 
@@ -158,6 +158,7 @@ class AIParcoursService {
 
       for (var etapeData in parcoursData['etapes']) {
         String id = etapeData['id'] ?? '';
+        // Correction des chaînes de caractères
         String titre = _fixEncoding(etapeData['titre'] ?? '');
         String heure = _fixEncoding(etapeData['heure'] ?? '');
         String description = _fixEncoding(etapeData['raison'] ?? '');
@@ -182,6 +183,7 @@ class AIParcoursService {
           id: id,
           titre: titre,
           description: description,
+          // Correction des autres chaînes de caractères
           lieu: _fixEncoding(lieuDetails['nom'] ?? titre),
           adresse: _fixEncoding(lieuDetails['adresse'] ?? ''),
           latitude: latitude,
@@ -190,19 +192,18 @@ class AIParcoursService {
           heure: heure,
           imageUrl: lieuDetails['photoCouverture'] ?? '',
           tags: lieuDetails['tags'] != null
-              ? List<String>.from(
-                  lieuDetails['tags'].map((tag) => _fixEncoding(tag)))
+              ? List<String>.from(lieuDetails['tags'].map((tag) => _fixEncoding(tag)))
               : [],
-          icon: getIconForCategory(
-              _fixEncoding(lieuDetails['categorieNom'] ?? '')),
+          icon: getIconForCategory(_fixEncoding(lieuDetails['categorieNom'] ?? '')),
         ));
       }
 
+      // Correction du titre et de la description du parcours
       final parcours = Parcours(
         id: 'ai-generated-${DateTime.now().millisecondsSinceEpoch}',
         titre: _fixEncoding(parcoursData['titre'] ?? 'Parcours personnalisé'),
-        description: parcoursData['description'] ??
-            'Parcours généré en fonction de votre demande',
+        description: _fixEncoding(parcoursData['description'] ??
+            'Parcours généré en fonction de votre demande'),
         budgetTotal: totalBudget,
         createdAt: DateTime.now().toIso8601String(),
         etapes: etapes,
@@ -224,6 +225,29 @@ class AIParcoursService {
         'error': e.toString(),
       };
     }
+  }
+
+  // Fonction utilitaire pour corriger les problèmes d'encodage
+  String _fixEncoding(String text) {
+    // Vérifie si la chaîne semble contenir des caractères mal encodés
+    if (text.contains('Ã©') || text.contains('Ã¨') || 
+        text.contains('Ã»') || text.contains('Ã®') ||
+        text.contains('Ã´') || text.contains('Ã»') ||
+        text.contains('Ã§') || text.contains('Ã ')) {
+      try {
+        // Tente de décoder la chaîne
+        List<int> bytes = [];
+        for (int i = 0; i < text.length; i++) {
+          bytes.add(text.codeUnitAt(i));
+        }
+        // Décode les octets en UTF-8
+        return utf8.decode(bytes, allowMalformed: true);
+      } catch (e) {
+        print('Erreur lors de la correction de l\'encodage: $e');
+        return text; // Retourne le texte original en cas d'erreur
+      }
+    }
+    return text; // Retourne le texte inchangé s'il ne semble pas mal encodé
   }
 
   IconData? getIconForCategory(String category) {
@@ -289,31 +313,9 @@ class AIParcoursService {
         return Color(0xFF6C4BFB);
     }
   }
-
   
-  String _fixEncoding(String text) {
-    
-    if (text.contains('Ã©') ||
-        text.contains('Ã¨') ||
-        text.contains('Ã»') ||
-        text.contains('Ã®') ||
-        text.contains('Ã´') ||
-        text.contains('Ã»') ||
-        text.contains('Ã§') ||
-        text.contains('Ã ')) {
-      try {
-        
-        List<int> bytes = [];
-        for (int i = 0; i < text.length; i++) {
-          bytes.add(text.codeUnitAt(i));
-        }
-        
-        return utf8.decode(bytes, allowMalformed: true);
-      } catch (e) {
-        print('Erreur lors de la correction de l\'encodage: $e');
-        return text; 
-      }
-    }
-    return text; 
+  // Méthode pour obtenir le nom du provider actuel
+  Future<String> getCurrentAIProviderName() async {
+    return await _aiService.getCurrentProviderName();
   }
 }

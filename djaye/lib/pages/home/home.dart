@@ -386,7 +386,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             },
           ),
         ),
-        ThemeToggleIcon(),
+        /*ThemeToggleIcon(),
         IconButton(
           icon: Icon(Icons.search),
           onPressed: () {
@@ -408,7 +408,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             );
            
           },
-        ),
+        ),*/
       ],
     );
   }
