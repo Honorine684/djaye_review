@@ -53,7 +53,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
 
       if (!docSnapshot.exists) {
         setState(() {
-          _errorMessage = 'Ceci n\'est pas valide';
+          _errorMessage = 'Ceci n\'est plus valide';
           _isLoading = false;
         });
         return;
