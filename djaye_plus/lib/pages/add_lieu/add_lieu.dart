@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:djaye_plus/components/phone_number_format.dart';
 import 'package:djaye_plus/components/photo_upload.dart';
 import 'package:djaye_plus/components/pick_availableHours.dart';
 import 'package:djaye_plus/components/pick_maps.dart';
@@ -9,11 +10,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:djaye_plus/providers/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 class Addlieu extends StatefulWidget {
   const Addlieu({super.key});
-  
+
   @override
   State<Addlieu> createState() {
     return AddlieuState();
@@ -30,20 +32,19 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
   Animation<double>? _nextButtonAnimation;
   StorageService storageService = StorageService();
   final photoUploadKey = GlobalKey<PhotoUploadState>();
-  
+
   final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
   final _nomController = TextEditingController();
   final _descriptionController = TextEditingController();
   final hoursController = TextEditingController();
   final _adresseController = TextEditingController();
   final _villeController = TextEditingController();
+  final _telephoneController = TextEditingController();
   final List<String> _facilities = [];
   Map<String, dynamic> locationData = {};
   late HoursManager? _currentHoursManager;
 
   List<String> _tags = [];
-  
-
 
   List<String> facilitiesOptions = [
     'Parking',
@@ -57,11 +58,12 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
   ];
   List<Categorie> categories = [];
   Categorie? selectedCategory;
-  
+  final bool _iscreating = false;
+
   Future<void> loadCategories() async {
     try {
       final snapshot = await PlaceService().getCategoriePlace().first;
-      
+
       setState(() {
         categories = snapshot.docs.map((doc) {
           return Categorie(
@@ -69,8 +71,10 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
             nom: doc.get('nom') ?? 'Nom inconnu',
           );
         }).toList();
-        
-        if (selectedCategory != null && !categories.any((c) => c.idCategorie == selectedCategory!.idCategorie)) {
+
+        if (selectedCategory != null &&
+            !categories
+                .any((c) => c.idCategorie == selectedCategory!.idCategorie)) {
           selectedCategory = null;
         }
       });
@@ -118,7 +122,8 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
 
   void _nextPage() {
     if (_currentPage < _totalPages - 1) {
-      if (_currentPage == 3 || _formPageKeys[_currentPage].currentState!.validate()) {
+      if (_currentPage == 3 ||
+          _formPageKeys[_currentPage].currentState!.validate()) {
         _pageController.nextPage(
           duration: Duration(milliseconds: 500),
           curve: Curves.easeInOutCubic,
@@ -137,106 +142,118 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
       );
     }
   }
-void _submitForm() async {
-  if (_isUploading) return;
-  
-  if (!_validateForm()) return;
-  
-  setState(() => _isUploading = true);
 
-  try {
-    User? currentUser = FirebaseAuth.instance.currentUser;
-    
-    if (currentUser == null) {
-      print("Aucun utilisateur connecté");
-      setState(() => _isUploading = false);
-      return;
-    }
-    
-    DocumentSnapshot userDoc = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(currentUser.uid)
-        .get();
+  void _submitForm() async {
+    if (_isUploading) return;
+
+    if (!_validateForm()) return;
+
+    setState(() => _isUploading = true);
+
+    try {
+      User? currentUser = FirebaseAuth.instance.currentUser;
+
+      if (currentUser == null) {
+        print("Aucun utilisateur connecté");
+        setState(() => _isUploading = false);
+        return;
+      }
+
+      DocumentSnapshot userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUser.uid)
+          .get();
+
+      String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
+
+      final photoUploadState = photoUploadKey.currentState;
+      if (photoUploadState == null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content:
+                Text("Erreur: État du widget PhotoUpload non disponible")));
+        return;
+      }
+
+      final totalImages = photoUploadState.allImageUrls.length +
+          photoUploadState.selectedImages.length;
+      if (totalImages == 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Veuillez ajouter au moins une image")));
+        return;
+      }
+      final formData = await _prepareFormData();
+
+      final lieuRef = await PlaceService().addlieu(
+        currentUser.uid,
+        adminNom,
+        formData['nom'],
+        formData['description'],
+        formData['categorieId'],
+        formData['categorieNom'],
+        formData['adresse'],
+        formData['ville'],
+        formData['latitude'],
+        formData['longitude'],
+        formData['prixEntree'],
+        formData['numeroTelephone'],
+        formData['equipements'],
+        formData['images'],
+        formData['videos'],
+        formData['tags'],
+        formData['imageCouverture'],
         
-    String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
-    
-  final photoUploadState = photoUploadKey.currentState;
-if (photoUploadState == null) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text("Erreur: État du widget PhotoUpload non disponible"))
-  );
-  return;
-}
-
-final totalImages = photoUploadState.allImageUrls.length + photoUploadState.selectedImages.length;
-if (totalImages == 0) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text("Veuillez ajouter au moins une image"))
-  );
-  return;
-}
-    final formData = await _prepareFormData();
-    
-    final lieuRef = await PlaceService().addlieu(
-      currentUser.uid,
-      adminNom,
-      formData['nom'],
-      formData['description'],
-      formData['categorieId'],
-      formData['categorieNom'],
-      formData['adresse'],
-      formData['ville'],
-      formData['latitude'],
-      formData['longitude'],
-      formData['prixEntree'],
-      formData['equipements'],
-      formData['images'],
-      formData['tags'],
-      formData['imageCouverture'],
-      formData['horaires'],
-    );
-    await PushNotificationMethode().notifierFollowersDeLaCategorie(nouveauLieuId: lieuRef.id,nouveauLieuNom: formData['nom'],categorieId:formData['categorieId'],categorieNom: formData['categorieNom'] );
-    ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Notification envoyer avec succès aux followers de la catégorie ${formData['categorieNom']}'))
+        formData['horaires'],
       );
-    
-    await ActivityService().addActivity(
-      elementId: lieuRef.id,
-      elementName: formData['nom'],
-      actionType: 'create',
-      elementType: 'lieu',
-      userId: currentUser.uid,
-    );
-    
-    _handleSuccess(lieuRef.id);
-  } catch (e) {
-    _handleError(e);
-  } finally {
-    if (mounted) setState(() => _isUploading = false);
-  }
-}
+      await PushNotificationMethode().notifierFollowersDeLaCategorie(
+          nouveauLieuId: lieuRef.id,
+          nouveauLieuNom: formData['nom'],
+          categorieId: formData['categorieId'],
+          categorieNom: formData['categorieNom']);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              'Notification envoyer avec succès aux followers de la catégorie ${formData['categorieNom']}')));
 
-Future<Map<String, dynamic>> _prepareFormData() async {
-  final photoUploadState = photoUploadKey.currentState!;
-  
-  final imageUrls = await storageService.uploadImages(photoUploadState.selectedImages);
-  
-  final allImageUrls = [...photoUploadState.allImageUrls, ...imageUrls];
-  
-  if (allImageUrls.isEmpty) {
-    throw Exception("Aucune image disponible après upload");
+      await ActivityService().addActivity(
+        elementId: lieuRef.id,
+        elementName: formData['nom'],
+        actionType: 'create',
+        elementType: 'lieu',
+        userId: currentUser.uid,
+      );
+
+      _handleSuccess(lieuRef.id);
+    } catch (e) {
+      _handleError(e);
+    } finally {
+      if (mounted) setState(() => _isUploading = false);
+    }
   }
-  
-  
-  final coverImageIndex = (photoUploadState.coverImageIndex ?? 0).clamp(0, allImageUrls.length - 1);
-  
+
+  Future<Map<String, dynamic>> _prepareFormData() async {
+  final photoUploadState = photoUploadKey.currentState!;
+
+  final imageUrls = await storageService.uploadImages(photoUploadState.selectedImages);
+  final videoUrls = await storageService.uploadVideos(photoUploadState.selectedVideos);
+
+  final allImageUrls = [...photoUploadState.allImageUrls, ...imageUrls];
+  final allVideoUrls = [...photoUploadState.allVideoUrls, ...videoUrls];
+
+  if (allImageUrls.isEmpty) {
+    throw Exception("Au moins une image est requise");
+  }
+
+  final coverImageIndex = (photoUploadState.coverImageIndex ?? 0)
+      .clamp(0, allImageUrls.length - 1);
+
   if (_nomController.text.isEmpty ||
       _descriptionController.text.isEmpty ||
       _adresseController.text.isEmpty ||
       _villeController.text.isEmpty) {
     throw Exception("Tous les champs textuels doivent être remplis");
   }
-  
+
+  String phoneNumberToStore = getCleanPhoneNumber(_telephoneController.text);
+
   return {
     'nom': _nomController.text,
     'description': _descriptionController.text,
@@ -247,8 +264,10 @@ Future<Map<String, dynamic>> _prepareFormData() async {
     'latitude': locationData['latitude'] ?? 0.0,
     'longitude': locationData['longitude'] ?? 0.0,
     'prixEntree': double.tryParse(_prixEntreeController.text) ?? 0.0,
+    'numeroTelephone': phoneNumberToStore,
     'equipements': _facilities,
     'images': allImageUrls,
+    'videos': allVideoUrls, 
     'tags': _tags,
     'imageCouverture': allImageUrls[coverImageIndex],
     'horaires': _currentHoursManager?.getFormattedSchedule(context) ?? '',
@@ -256,57 +275,53 @@ Future<Map<String, dynamic>> _prepareFormData() async {
 }
 
   bool _validateForm() {
-    if (_currentPage < 3 && 
+    if (_currentPage < 3 &&
         (_formPageKeys[_currentPage].currentState?.validate() != true)) {
       return false;
     }
 
     if (selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez sélectionner une catégorie')));
+          SnackBar(content: Text('Veuillez sélectionner une catégorie')));
       return false;
     }
 
     if (locationData.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez sélectionner une localisation')));
+          SnackBar(content: Text('Veuillez sélectionner une localisation')));
       return false;
     }
 
     final formattedHours = _currentHoursManager?.getFormattedSchedule(context);
     if (formattedHours == 'Aucun horaire défini') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez définir au moins un horaire d\'ouverture')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Veuillez définir au moins un horaire d\'ouverture')));
       return false;
     }
 
     return true;
   }
 
- 
-  
- void _handleSuccess(String lieuId) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text('Lieu créé avec succès!'),
-      backgroundColor: Colors.green,
-      duration: Duration(seconds: 2), 
-    ),
-  );
+  void _handleSuccess(String lieuId) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Lieu créé avec succès!'),
+        backgroundColor: Colors.green,
+        duration: Duration(seconds: 2),
+      ),
+    );
 
-  
-  Navigator.pushReplacement(
-    context,
-    MaterialPageRoute(
-      builder: (_) => LocationManagementScreen(),
-    ),
-  );
-  
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LocationManagementScreen(),
+      ),
+    );
+  }
 
-}
   void _handleError(dynamic error) {
     debugPrint('Erreur lors de la soumission: $error');
-    
+
     String errorMessage = 'Une erreur est survenue';
     if (error is FirebaseException) {
       errorMessage = 'Erreur Firebase: ${error.message}';
@@ -314,12 +329,10 @@ Future<Map<String, dynamic>> _prepareFormData() async {
       errorMessage = error.toString();
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(errorMessage),
-        backgroundColor: Colors.red,
-      )
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(errorMessage),
+      backgroundColor: Colors.red,
+    ));
   }
 
   @override
@@ -348,7 +361,27 @@ Future<Map<String, dynamic>> _prepareFormData() async {
           },
         ),
       ),
-      body: Column(
+      body:  _iscreating
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(
+                    color: theme.colorScheme.primary,
+                  ),
+                  SizedBox(height: 16),
+                  Text(
+                    'Création du lieu en cours...',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          :
+      Column(
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16.0),
@@ -383,7 +416,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               ),
             ),
           ),
-
           Expanded(
             child: PageView(
               controller: _pageController,
@@ -401,7 +433,6 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               ],
             ),
           ),
-
           Container(
             padding: EdgeInsets.all(24),
             decoration: BoxDecoration(
@@ -424,13 +455,13 @@ Future<Map<String, dynamic>> _prepareFormData() async {
                         label: Text('Retour'),
                         onPressed: _previousPage,
                         style: TextButton.styleFrom(
-                          foregroundColor: theme.colorScheme.onSurface.withOpacity(0.7),
+                          foregroundColor:
+                              theme.colorScheme.onSurface.withOpacity(0.7),
                           padding: EdgeInsets.symmetric(
                               horizontal: 16, vertical: 12),
                         ),
                       )
                     : SizedBox(width: 100),
-
                 ScaleTransition(
                   scale: _nextButtonAnimation!,
                   child: ElevatedButton(
@@ -549,26 +580,29 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               ),
             ),
             SizedBox(height: 24),
-
             TextFormField(
               controller: _nomController,
               style: TextStyle(color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Nom du lieu',
                 hintText: 'ex: Plage de Fidjrossè',
-                prefixIcon: Icon(Icons.place, color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                prefixIcon: Icon(Icons.place,
+                    color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
+                  borderSide:
+                      BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
-                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
+                labelStyle: TextStyle(
+                    color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(
+                    color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
@@ -578,26 +612,29 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               },
             ),
             SizedBox(height: 20),
-
             TextFormField(
               controller: _descriptionController,
               style: TextStyle(color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Description',
                 hintText: 'Décrivez ce lieu',
-                prefixIcon: Icon(Icons.place, color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                prefixIcon: Icon(Icons.place,
+                    color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
+                  borderSide:
+                      BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
-                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
+                labelStyle: TextStyle(
+                    color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(
+                    color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               maxLines: 5,
               validator: (value) {
@@ -608,12 +645,12 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               },
             ),
             SizedBox(height: 20),
-
             DropdownButtonFormField<Categorie>(
               decoration: InputDecoration(
                 labelText: 'Catégorie',
                 hintText: 'Sélectionnez une catégorie',
-                prefixIcon: Icon(Icons.category, color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                prefixIcon: Icon(Icons.category,
+                    color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: theme.dividerTheme.color!),
@@ -624,26 +661,33 @@ Future<Map<String, dynamic>> _prepareFormData() async {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
+                  borderSide:
+                      BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
-                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
-                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
+                labelStyle: TextStyle(
+                    color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(
+                    color: theme.colorScheme.onSurface.withOpacity(0.4)),
                 fillColor: theme.colorScheme.surfaceContainerHighest,
                 filled: true,
               ),
               value: selectedCategory,
               dropdownColor: theme.colorScheme.surface,
               style: TextStyle(color: theme.colorScheme.onSurface),
-              validator: (value) => value == null ? 'Ce champ est obligatoire' : null,
+              validator: (value) =>
+                  value == null ? 'Ce champ est obligatoire' : null,
               items: [
                 DropdownMenuItem<Categorie>(
                   value: null,
-                  child: Text('Sélectionnez une catégorie', style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6))),
+                  child: Text('Sélectionnez une catégorie',
+                      style: TextStyle(
+                          color: theme.colorScheme.onSurface.withOpacity(0.6))),
                 ),
                 ...categories.map((categorie) {
                   return DropdownMenuItem<Categorie>(
                     value: categorie,
-                    child: Text(categorie.nom, style: TextStyle(color: theme.colorScheme.onSurface)),
+                    child: Text(categorie.nom,
+                        style: TextStyle(color: theme.colorScheme.onSurface)),
                   );
                 }),
               ],
@@ -661,7 +705,7 @@ Future<Map<String, dynamic>> _prepareFormData() async {
   Widget _buildLocalisationForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
-        key: _formPageKeys[1], 
+        key: _formPageKeys[1],
         child: ListView(
           padding: EdgeInsets.all(16),
           children: [
@@ -682,189 +726,299 @@ Future<Map<String, dynamic>> _prepareFormData() async {
               ),
             ),
             SizedBox(height: 24),
-
-            TextFormField(
-              controller: _adresseController,
-              style: TextStyle(color: theme.colorScheme.onSurface),
-              decoration: InputDecoration(
-                labelText: 'Adresse',
-                prefixIcon: Icon(Icons.location_on, color: theme.colorScheme.onSurface.withOpacity(0.6)),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: theme.dividerTheme.color!),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
-                ),
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
-              ),
-              readOnly: true,
-            ),
-            SizedBox(height: 20),
-
-            TextFormField(
-              controller: _villeController,
-              style: TextStyle(color: theme.colorScheme.onSurface),
-              decoration: InputDecoration(
-                labelText: 'Ville',
-                prefixIcon: Icon(Icons.location_city, color: theme.colorScheme.onSurface.withOpacity(0.6)),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: theme.dividerTheme.color!),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
-                ),
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
-              ),
-              readOnly: true,
-            ),
-            SizedBox(height: 20),
-
             Container(
-              height: 200,
+              height: 220,
               decoration: BoxDecoration(
                 color: theme.colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                    color: theme.colorScheme.primary.withOpacity(0.5)),
+                boxShadow: [
+                  BoxShadow(
+                    color: theme.colorScheme.shadow.withOpacity(0.1),
+                    blurRadius: 6,
+                    offset: Offset(0, 3),
+                  )
+                ],
               ),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      onPressed: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (context) {
-                            return Pickmaps(
-                              initialData: locationData.isNotEmpty
-                                  ? locationData
-                                  : null,
-                              onDataChanged: (data) {
-                                setState(() {
-                                  locationData = data;
-                                  _adresseController.text =
-                                      data['adresse'] ?? '';
-                                  _villeController.text =
-                                      data['ville'] ?? '';
-                                });
-                              },
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(11),
+                      child: Container(
+                        color: theme.colorScheme.surfaceContainerLow,
+                        child: GridView.builder(
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 8,
+                          ),
+                          itemCount: 64,
+                          physics: NeverScrollableScrollPhysics(),
+                          itemBuilder: (context, index) {
+                            return Container(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: theme.colorScheme.outline
+                                      .withOpacity(0.1),
+                                  width: 0.5,
+                                ),
+                              ),
                             );
-                          });
-                      },
-                      icon: Icon(Icons.map, size: 48, color: theme.colorScheme.primary)),
-                    SizedBox(height: 8),
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Contenu de la carte interactive
+                  Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.map,
+                          size: 48,
+                          color: const Color(0xFFE94D97),
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          'Appuyez pour sélectionner un emplacement',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          'Choisissez l\'adresse sur la carte interactive',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface.withOpacity(0.6),
+                          ),
+                        ),
+                        SizedBox(height: 20),
+                        ElevatedButton.icon(
+                          icon: Icon(Icons.touch_app,color: Colors.white,),
+                          label: Text('Ouvrir la carte'),
+                          onPressed: () {
+                            showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (context) {
+                                  return Pickmaps(
+                                    initialData: locationData.isNotEmpty
+                                        ? locationData
+                                        : null,
+                                    onDataChanged: (data) {
+                                      setState(() {
+                                        locationData = data;
+                                        _adresseController.text =
+                                            data['adresse'] ?? '';
+                                        _villeController.text =
+                                            data['ville'] ?? '';
+                                      });
+                                    },
+                                  );
+                                });
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: theme.colorScheme.primary,
+                            foregroundColor: theme.colorScheme.onPrimary,
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  /* Positioned(
+                  bottom: 12,
+                  right: 12,
+                  child: OutlinedButton.icon(
+                    icon: Icon(Icons.my_location, size: 16), 
+                    label: Text('Ma position'),
+                    onPressed: () {
+                      // Logique pour utiliser la position actuelle
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: theme.colorScheme.primary,
+                      backgroundColor: theme.colorScheme.surface.withOpacity(0.8),
+                      side: BorderSide(color: theme.colorScheme.primary),
+                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                  ),
+                ),*/
+                ],
+              ),
+            ),
+            SizedBox(height: 24),
+            if (locationData.isNotEmpty) ...[
+              AnimatedOpacity(
+                opacity: locationData.isNotEmpty ? 1.0 : 0.0,
+                duration: Duration(milliseconds: 500),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      'Carte interactive',
-                      style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                      'Emplacement sélectionné',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    SizedBox(height: 12),
+                    TextFormField(
+                      controller: _adresseController,
+                      style: TextStyle(color: theme.colorScheme.onSurface),
+                      decoration: InputDecoration(
+                        labelText: 'Adresse',
+                        prefixIcon: Icon(Icons.location_on,
+                            color:
+                                theme.colorScheme.onSurface.withOpacity(0.6)),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              BorderSide(color: theme.dividerTheme.color!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                              color: theme.colorScheme.primary, width: 2),
+                        ),
+                        contentPadding:
+                            EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        labelStyle: TextStyle(
+                            color:
+                                theme.colorScheme.onSurface.withOpacity(0.6)),
+                      ),
+                      readOnly: true,
                     ),
                     SizedBox(height: 16),
-                    OutlinedButton.icon(
-                      icon: Icon(Icons.my_location),
-                      label: Text('Utiliser ma position'),
-                      onPressed: () {
-                      },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: theme.colorScheme.primary,
-                        side: BorderSide(color: theme.colorScheme.primary),
+                    TextFormField(
+                      controller: _villeController,
+                      style: TextStyle(color: theme.colorScheme.onSurface),
+                      decoration: InputDecoration(
+                        labelText: 'Ville',
+                        prefixIcon: Icon(Icons.location_city,
+                            color:
+                                theme.colorScheme.onSurface.withOpacity(0.6)),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              BorderSide(color: theme.dividerTheme.color!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                              color: theme.colorScheme.primary, width: 2),
+                        ),
+                        contentPadding:
+                            EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        labelStyle: TextStyle(
+                            color:
+                                theme.colorScheme.onSurface.withOpacity(0.6)),
                       ),
+                      readOnly: true,
                     ),
                   ],
                 ),
               ),
-            ),
+            ],
             SizedBox(height: 20),
           ],
         ),
-      ));
+      ),
+    );
   }
 
- Widget _buildDetailsForm(ThemeData theme) {
-  return AnimatedCard(
-    child: Form(
-      key: _formPageKeys[2],
-      child: ListView(
-        padding: EdgeInsets.all(16),
-        children: [
-          Text(
-            'Détails du lieu',
-            style: TextStyle(
-              fontSize: 22, 
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Partagez plus d\'informations sur ce lieu',
-            style: TextStyle(
-              color: theme.colorScheme.onSurface.withOpacity(0.6), 
-              fontSize: 14
-            ),
-          ),
-          SizedBox(height: 24),
-
-          TextFormField(
-            controller: _prixEntreeController,
-            style: TextStyle(color: theme.colorScheme.onSurface),
-            decoration: InputDecoration(
-              labelText: 'Prix du service',
-              hintText: 'Il s\'agit du prix d\'entrée ou du prix minimum pour consommer dans ce lieu',
-              hintMaxLines: 2,
-              prefixIcon: Icon(Icons.attach_money, color: theme.colorScheme.onSurface.withOpacity(0.6)),
-              suffix: Text('FCFA', style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6))),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: theme.dividerTheme.color!),
+  Widget _buildDetailsForm(ThemeData theme) {
+    return AnimatedCard(
+      child: Form(
+        key: _formPageKeys[2],
+        child: ListView(
+          padding: EdgeInsets.all(16),
+          children: [
+            Text(
+              'Détails du lieu',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
               ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Partagez plus d\'informations sur ce lieu',
+              style: TextStyle(
+                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                  fontSize: 14),
+            ),
+            SizedBox(height: 24),
+            TextFormField(
+              controller: _prixEntreeController,
+              style: TextStyle(color: theme.colorScheme.onSurface),
+              decoration: InputDecoration(
+                labelText: 'Prix minimum des services délivréés',
+                prefixIcon: Icon(Icons.attach_money,
+                    color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                suffix: Text('FCFA',
+                    style: TextStyle(
+                        color: theme.colorScheme.onSurface.withOpacity(0.6))),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      BorderSide(color: theme.colorScheme.primary, width: 2),
+                ),
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                labelStyle: TextStyle(
+                    color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(
+                    color: theme.colorScheme.onSurface.withOpacity(0.4),
+                    fontSize: 12),
               ),
-              contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
-              hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4),fontSize: 12),
+              keyboardType: TextInputType.numberWithOptions(decimal: true),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Veuillez entrer un prix';
+                }
+                if (double.tryParse(value) == null) {
+                  return 'Veuillez entrer un nombre valide';
+                }
+                return null;
+              },
             ),
-            keyboardType: TextInputType.numberWithOptions(decimal: true),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Veuillez entrer un prix';
-              }
-              if (double.tryParse(value) == null) {
-                return 'Veuillez entrer un nombre valide';
-              }
-              return null;
-            },
-          ),
-          SizedBox(height: 20),
-
-          Text(
-            'Équipements disponibles', 
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurface,
+            SizedBox(height: 20),
+            buildPhoneField(theme),
+            SizedBox(
+              height: 20,
             ),
-          ),
-          SizedBox(height: 12),
-          _buildFacilitiesChips(theme),
-          SizedBox(height: 20),
-          
-          Pickavailablehours(
-            initialHours: _currentHoursManager,
-            onHoursChanged: (manager) {
-              if (mounted) setState(() => _currentHoursManager = manager);
-            },
-          ),
-          SizedBox(height: 20),
-           Text('Tags du lieu', 
+            Text(
+              'Équipements disponibles',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            SizedBox(height: 12),
+            _buildFacilitiesChips(theme),
+            SizedBox(height: 20),
+            Pickavailablehours(
+              initialHours: _currentHoursManager,
+              onHoursChanged: (manager) {
+                if (mounted) setState(() => _currentHoursManager = manager);
+              },
+            ),
+            SizedBox(height: 20),
+            Text('Tags du lieu',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.onSurface,
@@ -878,15 +1032,70 @@ Future<Map<String, dynamic>> _prepareFormData() async {
                 });
               },
             ),
-          SizedBox(height: 12),
-        ],
+            SizedBox(height: 12),
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
- 
+  Widget buildPhoneField(ThemeData theme) {
+    return TextFormField(
+      controller: _telephoneController,
+      style: TextStyle(color: theme.colorScheme.onSurface),
+      decoration: InputDecoration(
+        labelText: 'Numéro de téléphone',
+        prefixIcon: Icon(Icons.phone,
+            color: theme.colorScheme.onSurface.withOpacity(0.6)),
+        prefix: Text('+', style: TextStyle(color: theme.colorScheme.onSurface)),
+        hintText: '229-97-12-34-56',
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: theme.dividerTheme.color!),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: theme.colorScheme.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: theme.colorScheme.error, width: 2),
+        ),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        labelStyle:
+            TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+        hintStyle: TextStyle(
+            color: theme.colorScheme.onSurface.withOpacity(0.4), fontSize: 12),
+        helperText: 'Format: 229-97-12-34-56',
+        helperStyle: TextStyle(
+            color: theme.colorScheme.onSurface.withOpacity(0.6), fontSize: 12),
+      ),
+      keyboardType: TextInputType.phone,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(11),
+        PhoneNumberFormatter(),
+      ],
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Veuillez entrer un numéro de téléphone';
+        }
 
+        String cleanValue = value.replaceAll('-', '');
+
+        RegExp regExp = RegExp(r'^229[0-9]{8}$');
+        if (!regExp.hasMatch(cleanValue)) {
+          return 'Format invalide. Exemple: 229-97-12-34-56';
+        }
+
+        return null;
+      },
+    );
+  }
 
   Widget _buildFacilitiesChips(ThemeData theme) {
     return Wrap(
@@ -895,11 +1104,12 @@ Future<Map<String, dynamic>> _prepareFormData() async {
       children: facilitiesOptions.map((facility) {
         final isSelected = _facilities.contains(facility);
         return FilterChip(
-          label: Text(facility, style: TextStyle(
-            color: isSelected 
-                ? theme.colorScheme.primary 
-                : theme.colorScheme.onSurface,
-          )),
+          label: Text(facility,
+              style: TextStyle(
+                color: isSelected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurface,
+              )),
           selected: isSelected,
           onSelected: (selected) => setState(() {
             selected ? _facilities.add(facility) : _facilities.remove(facility);
@@ -913,18 +1123,19 @@ Future<Map<String, dynamic>> _prepareFormData() async {
     );
   }
 
- Widget _buildPhotosForm(ThemeData theme) {
-  return AnimatedCard(
-    child: Form(
-      key: _formPageKeys[3],
-      child: PhotoUpload(
-        key: photoUploadKey,
-        initialImageUrls: [],
-        initialCoverIndex: 0,
+  Widget _buildPhotosForm(ThemeData theme) {
+    return AnimatedCard(
+      child: Form(
+        key: _formPageKeys[3],
+        child: PhotoUpload(
+          key: photoUploadKey,
+          initialImageUrls: [],
+          initialCoverIndex: 0,
+        ),
       ),
-    ),
-  );
-}}
+    );
+  }
+}
 
 class AnimatedCard extends StatelessWidget {
   final Widget child;
@@ -952,7 +1163,8 @@ class AnimatedCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
         ),
         margin: EdgeInsets.all(16),
-        color: Provider.of<ThemeProvider>(context).getTheme().colorScheme.surface,
+        color:
+            Provider.of<ThemeProvider>(context).getTheme().colorScheme.surface,
         child: child,
       ),
     );

@@ -905,14 +905,14 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
           key: photoUploadKey,
           initialImageUrls: _imageUrls,
           initialCoverIndex: _coverImageIndex,
-          onImagesChanged: (selectedFiles, coverIndex) {
+        /*  onImagesChanged: (selectedFiles, coverIndex) {
             setState(() {
               _selectedImages = selectedFiles;
               if (coverIndex != null) {
                 _coverImageIndex = coverIndex;
               }
             });
-          },
+          },*/
           isEditMode: false,
         ),
       ),

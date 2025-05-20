@@ -3,7 +3,7 @@ import 'package:djaye_plus/menu/menu_form.dart';
 import 'package:djaye_plus/menu/menu_list.dart';
 import 'package:djaye_plus/pages/add_lieu/add_lieu.dart';
 import 'package:djaye_plus/pages/add_lieu/edit_location.dart';
-import 'package:djaye_plus/pages/dashboard/location_details.dart';
+import 'package:djaye_plus/pages/add_lieu/location_details.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:firebase_auth/firebase_auth.dart';

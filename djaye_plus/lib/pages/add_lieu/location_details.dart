@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:chewie/chewie.dart';
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 
 class LocationDetailScreen extends StatefulWidget {
   final Map<String, dynamic> location;
@@ -13,7 +15,42 @@ class LocationDetailScreen extends StatefulWidget {
 class _LocationDetailScreenState extends State<LocationDetailScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
+  late final List<ChewieController> _chewieControllers = [];
+  bool _isVideoInitialized = false;
+  @override
+  void initState() {
+    super.initState();
+    _initializeVideos();
+  }
+    Future<void> _initializeVideos() async {
+    final videoUrls = List<String>.from(widget.location['videos'] ?? []);
+    
+    for (var url in videoUrls) {
+      final videoController = VideoPlayerController.network(url);
+      await videoController.initialize();
+      
+      _chewieControllers.add(ChewieController(
+        videoPlayerController: videoController,
+        autoPlay: false,
+        looping: false,
+        allowFullScreen: true,
+        aspectRatio: videoController.value.aspectRatio,
+        placeholder: Container(color: Colors.grey),
+      ));
+    }
 
+    setState(() {
+      _isVideoInitialized = true;
+    });
+  }
+  @override
+  void dispose() {
+    _pageController.dispose();
+    for (var controller in _chewieControllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
   bool _shouldShowPriceRange() {
     final categoriesWithRange = [
       'Bar & Lounge',
@@ -31,9 +68,10 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final imageUrls = List<String>.from(widget.location['images'] ?? []);
+    final videoUrls = List<String>.from(widget.location['videos'] ?? []);
     final primaryColor = Theme.of(context).colorScheme.primary;
     final showPriceRange = _shouldShowPriceRange();
-
+    final allMedia = [...imageUrls, ...videoUrls];();
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -42,11 +80,11 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
             floating: false,
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
-              background: _buildImageSlider(imageUrls),
+              background: _buildMediaSlider(allMedia),
             ),
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(20),
-              child: _buildImageIndicator(imageUrls),
+              child: _buildMediaIndicator(allMedia),
             ),
           ),
           SliverPadding(
@@ -187,6 +225,18 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
                                     ))
                                 .toList(),
                           ),
+                                              if (videoUrls.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      const Text(
+                        'Vidéos',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _buildVideoList(videoUrls),
+                    ],
                         ],
                       ),
                   ],
@@ -208,6 +258,121 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
     );
   }
 
+Widget _buildMediaSlider(List<String> allMedia) {
+  if (allMedia.isEmpty) {
+    return Container(
+      color: Colors.grey[200],
+      child: const Center(
+        child: Icon(Icons.image, size: 100, color: Colors.grey),
+      ),
+    );
+  }
+
+  return PageView.builder(
+    controller: _pageController,
+    itemCount: allMedia.length,
+    onPageChanged: (index) {
+      setState(() {
+        _currentPage = index;
+      });
+    },
+    itemBuilder: (context, index) {
+      final url = allMedia[index];
+      final imageCount = widget.location['images']?.length ?? 0;
+      final isVideo = index >= imageCount;
+
+      if (isVideo) {
+        final videoIndex = (index - imageCount).toInt(); 
+        if (videoIndex >= 0 &&
+            videoIndex < _chewieControllers.length) {
+          return Chewie(controller: _chewieControllers[videoIndex]);
+        } else {
+          return Container(
+            color: Colors.grey[200],
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.videocam_off, size: 50, color: Colors.grey),
+                const SizedBox(height: 10),
+                Text(
+                  'Vidéo non disponible',
+                  style: TextStyle(color: Colors.grey[700]),
+                ),
+              ],
+            ),
+          );
+        }
+      } else {
+        return CachedNetworkImage(
+          imageUrl: url,
+          fit: BoxFit.cover,
+          placeholder: (context, url) => Container(
+            color: Colors.grey[200],
+            child: const Center(child: CircularProgressIndicator()),
+          ),
+          errorWidget: (context, url, error) => const Icon(Icons.error),
+        );
+      }
+    },
+  );
+}
+
+
+  Widget _buildMediaIndicator(List<String> allMedia) {
+    if (allMedia.isEmpty || allMedia.length == 1) {
+      return const SizedBox();
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      color: Colors.black.withOpacity(0.5),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: List.generate(allMedia.length, (index) {
+          final isVideo = index >= (widget.location['images']?.length ?? 0);
+          
+          return Container(
+            width: 8,
+            height: 8,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _currentPage == index
+                  ? Colors.white
+                  : Colors.white.withOpacity(0.5),
+            ),
+            child: isVideo
+                ? Icon(Icons.videocam, size: 8, color: _currentPage == index ? Colors.blue : Colors.blue.withOpacity(0.5))
+                : null,
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildVideoList(List<String> videoUrls) {
+    if (!_isVideoInitialized) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return Column(
+      children: videoUrls.asMap().entries.map((entry) {
+        final index = entry.key;
+        final url = entry.value;
+        
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Chewie(controller: _chewieControllers[index]),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
   Widget _buildPriceRangeCard() {
     return Card(
       margin: const EdgeInsets.only(bottom: 15),
@@ -267,7 +432,7 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
     );
   }
 
-  Widget _buildImageSlider(List<String> imageUrls) {
+ /* Widget _buildImageSlider(List<String> imageUrls) {
     if (imageUrls.isEmpty) {
       return Container(
         color: Colors.grey[200],
@@ -324,7 +489,7 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
         }),
       ),
     );
-  }
+  }*/
 
   Future<void> _togglePartnership() async {}
 
