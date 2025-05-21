@@ -45,7 +45,8 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   List<String> _imageUrls = [];
   List<File> _selectedImages = [];
   int _coverImageIndex = 0;
-  
+  final List<String> _videoUrls = [];
+  final List<File> _selectedVideos = [];
   DateTime _dateDebut = DateTime.now().add(Duration(days: 1));
   DateTime _dateFin = DateTime.now().add(Duration(days: 1, hours: 3));
   List<String> _tags = [];
@@ -216,9 +217,11 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       formData['prixEntree'] ?? 0.0,
       formData['equipements'] ?? [],
       formData['images'] ?? [],
+      formData['videos'] ?? [],
       formData['tags'] ?? [],
       formData['photoCouverture'] ?? '', 
       formData['position'] ?? 0.0
+
     );
     await PushNotificationMethode().envoyerNotificationAuxFollowers(formData['lieuId'],eventRef.id, formData['nom']);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -269,48 +272,60 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     return true;
   }
 
-  Future<Map<String, dynamic>> _prepareFormData() async {
+ Future<Map<String, dynamic>> _prepareFormData() async {
   try {
-    
     List<String> uploadedImageUrls = [];
-    
     if (_selectedImages.isNotEmpty) {
       print("Téléchargement de ${_selectedImages.length} images");
       uploadedImageUrls = await storageService.uploadImages(_selectedImages);
-      
-      
       uploadedImageUrls = uploadedImageUrls.where((url) => url.isNotEmpty).toList();
-      print("URLs téléchargées: $uploadedImageUrls");
+      print("URLs images téléchargées: $uploadedImageUrls");
     }
-    
-    
+
+    List<String> uploadedVideoUrls = [];
+    if (_selectedVideos.isNotEmpty) {
+      print("Téléchargement de ${_selectedVideos.length} vidéos");
+      uploadedVideoUrls = await storageService.uploadVideos(_selectedVideos);
+      uploadedVideoUrls = uploadedVideoUrls.where((url) => url.isNotEmpty).toList();
+      print("URLs vidéos téléchargées: $uploadedVideoUrls");
+    }
+
     final filteredImageUrls = _imageUrls.where((url) => url.isNotEmpty).toList();
     final allImageUrls = [...filteredImageUrls, ...uploadedImageUrls];
     
+    final filteredVideoUrls = _videoUrls.where((url) => url.isNotEmpty).toList();
+    final allVideoUrls = [...filteredVideoUrls, ...uploadedVideoUrls];
+
     print("Toutes les URLs d'images: $allImageUrls");
-    
+    print("Toutes les URLs de vidéos: $allVideoUrls");
+
     if (allImageUrls.isEmpty) {
       throw Exception("Aucune image disponible après upload");
     }
-    
-    
+
     final safeIndex = _coverImageIndex.clamp(0, allImageUrls.length - 1);
     print("Index de couverture: $safeIndex pour ${allImageUrls.length} images");
-    
     
     final photoCouverture = allImageUrls[safeIndex];
     if (photoCouverture.isEmpty) {
       throw Exception("L'URL de la photo de couverture est invalide");
     }
-    
+
     print("URL de la photo de couverture: $photoCouverture");
 
-    
     if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
       throw Exception("Le nom et la description sont obligatoires");
     }
+        final GeoPoint position;
+    if (_locationData['latitude'] != null && _locationData['longitude'] != null) {
+      position = GeoPoint(
+        _locationData['latitude'] as double,
+        _locationData['longitude'] as double,
+      );
+    } else {
+      throw Exception("Les coordonnées de position sont manquantes");
+    }
 
-    
     return {
       'nom': _nomController.text,
       'description': _descriptionController.text,
@@ -327,8 +342,10 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       'prixEntree': double.tryParse(_prixEntreeController.text) ?? 0.0,
       'equipements': _facilities,
       'images': allImageUrls,
+      'videos': allVideoUrls, 
+      'tags': _tags,
       'photoCouverture': photoCouverture,
-      'tags': _tags
+      'position': position
     };
   } catch (e) {
     print("Erreur dans _prepareFormData: $e");

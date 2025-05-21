@@ -19,7 +19,8 @@ class Pickmaps extends StatefulWidget {
   State<Pickmaps> createState() => _PickmapsState();
 }
 
-class _PickmapsState extends State<Pickmaps> with SingleTickerProviderStateMixin {
+class _PickmapsState extends State<Pickmaps>
+    with SingleTickerProviderStateMixin {
   late double latitude;
   late double longitude;
   late String locationAddress;
@@ -30,25 +31,28 @@ class _PickmapsState extends State<Pickmaps> with SingleTickerProviderStateMixin
   bool isLoading = false;
   double markerSize = 40;
 
-@override
-void initState() {
-  super.initState();
-  latitude = widget.initialData?['latitude'] ?? 6.3676953;
-  longitude = widget.initialData?['longitude'] ?? 2.4252507;
-  locationAddress = widget.initialData?['adresse'] ?? "Adresse choisie apparaîtra ici";
+  @override
+  void initState() {
+    super.initState();
+    latitude = widget.initialData?['latitude'] ?? 6.3676953;
+    longitude = widget.initialData?['longitude'] ?? 2.4252507;
+    locationAddress =
+        widget.initialData?['adresse'] ?? "Adresse choisie apparaîtra ici";
 
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted) {
-      _fetchNearbyLeisurePlaces();
-    }
-  });
-}
-@override
-void dispose() {
-  searchController.dispose();
-  _mapController.dispose();
-  super.dispose();
-}
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _fetchNearbyLeisurePlaces();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    _mapController.dispose();
+    super.dispose();
+  }
+
   Future<List<Map<String, dynamic>>> getAddress(String query) async {
     if (query.isEmpty) return [];
     setState(() {
@@ -71,16 +75,18 @@ void dispose() {
         final results = json.decode(response.body) as List;
         if (results.isEmpty) return [];
 
-        return results.map((item) => {
-              'adresse': item['display_name'],
-              'latitude': double.parse(item['lat']),
-              'longitude': double.parse(item['lon']),
-              'type': item['type'] ?? 'place',
-              'city': item['address']?['city'] ??
-                  item['address']?['town'] ??
-                  item['address']?['village'] ??
-                  '',
-            }).toList();
+        return results
+            .map((item) => {
+                  'adresse': item['display_name'],
+                  'latitude': double.parse(item['lat']),
+                  'longitude': double.parse(item['lon']),
+                  'type': item['type'] ?? 'place',
+                  'city': item['address']?['city'] ??
+                      item['address']?['town'] ??
+                      item['address']?['village'] ??
+                      '',
+                })
+            .toList();
       }
       return [];
     } catch (e) {
@@ -92,84 +98,87 @@ void dispose() {
     }
   }
 
-Future<void> _fetchNearbyLeisurePlaces() async {
-  if (!mounted) return;
-  
-  setState(() {
-    isLoading = true;
-  });
-
-  try {
-    final response = await http.get(
-      Uri.parse(
-          'https://nominatim.openstreetmap.org/search?format=json&lat=$latitude&lon=$longitude&radius=0.5&amenity=cinema|theatre|park|restaurant|bar|cafe&leisure=park|beach_resort'),
-      headers: {'User-Agent': 'djaye_plus'},
-    );
-
+  Future<void> _fetchNearbyLeisurePlaces() async {
     if (!mounted) return;
-    
-    if (response.statusCode == 200) {
-      final results = json.decode(response.body) as List;
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final response = await http.get(
+        Uri.parse(
+            'https://nominatim.openstreetmap.org/search?format=json&lat=$latitude&lon=$longitude&radius=0.5&amenity=cinema|theatre|park|restaurant|bar|cafe&leisure=park|beach_resort'),
+        headers: {'User-Agent': 'djaye_plus'},
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        final results = json.decode(response.body) as List;
+        setState(() {
+          nearbyPlaces = results
+              .map((item) => {
+                    'nom': item['display_name'],
+                    'latitude': double.parse(item['lat']),
+                    'longitude': double.parse(item['lon']),
+                    'type': item['type'] ?? 'amenity',
+                  })
+              .toList();
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      print("Erreur lieux proches: $e");
       setState(() {
-        nearbyPlaces = results
-            .map((item) => {
-                  'nom': item['display_name'],
-                  'latitude': double.parse(item['lat']),
-                  'longitude': double.parse(item['lon']),
-                  'type': item['type'] ?? 'amenity',
-                })
-            .toList();
         isLoading = false;
       });
     }
-  } catch (e) {
-    if (!mounted) return;
-    print("Erreur lieux proches: $e");
-    setState(() {
-      isLoading = false;
-    });
   }
-}
 
   Future<void> reverseGeocode(double lat, double lon) async {
-  if (!mounted) return;
-  
-  setState(() {
-    isLoading = true;
-  });
-
-  try {
-    final response = await http.get(
-      Uri.parse('https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lon&zoom=18&addressdetails=1&accept-language=fr'),
-      headers: {'User-Agent': 'djaye_plus'},
-    );
-
     if (!mounted) return;
-    
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final response = await http.get(
+        Uri.parse(
+            'https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lon&zoom=18&addressdetails=1&accept-language=fr'),
+        headers: {'User-Agent': 'djaye_plus'},
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        setState(() {
+          locationAddress = data['display_name'];
+          isLoading = false;
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                  'Position sélectionnée: ${locationAddress.split(',').first}'),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (!mounted) return;
+      print("Erreur reverse geocoding: $e");
       setState(() {
-        locationAddress = data['display_name'];
         isLoading = false;
       });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Position sélectionnée: ${locationAddress.split(',').first}'),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
     }
-  } catch (e) {
-    if (!mounted) return;
-    print("Erreur reverse geocoding: $e");
-    setState(() {
-      isLoading = false;
-    });
   }
-}
+
   Widget _buildMarkerIcon(String type) {
     switch (type.toLowerCase()) {
       case 'cinema':
@@ -203,27 +212,28 @@ Future<void> _fetchNearbyLeisurePlaces() async {
               initialCenter: LatLng(latitude, longitude),
               initialZoom: _zoomLevel,
               onTap: (_, latLng) async {
-  if (!mounted) return;
-  
-  setState(() {
-    latitude = latLng.latitude;
-    longitude = latLng.longitude;
-    markerSize = 60;
-  });
-  
-  await reverseGeocode(latitude, longitude);
-  await _fetchNearbyLeisurePlaces();
-  
-  if (mounted) {
-    Future.delayed(const Duration(milliseconds: 300), () {
-      if (mounted) {
-        setState(() {
-          markerSize = 40;
-        });
-      }
-    });
-  }
-},),
+                if (!mounted) return;
+
+                setState(() {
+                  latitude = latLng.latitude;
+                  longitude = latLng.longitude;
+                  markerSize = 60;
+                });
+
+                await reverseGeocode(latitude, longitude);
+                await _fetchNearbyLeisurePlaces();
+
+                if (mounted) {
+                  Future.delayed(const Duration(milliseconds: 300), () {
+                    if (mounted) {
+                      setState(() {
+                        markerSize = 40;
+                      });
+                    }
+                  });
+                }
+              },
+            ),
             children: [
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -319,12 +329,14 @@ Future<void> _fetchNearbyLeisurePlaces() async {
             child: Card(
               elevation: 3,
               color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(
                   locationAddress,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w500),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -339,7 +351,8 @@ Future<void> _fetchNearbyLeisurePlaces() async {
               right: 0,
               child: Center(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
                     color: Colors.black54,
                     borderRadius: BorderRadius.circular(20),
@@ -358,17 +371,17 @@ Future<void> _fetchNearbyLeisurePlaces() async {
             right: 20,
             child: FloatingActionButton(
               onPressed: () {
-                final city = _extractCityFromAddress(locationAddress);
+  final addressDetails = {
+    'latitude': latitude,
+    'longitude': longitude,
+    'adresseComplete': locationAddress,
+    'ville': _extractCityFromAddress(locationAddress),
+    'quartier': _extractQuartierFromAddress(locationAddress),
+  };
 
-                widget.onDataChanged({
-                  'latitude': latitude,
-                  'longitude': longitude,
-                  'adresse': locationAddress,
-                  'ville': city,
-                });
-
-                Navigator.pop(context);
-              },
+  widget.onDataChanged(addressDetails);
+  Navigator.pop(context);
+},
               child: const Icon(Icons.check),
             ),
           ),
@@ -386,4 +399,9 @@ Future<void> _fetchNearbyLeisurePlaces() async {
     }
     return "";
   }
+  String _extractQuartierFromAddress(String address) {
+  final parts = address.split(',');
+  if (parts.length > 1) return parts[0].trim(); 
+  return '';
+}
 }

@@ -63,6 +63,7 @@ class _LocationPickerState extends State<LocationPicker> {
         'longitude': location['longitude'],
         'adresse': location['adresse'],
         'ville': location['ville'],
+        'position':location['position']
       };
       _adresseController.text = location['adresse'];
       _villeController.text = location['ville'];
@@ -72,13 +73,15 @@ class _LocationPickerState extends State<LocationPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context); 
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Tab switcher
         Container(
           decoration: BoxDecoration(
-            color: Colors.grey.shade200,
+            color: theme.colorScheme.surfaceVariant,
             borderRadius: BorderRadius.circular(25),
           ),
           child: Row(
@@ -94,7 +97,7 @@ class _LocationPickerState extends State<LocationPicker> {
                     padding: EdgeInsets.symmetric(vertical: 12),
                     decoration: BoxDecoration(
                       color: _isExistingLocation
-                          ? Theme.of(context).colorScheme.primary
+                          ? theme.colorScheme.primary
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(25),
                     ),
@@ -103,8 +106,8 @@ class _LocationPickerState extends State<LocationPicker> {
                         'Lieu existant',
                         style: TextStyle(
                           color: _isExistingLocation
-                              ? Colors.white
-                              : Colors.black87,
+                              ? theme.colorScheme.onPrimary
+                              : theme.colorScheme.onSurface,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -123,7 +126,7 @@ class _LocationPickerState extends State<LocationPicker> {
                     padding: EdgeInsets.symmetric(vertical: 12),
                     decoration: BoxDecoration(
                       color: !_isExistingLocation
-                          ? Theme.of(context).colorScheme.primary
+                          ? theme.colorScheme.primary
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(25),
                     ),
@@ -132,8 +135,8 @@ class _LocationPickerState extends State<LocationPicker> {
                         'Nouveau lieu',
                         style: TextStyle(
                           color: !_isExistingLocation
-                              ? Colors.white
-                              : Colors.black87,
+                              ? theme.colorScheme.onPrimary
+                              : theme.colorScheme.onSurface,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -150,201 +153,219 @@ class _LocationPickerState extends State<LocationPicker> {
         if (_isExistingLocation)
           _buildExistingLocationPicker()
         else
-          _buildCustomLocationPicker(),
+          _buildCustomLocationPicker(theme), // On passe le thème ici
       ],
     );
   }
 
-  // Modifiez la méthode _buildExistingLocationPicker comme suit
-Widget _buildExistingLocationPicker() {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        'Sélectionnez un lieu existant',
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-        ),
-      ),
-      SizedBox(height: 12),
-      
-      // Barre de recherche
-      TextField(
-        controller: _searchController,
-        decoration: InputDecoration(
-          hintText: 'Rechercher un lieu...',
-          prefixIcon: Icon(Icons.search),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+  Widget _buildExistingLocationPicker() {
+    final theme = Theme.of(context); // Récupération du thème ici aussi
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Sélectionnez un lieu existant',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+            color: theme.colorScheme.onSurface,
           ),
-          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         ),
-        onChanged: (value) {
-          setState(() {
-            _searchQuery = value.toLowerCase();
-          });
-        },
-      ),
-      SizedBox(height: 12),
-      
-      Container(
-        height: 250,
-        decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey.shade300),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance.collection('lieux').snapshots(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return Center(child: CircularProgressIndicator());
-            }
-
-            if (snapshot.hasError) {
-              return Center(child: Text('Erreur: ${snapshot.error}'));
-            }
-
-            final locations = snapshot.data?.docs ?? [];
-            
-            // Filtrage des lieux selon la recherche
-            final filteredLocations = locations.where((location) {
-              final data = location.data() as Map<String, dynamic>;
-              final nom = data['nom']?.toString().toLowerCase() ?? '';
-              final adresse = data['adresse']?.toString().toLowerCase() ?? '';
-              final ville = data['ville']?.toString().toLowerCase() ?? '';
-              
-              return nom.contains(_searchQuery) || 
-                     adresse.contains(_searchQuery) || 
-                     ville.contains(_searchQuery);
-            }).toList();
-            
-            if (filteredLocations.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.search_off, size: 48, color: Colors.grey),
-                    SizedBox(height: 8),
-                    Text(
-                      _searchQuery.isEmpty 
-                          ? 'Aucun lieu disponible'
-                          : 'Aucun résultat trouvé',
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            return ListView.builder(
-              itemCount: filteredLocations.length,
-              itemBuilder: (context, index) {
-                final location = filteredLocations[index];
-                final data = location.data() as Map<String, dynamic>;
-                data['id'] = location.id;
-
-                final isSelected = _selectedLocation != null && 
-                                  _selectedLocation!['lieuId'] == location.id;
-
-                return Container(
-                  margin: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                  decoration: BoxDecoration(
-                    color: isSelected 
-                        ? Theme.of(context).colorScheme.primary.withOpacity(0.1)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: isSelected 
-                          ? Theme.of(context).colorScheme.primary 
-                          : Colors.grey.shade300,
-                      width: isSelected ? 2 : 1,
-                    ),
-                  ),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundImage: data['photoCouverture'] != null && 
-                                       data['photoCouverture'].isNotEmpty
-                          ? NetworkImage(data['photoCouverture'])
-                          : null,
-                      child: data['photoCouverture'] == null || 
-                             data['photoCouverture'].isEmpty
-                          ? Icon(Icons.place)
-                          : null,
-                    ),
-                    title: Text(
-                      data['nom'] ?? 'Sans nom',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text(
-                      data['adresse'] ?? data['ville'] ?? 'Adresse inconnue',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: isSelected
-                        ? Icon(
-                            Icons.check_circle,
-                            color: Theme.of(context).colorScheme.primary,
-                          )
-                        : null,
-                    onTap: () => _selectExistingLocation(data),
-                  ),
-                );
-              },
-            );
+        SizedBox(height: 12),
+        
+        // Barre de recherche
+        TextField(
+          controller: _searchController,
+          decoration: InputDecoration(
+            hintText: 'Rechercher un lieu...',
+            prefixIcon: Icon(Icons.search, color: theme.colorScheme.onSurface.withOpacity(0.6)),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            filled: true,
+            fillColor: theme.colorScheme.surfaceVariant,
+          ),
+          onChanged: (value) {
+            setState(() {
+              _searchQuery = value.toLowerCase();
+            });
           },
         ),
-      ),
+        SizedBox(height: 12),
         
-              if (_selectedLocation != null && _isExistingLocation)
         Container(
-          margin: EdgeInsets.only(top: 16),
-          padding: EdgeInsets.all(12),
+          height: 250,
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+            color: theme.colorScheme.surfaceVariant,
+            border: Border.all(color: theme.colorScheme.outline.withOpacity(0.2)),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
-            ),
           ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.check_circle,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Lieu sélectionné:',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.primary,
+          child: StreamBuilder<QuerySnapshot>(
+            stream: FirebaseFirestore.instance.collection('lieux').snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return Center(child: CircularProgressIndicator());
+              }
+
+              if (snapshot.hasError) {
+                return Center(child: Text('Erreur: ${snapshot.error}'));
+              }
+
+              final locations = snapshot.data?.docs ?? [];
+              
+              // Filtrage des lieux selon la recherche
+              final filteredLocations = locations.where((location) {
+                final data = location.data() as Map<String, dynamic>;
+                final nom = data['nom']?.toString().toLowerCase() ?? '';
+                final adresse = data['adresse']?.toString().toLowerCase() ?? '';
+                final ville = data['ville']?.toString().toLowerCase() ?? '';
+                
+                return nom.contains(_searchQuery) || 
+                       adresse.contains(_searchQuery) || 
+                       ville.contains(_searchQuery);
+              }).toList();
+              
+              if (filteredLocations.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.search_off, size: 48, color: theme.colorScheme.onSurface.withOpacity(0.5)),
+                      SizedBox(height: 8),
+                      Text(
+                        _searchQuery.isEmpty 
+                            ? 'Aucun lieu disponible'
+                            : 'Aucun résultat trouvé',
+                        style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                itemCount: filteredLocations.length,
+                itemBuilder: (context, index) {
+                  final location = filteredLocations[index];
+                  final data = location.data() as Map<String, dynamic>;
+                  data['id'] = location.id;
+
+                  final isSelected = _selectedLocation != null && 
+                                    _selectedLocation!['lieuId'] == location.id;
+
+                  return Container(
+                    margin: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                    decoration: BoxDecoration(
+                      color: isSelected 
+                          ? theme.colorScheme.primary.withOpacity(0.1)
+                          : theme.colorScheme.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: isSelected 
+                            ? theme.colorScheme.primary 
+                            : theme.colorScheme.outline.withOpacity(0.2),
+                        width: isSelected ? 2 : 1,
                       ),
                     ),
-                    SizedBox(height: 4),
-                    Text(
-                      _selectedLocation!['lieuNom'],
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: theme.colorScheme.surfaceVariant,
+                        backgroundImage: data['photoCouverture'] != null && 
+                                         data['photoCouverture'].isNotEmpty
+                            ? NetworkImage(data['photoCouverture'])
+                            : null,
+                        child: data['photoCouverture'] == null || 
+                               data['photoCouverture'].isEmpty
+                            ? Icon(Icons.place, color: theme.colorScheme.onSurface)
+                            : null,
+                      ),
+                      title: Text(
+                        data['nom'] ?? 'Sans nom',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                      subtitle: Text(
+                        data['adresse'] ?? data['ville'] ?? 'Adresse inconnue',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurface.withOpacity(0.6),
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? Icon(
+                              Icons.check_circle,
+                              color: theme.colorScheme.primary,
+                            )
+                          : null,
+                      onTap: () => _selectExistingLocation(data),
                     ),
-                    Text(
-                      _selectedLocation!['adresse'] ?? '',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                  );
+                },
+              );
+            },
           ),
         ),
-    ],
-  );
-}
+          
+        if (_selectedLocation != null && _isExistingLocation)
+          Container(
+            margin: EdgeInsets.only(top: 16),
+            padding: EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: theme.colorScheme.primary.withOpacity(0.5),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.check_circle,
+                  color: theme.colorScheme.primary,
+                ),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Lieu sélectionné:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        _selectedLocation!['lieuNom'],
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                      Text(
+                        _selectedLocation!['adresse'] ?? '',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.colorScheme.onSurface.withOpacity(0.6),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 
-  Widget _buildCustomLocationPicker() {
+  Widget _buildCustomLocationPicker(ThemeData theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -353,145 +374,239 @@ Widget _buildExistingLocationPicker() {
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 16,
+            color: theme.colorScheme.onSurface,
           ),
         ),
         SizedBox(height: 12),
-        
-        TextFormField(
-          controller: _adresseController,
-          decoration: InputDecoration(
-            labelText: 'Adresse',
-            prefixIcon: Icon(Icons.location_on),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
-            ),
-            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          ),
-          readOnly: true,
-        ),
-        SizedBox(height: 12),
-        
-        TextFormField(
-          controller: _villeController,
-          decoration: InputDecoration(
-            labelText: 'Ville',
-            prefixIcon: Icon(Icons.location_city),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
-            ),
-            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          ),
-          readOnly: true,
-        ),
-        SizedBox(height: 20),
         
         Container(
-          height: 200,
+          height: 220,
           decoration: BoxDecoration(
-            color: Colors.grey[300],
+            color: theme.colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+                color: theme.colorScheme.primary.withOpacity(0.5)),
+            boxShadow: [
+              BoxShadow(
+                color: theme.colorScheme.shadow.withOpacity(0.1),
+                blurRadius: 6,
+                offset: Offset(0, 3),
+              )
+            ],
           ),
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  onPressed: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (context) {
-                        return Pickmaps(
-                          initialData: _customLocation != null
-                              ? {
-                                  'latitude': _customLocation!['latitude'],
-                                  'longitude': _customLocation!['longitude'],
-                                  'adresse': _customLocation!['adresse'],
-                                  'ville': _customLocation!['ville'],
-                                }
-                              : null,
-                          onDataChanged: (data) {
-                            _selectCustomLocation(data);
-                          },
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(11),
+                  child: Container(
+                    color: theme.colorScheme.surfaceContainerLow,
+                    child: GridView.builder(
+                      gridDelegate:
+                          SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 8,
+                      ),
+                      itemCount: 64,
+                      physics: NeverScrollableScrollPhysics(),
+                      itemBuilder: (context, index) {
+                        return Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: theme.colorScheme.outline
+                                  .withOpacity(0.1),
+                              width: 0.5,
+                            ),
+                          ),
                         );
                       },
-                    );
-                  },
-                  icon: Icon(Icons.map, size: 48, color: Colors.grey[600]),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Carte interactive',
-                  style: TextStyle(color: Colors.grey[600]),
-                ),
-                SizedBox(height: 16),
-                OutlinedButton.icon(
-                  icon: Icon(Icons.my_location),
-                  label: Text('Utiliser ma position'),
-                  onPressed: () {
-                    // This would typically use geolocator to get current position
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.primary,
-                    side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                    ),
                   ),
                 ),
-              ],
-            ),
-          ),
-        ),
-        
-        if (_customLocation != null)
-          Container(
-            margin: EdgeInsets.only(top: 16),
-            padding: EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
               ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.check_circle,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Nouvel emplacement défini',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
+              // Contenu de la carte interactive
+              Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.map,
+                      size: 48,
+                      color: theme.colorScheme.primary,
+                    ),
+                    SizedBox(height: 12),
+                    Text(
+                      'Appuyez pour sélectionner un emplacement',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Choisissez l\'adresse sur la carte interactive',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurface.withOpacity(0.6),
+                      ),
+                    ),
+                    SizedBox(height: 20),
+                    ElevatedButton.icon(
+                      icon: Icon(Icons.touch_app, color: theme.colorScheme.onPrimary),
+                      label: Text('Ouvrir la carte'),
+                      onPressed: () {
+                        showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (context) {
+                              return Pickmaps(
+                                initialData: _customLocation != null
+                                    ? {
+                                        'latitude': _customLocation!['latitude'],
+                                        'longitude': _customLocation!['longitude'],
+                                        'adresse': _customLocation!['adresse'],
+                                        'ville': _customLocation!['ville'],
+                                      }
+                                    : null,
+                                onDataChanged: (data) {
+                                  _selectCustomLocation(data);
+                                },
+                              );
+                            });
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      SizedBox(height: 4),
-                      Text(
-                        _customLocation!['adresse'] ?? '',
-                        style: TextStyle(fontSize: 13),
-                      ),
-                    ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: 24),
+        if (_customLocation != null && _customLocation!.isNotEmpty) ...[
+          AnimatedOpacity(
+            opacity: _customLocation!.isNotEmpty ? 1.0 : 0.0,
+            duration: Duration(milliseconds: 500),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Emplacement sélectionné',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
                   ),
+                ),
+                SizedBox(height: 12),
+                TextFormField(
+                  controller: _adresseController,
+                  style: TextStyle(color: theme.colorScheme.onSurface),
+                  decoration: InputDecoration(
+                    labelText: 'Adresse',
+                    prefixIcon: Icon(Icons.location_on,
+                        color:
+                            theme.colorScheme.onSurface.withOpacity(0.6)),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide:
+                          BorderSide(color: theme.dividerTheme.color!),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                          color: theme.colorScheme.primary, width: 2),
+                    ),
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    labelStyle: TextStyle(
+                        color:
+                            theme.colorScheme.onSurface.withOpacity(0.6)),
+                  ),
+                  readOnly: true,
+                ),
+                SizedBox(height: 16),
+                TextFormField(
+                  controller: _villeController,
+                  style: TextStyle(color: theme.colorScheme.onSurface),
+                  decoration: InputDecoration(
+                    labelText: 'Ville',
+                    prefixIcon: Icon(Icons.location_city,
+                        color:
+                            theme.colorScheme.onSurface.withOpacity(0.6)),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide:
+                          BorderSide(color: theme.dividerTheme.color!),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                          color: theme.colorScheme.primary, width: 2),
+                    ),
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    labelStyle: TextStyle(
+                        color:
+                            theme.colorScheme.onSurface.withOpacity(0.6)),
+                  ),
+                  readOnly: true,
                 ),
               ],
             ),
           ),
+        
+          if (_customLocation != null)
+            Container(
+              margin: EdgeInsets.only(top: 16),
+              padding: EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: theme.colorScheme.primary.withOpacity(0.5),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.check_circle,
+                    color: theme.colorScheme.primary,
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Nouvel emplacement défini',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          _customLocation!['adresse'] ?? '',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ],
     );
   }

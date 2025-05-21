@@ -1,20 +1,85 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:video_player/video_player.dart';
 
-class EventDetailsPage extends StatelessWidget {
-  
+class EventDetailsPage extends StatefulWidget {
   final Map<String, dynamic> event;
 
   const EventDetailsPage({super.key, required this.event});
 
   @override
+  State<EventDetailsPage> createState() => _EventDetailsPageState();
+}
+
+class _EventDetailsPageState extends State<EventDetailsPage> {
+  late List<VideoPlayerController?> _videoControllers;
+  late List<bool> _isVideoPlaying;
+
+  @override
+  void initState() {
+    super.initState();
+    final videoUrls = List<String>.from(widget.event['videos'] ?? []);
+    _videoControllers = List<VideoPlayerController?>.filled(videoUrls.length, null);
+    _isVideoPlaying = List<bool>.filled(videoUrls.length, false);
+    
+    // Initialise les contrôleurs vidéo
+    for (int i = 0; i < videoUrls.length; i++) {
+      _initializeVideoController(i, videoUrls[i]);
+    }
+  }
+
+  Future<void> _initializeVideoController(int index, String videoUrl) async {
+    try {
+      final controller = VideoPlayerController.network(videoUrl);
+      await controller.initialize();
+      if (mounted) {
+        setState(() {
+          _videoControllers[index] = controller;
+        });
+      }
+    } catch (e) {
+      print("Erreur lors de l'initialisation de la vidéo: $e");
+    }
+  }
+
+  void _toggleVideoPlay(int index) {
+    if (_videoControllers[index] == null) return;
+
+    setState(() {
+      if (_isVideoPlaying[index]) {
+        _videoControllers[index]?.pause();
+      } else {
+        _videoControllers[index]?.play();
+        // Pause other videos if playing
+        for (int i = 0; i < _isVideoPlaying.length; i++) {
+          if (i != index && _isVideoPlaying[i]) {
+            _videoControllers[i]?.pause();
+            _isVideoPlaying[i] = false;
+          }
+        }
+      }
+      _isVideoPlaying[index] = !_isVideoPlaying[index];
+    });
+  }
+
+  @override
+  void dispose() {
+    for (var controller in _videoControllers) {
+      controller?.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
-    final imageUrls = List<String>.from(event['images'] ?? []);
+    final imageUrls = List<String>.from(widget.event['images'] ?? []);
+    final videoUrls = List<String>.from(widget.event['videos'] ?? []);
     final dateFormat = DateFormat('EEEE d MMMM y');
     final timeFormat = DateFormat('HH:mm');
-    final tags = List<String>.from(event['tags'] ?? []);
+    final tags = List<String>.from(widget.event['tags'] ?? []);
+    final hasMedia = imageUrls.isNotEmpty || videoUrls.isNotEmpty;
 
     return Scaffold(
       body: CustomScrollView(
@@ -26,7 +91,7 @@ class EventDetailsPage extends StatelessWidget {
             flexibleSpace: FlexibleSpaceBar(
               background: _buildImageSlider(imageUrls),
               title: Text(
-                event['nom'] ?? 'Événement',
+                widget.event['nom'] ?? 'Événement',
                 style: const TextStyle(
                   fontSize: 16,
                   shadows: [
@@ -34,7 +99,8 @@ class EventDetailsPage extends StatelessWidget {
                       color: Colors.black,
                       blurRadius: 10,
                       offset: Offset(0, 0),
-                 ) ],
+                    )
+                  ],
                 ),
               ),
               centerTitle: true,
@@ -57,7 +123,7 @@ class EventDetailsPage extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          event['categorieNom'] ?? 'Catégorie',
+                          widget.event['categorieNom'] ?? 'Catégorie',
                           style: TextStyle(
                             color: primaryColor,
                             fontWeight: FontWeight.bold,
@@ -68,12 +134,26 @@ class EventDetailsPage extends StatelessWidget {
                       Icon(Icons.location_on, size: 16, color: Colors.grey),
                       const SizedBox(width: 4),
                       Text(
-                        event['lieuNom'] ?? 'Lieu',
+                        widget.event['lieuNom'] ?? 'Lieu',
                         style: const TextStyle(color: Colors.grey),
                       ),
                     ],
                   ),
                   const SizedBox(height: 20),
+
+                  // Section Médias (Photos + Vidéos)
+                  if (hasMedia) ...[
+                    const Text(
+                      'Médias',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildMediaSection(imageUrls, videoUrls),
+                    const SizedBox(height: 20),
+                  ],
 
                   // Carte avec les dates
                   Card(
@@ -88,7 +168,7 @@ class EventDetailsPage extends StatelessWidget {
                           _buildDateItem(
                             icon: Icons.calendar_today,
                             label: 'Début',
-                            date: event['dateDebut'].toDate(),
+                            date: widget.event['dateDebut'].toDate(),
                             format: dateFormat,
                             timeFormat: timeFormat,
                           ),
@@ -96,7 +176,7 @@ class EventDetailsPage extends StatelessWidget {
                           _buildDateItem(
                             icon: Icons.calendar_today,
                             label: 'Fin',
-                            date: event['dateFin'].toDate(),
+                            date: widget.event['dateFin'].toDate(),
                             format: dateFormat,
                             timeFormat: timeFormat,
                           ),
@@ -105,8 +185,9 @@ class EventDetailsPage extends StatelessWidget {
                     ),
                   ),
 
+                  // ... (le reste de votre code existant reste inchangé)
                   // Prix d'entrée
-                  if (event['prixEntree'] != null)
+                  if (widget.event['prixEntree'] != null)
                     Card(
                       margin: const EdgeInsets.only(bottom: 20),
                       shape: RoundedRectangleBorder(
@@ -131,8 +212,8 @@ class EventDetailsPage extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    event['prixEntree'] > 0
-                                        ? '${event['prixEntree']} FCFA'
+                                    widget.event['prixEntree'] > 0
+                                        ? '${widget.event['prixEntree']} FCFA'
                                         : 'Gratuit',
                                     style: const TextStyle(
                                       fontSize: 18,
@@ -176,7 +257,7 @@ class EventDetailsPage extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      event['lieuNom'] ?? 'Lieu non spécifié',
+                                      widget.event['lieuNom'] ?? 'Lieu non spécifié',
                                       style: const TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w500,
@@ -184,7 +265,7 @@ class EventDetailsPage extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${event['adresse'] ?? ''}, ${event['ville'] ?? ''}',
+                                      '${widget.event['adresse'] ?? ''}, ${widget.event['ville'] ?? ''}',
                                       style: TextStyle(
                                         fontSize: 14,
                                         color: Colors.grey[600],
@@ -211,7 +292,7 @@ class EventDetailsPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    event['description'] ?? 'Aucune description disponible',
+                    widget.event['description'] ?? 'Aucune description disponible',
                     style: TextStyle(
                       fontSize: 16,
                       color: Colors.grey[700],
@@ -221,7 +302,7 @@ class EventDetailsPage extends StatelessWidget {
                   const SizedBox(height: 20),
 
                   // Équipements
-                  if ((event['equipements'] as List?)?.isNotEmpty ?? false)
+                  if ((widget.event['equipements'] as List?)?.isNotEmpty ?? false)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -236,7 +317,7 @@ class EventDetailsPage extends StatelessWidget {
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
-                          children: (event['equipements'] as List)
+                          children: (widget.event['equipements'] as List)
                               .map((facility) => Chip(
                                     label: Text(facility.toString()),
                                     backgroundColor: primaryColor.withOpacity(0.1),
@@ -281,6 +362,112 @@ class EventDetailsPage extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: _buildActionButtons(primaryColor),
+    );
+  }
+
+  Widget _buildMediaSection(List<String> imageUrls, List<String> videoUrls) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (imageUrls.isNotEmpty) ...[
+          const Text(
+            'Photos',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 120,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: imageUrls.length,
+              itemBuilder: (context, index) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8.0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: CachedNetworkImage(
+                      imageUrl: imageUrls[index],
+                      width: 120,
+                      height: 120,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        color: Colors.grey[200],
+                        child: const Center(child: CircularProgressIndicator()),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: Colors.grey[200],
+                        child: const Center(child: Icon(Icons.error)),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        
+        if (videoUrls.isNotEmpty) ...[
+          const Text(
+            'Vidéos',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 200,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: videoUrls.length,
+              itemBuilder: (context, index) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 16.0),
+                  child: SizedBox(
+                    width: 300,
+                    child: Card(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          if (_videoControllers[index] != null && 
+                              _videoControllers[index]!.value.isInitialized)
+                            AspectRatio(
+                              aspectRatio: _videoControllers[index]!.value.aspectRatio,
+                              child: VideoPlayer(_videoControllers[index]!),
+                            )
+                          else
+                            Container(
+                              color: Colors.black,
+                              child: const Center(child: CircularProgressIndicator())),
+                          
+                          IconButton(
+                            icon: Icon(
+                              _isVideoPlaying[index] 
+                                  ? Icons.pause 
+                                  : Icons.play_arrow,
+                              size: 48,
+                              color: Colors.white.withOpacity(0.8),
+                            ),
+                            onPressed: () => _toggleVideoPlay(index),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ],
     );
   }
 

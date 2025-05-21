@@ -31,6 +31,7 @@ class EventService {
     double prixEntree,
     List<String> equipements,
     List<String> images,
+    List<String> videos,
     List<String> tags,
     String photoCouverture,
     GeoPoint position,
@@ -54,7 +55,6 @@ class EventService {
         'description': description,
         'lieuId': lieuId,
         'lieuNom': lieuNom,
-        'position': position,
         'adresse': adresse,
         'ville': ville,
         'categorieId': categorieId,
@@ -64,14 +64,16 @@ class EventService {
         'prixEntree': prixEntree,
         'equipements': equipements,
         'images': images,
+        'videos':videos,
         'tags':tags,
         'photoCouverture': photoCouverture,
+        'position': position,
         'etat': etat,
         'visibilite':visibilite,
         'views':views,
         'disponibiliteTicket':disponibiliteTicket,
         'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(), 
+        'updatedAt': FieldValue.serverTimestamp(), 
       });
       return eventRef;
     } catch (e) {

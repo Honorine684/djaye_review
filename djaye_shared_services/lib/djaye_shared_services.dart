@@ -11,6 +11,8 @@ export 'src/models/chat_model.dart';
 export 'src/models/user_activity_model.dart';
 export 'src/models/menu_model.dart';
 export 'src/models/ticket_model.dart';
+export 'src/models/place_model.dart';
+
 
 
 

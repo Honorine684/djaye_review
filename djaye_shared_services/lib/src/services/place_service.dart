@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:http/http.dart' as http;
+
 
 class PlaceService {
   
@@ -40,6 +44,7 @@ class PlaceService {
   List<String> followers = const [],
 }) async {
   try {
+     final addressDetails = await _getDetailedAddress(latitude, longitude);
     final lieuRef = await FirebaseFirestore.instance.collection('lieux').add({
       'adminId': adminId,
       'adminNom': adminNom,
@@ -48,8 +53,16 @@ class PlaceService {
       'categorieId': categorieId,
       'categorieNom': categorieNom,
       'adresse': adresse,
-      'ville': ville,
+      'adresseComplete': addressDetails['fullAddress'],
+      'ville': addressDetails['city'],
+      'quartier': addressDetails['neighbourhood'] ?? addressDetails['suburb'] ?? '',
+      'arrondissement': addressDetails['borough'] ?? '',
+      'codePostal': addressDetails['postcode'] ?? '',
       'position': GeoPoint(latitude, longitude),
+      'addressComponents': {
+      'road': addressDetails['road'],
+      'quarter': addressDetails['quarter'],
+      'cityDistrict': addressDetails['cityDistrict'],
       'prixEntree': prixEntree,
       'numeroTelephone':numeroTelephone,
       'equipements': equipements, 
@@ -57,7 +70,6 @@ class PlaceService {
       'videos':videos,
       'tags': tags,
       'photoCouverture': photoCouverture,
-      
       'heureOuverture': heureOuverture,
       'etat': etat,
       'partenaireId': partenaireId,
@@ -68,7 +80,7 @@ class PlaceService {
       'followers': followers,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(), 
-    });
+    }});
 
     return lieuRef;
   } catch (e) {
@@ -97,5 +109,59 @@ Future<void> updateLieu(String id, Map<String, dynamic> data) async {
       rethrow;
     }
   }
+ Future<Map<String, dynamic>> _getDetailedAddress(double lat, double lng) async {
+  final response = await http.get(
+    Uri.parse('https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lng&zoom=18&addressdetails=1'),
+    headers: {'User-Agent': 'djaye_plus'},
+  );
+
+  if (response.statusCode == 200) {
+    final data = json.decode(response.body);
+    final address = data['address'];
+    
+    return {
+      'fullAddress': data['display_name'],
+      'city': address['city'] ?? address['town'] ?? address['village'] ?? '',
+      'neighbourhood': address['neighbourhood'],
+      'suburb': address['suburb'],
+      'borough': address['borough'],
+      'postcode': address['postcode'],
+      'road': address['road'],
+      'quarter': address['quarter'],
+      'cityDistrict': address['cityDistrict'],
+    };
+  }
+  throw Exception('Failed to fetch address details');
 }
+
+Future<void> _updateVilleQuartierCollections(String ville, String quartier) async {
+  if (ville.isEmpty) return;
+
+  final villeQuery = await FirebaseFirestore.instance
+      .collection('villes')
+      .where('nom', isEqualTo: ville)
+      .limit(1)
+      .get();
+
+  if (villeQuery.docs.isEmpty) {
+    await FirebaseFirestore.instance.collection('villes').add({
+      'nom': ville,
+      'quartiers': quartier.isNotEmpty ? [quartier] : [],
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  } else if (quartier.isNotEmpty) {
+    final villeDoc = villeQuery.docs.first;
+    final currentQuartiers = List<String>.from(villeDoc['quartiers'] ?? []);
+    
+    if (!currentQuartiers.contains(quartier)) {
+      await villeDoc.reference.update({
+        'quartiers': FieldValue.arrayUnion([quartier]),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    }
+  }
+}
+}
+
+
 

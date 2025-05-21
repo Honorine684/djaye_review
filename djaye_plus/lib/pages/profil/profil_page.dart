@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/auth/connexion.dart';
 import 'package:djaye_plus/pages/profil/edit_profil.dart';
+import 'package:djaye_plus/pages/profil/transaction.dart';
 import 'package:djaye_plus/widgets/theme_toggle_widget.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -366,12 +367,10 @@ class ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 15),
           _buildUtilityItem(context,
-              icon: Icons.download_outlined,
+              icon: Icons.money,
               iconColor: Colors.red.shade300,
-              title: 'Downloads', onTap: () {
-            // Action pour Downloads
-            print('Downloads tapped');
-            // Navigator.push(...);
+              title: 'Portefeuille', onTap: () {
+            Navigator.push(context, MaterialPageRoute(builder: (context)=> const WalletScreen()));
           }, isBeginning: true),
           const SizedBox(height: 5),
           _buildUtilityItem(

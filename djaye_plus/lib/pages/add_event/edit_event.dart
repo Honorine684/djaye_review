@@ -40,6 +40,7 @@ class _EditEventState extends State<EditEvent> with SingleTickerProviderStateMix
   DateTime _dateDebut = DateTime.now().add(Duration(days: 1));
   DateTime _dateFin = DateTime.now().add(Duration(days: 1, hours: 3));
     List<String> _selectedTags = [];
+  List<String> _initialVideos = [];
 
   
   List<String> facilitiesOptions = [
@@ -171,6 +172,8 @@ Future<void> _loadEventData() async {
           print("Données de lieu chargées: ${_locationData['lieuNom']} (${_locationData['adresse']})");
 
           _initialImageUrls = List<String>.from(data['images'] ?? []);
+          _initialVideos = List<String>.from(data['videos'] ?? []);
+
           
           _initialCoverIndex = data['coverImageIndex'] as int?;
           
@@ -239,19 +242,27 @@ void _submitForm() async {
       if (selectedCategory == null) {
         throw Exception("Veuillez sélectionner une catégorie");
       }
-
+      List<String> videoUrls = photoState?.allVideoUrls ?? []; 
       List<String> imageUrls = photoState?.allImageUrls ?? [];
       int? coverImageIndex = photoState?.coverImageIndex;
 
+   if (photoState != null && photoState.selectedVideos.isNotEmpty) {
+      print("Nouvelles vidéos détectées, téléchargement en cours...");
+      final newVideoUrls = await StorageService().uploadVideos(photoState.selectedVideos);
+      videoUrls.addAll(newVideoUrls);
+      print("${newVideoUrls.length} nouvelles vidéos téléchargées");
+    }
       if (photoState != null && photoState.selectedImages.isNotEmpty) {
         print("Nouvelles images détectées, téléchargement en cours...");
-        final newImageUrls = await StorageService().uploadImages(photoState.selectedImages);
+        final newImageUrls =
+            await StorageService().uploadImages(photoState.selectedImages);
 
         imageUrls.addAll(newImageUrls);
 
         if (coverImageIndex! >= photoState.allImageUrls.length) {
           coverImageIndex = photoState.allImageUrls.length +
               (photoState.coverImageIndex! - photoState.allImageUrls.length);
+        // ignore: unnecessary_null_comparison
         } else if (coverImageIndex == null && imageUrls.isNotEmpty) {
           coverImageIndex = 0;
         }
@@ -286,6 +297,7 @@ void _submitForm() async {
         'equipements': _facilities,
         'updatedAt': FieldValue.serverTimestamp(),
         'images': imageUrls,
+        'videos': videoUrls,
         'tags': _selectedTags,
         'photoCouverture': photoCouverture, 
       };
@@ -417,7 +429,7 @@ void _submitForm() async {
                       _buildInfosBaseForm(theme),
                       _buildDateLocationForm(),
                       _buildDetailsForm(theme),
-                      _buildPhotosForm(),
+                      _buildPhotosForm(theme),
                     ],
                   ),
                 ),
@@ -773,8 +785,8 @@ void _submitForm() async {
               keyboardType: TextInputType.number,
               style: TextStyle(color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
-                labelText: 'Prix',
-                hintText: 'A renseigner uniquement s\'il n\'y a pas de ticket prévue pour l\'event ',
+                labelText: 'Prix(Si pas ticket)',
+              
               
                 prefixIcon: Icon(Icons.money, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 enabledBorder: OutlineInputBorder(
@@ -846,15 +858,21 @@ void _submitForm() async {
     );
   }
 
-  Widget _buildPhotosForm() {
+  Widget _buildPhotosForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
           key: _formPageKeys[3],
           child: PhotoUpload(
-            key: _photoUploadKey,
-            initialImageUrls: _initialImageUrls,
-            initialCoverIndex: _initialCoverIndex,
-          )),
+  key: _photoUploadKey,
+  initialImageUrls: _initialImageUrls,
+  initialVideoUrls: _initialVideos, 
+  initialCoverIndex: _initialCoverIndex,
+  onMediaChanged: (images, videos, coverIndex) {
+    setState(() {
+    });
+  },
+  isEditMode: true,
+)),
     );
   }
 }
