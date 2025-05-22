@@ -5,12 +5,12 @@ import 'package:djaye_pro/components/location_picker.dart';
 import 'package:djaye_pro/components/photo_upload.dart';
 import 'package:djaye_pro/components/tag_selection.dart';
 import 'package:djaye_pro/notifications/push_notification_methode.dart';
+import 'package:djaye_pro/providers/theme_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-import 'dart:io';
 import 'package:provider/provider.dart';
-import 'package:djaye_pro/providers/theme_provider.dart';
+import 'dart:io';
 
 class AddEvent extends StatefulWidget {
   const AddEvent({super.key});
@@ -20,10 +20,8 @@ class AddEvent extends StatefulWidget {
 }
 
 class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin {
-  final GlobalKey<PhotoUploadState> _photoUploadKey = GlobalKey();
-  final PageController _pageController = PageController();
+  final PageController _pageController = PageController(keepPage: true);
   
-  final CloudinaryService _cloudinaryService = CloudinaryService();
   final EventService _eventService = EventService();
 
   bool _isUploading = false;
@@ -31,19 +29,27 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   final int _totalPages = 4;
   AnimationController? _animationController;
   Animation<double>? _nextButtonAnimation;
-  List<String> _tags = [];
+  
 
-  List<File> _selectedImages = [];
-  int? _coverImageIndex;
   
   final _formPageKeys = List.generate(4, (_) => GlobalKey<FormState>());
   final _nomController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final _prixEntreeController = TextEditingController();
   final List<String> _facilities = [];
   Map<String, dynamic> _locationData = {};
-  double _prixEntree = 0.0;
+  StorageService storageService = StorageService();
+  final GlobalKey<PhotoUploadState> photoUploadKey = GlobalKey<PhotoUploadState>();
+  
+  
+  List<File> _selectedImages = [];
+  List<File> _selectedVideos = [];
+  List<String> _imageUrls = [];
+  List<String> _videoUrls = [];
+  int _coverImageIndex = 0;
   DateTime _dateDebut = DateTime.now().add(Duration(days: 1));
   DateTime _dateFin = DateTime.now().add(Duration(days: 1, hours: 3));
+  List<String> _tags = [];
   
   List<String> facilitiesOptions = [
     'Parking',
@@ -58,6 +64,7 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   
   List<Categorie> categories = [];
   Categorie? selectedCategory;
+  
 
   @override
   void initState() {
@@ -100,9 +107,11 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       });
     } catch (e) {
       debugPrint('Erreur chargement catégories: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors du chargement des catégories'))
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur lors du chargement des catégories'))
+        );
+      }
     }
   }
 
@@ -112,24 +121,46 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     _animationController!.dispose();
     _nomController.dispose();
     _descriptionController.dispose();
+    _prixEntreeController.dispose();
     super.dispose();
   }
 
   void _nextPage() {
     if (_currentPage < _totalPages - 1) {
       if (_formPageKeys[_currentPage].currentState!.validate()) {
+        if (_currentPage == 3) {
+          
+          _savePhotoUploadState();
+        }
         _pageController.nextPage(
           duration: Duration(milliseconds: 500),
           curve: Curves.easeInOutCubic,
         );
       }
     } else {
+      _savePhotoUploadState(); 
        _showConfirmationDialog();
+    }
+  }
+
+  
+  void _savePhotoUploadState() {
+    final photoState = photoUploadKey.currentState;
+    if (photoState != null) {
+      setState(() {
+        _selectedImages = photoState.selectedImages;
+        _imageUrls = photoState.allImageUrls;
+        _coverImageIndex = photoState.coverImageIndex ?? 0;
+      });
     }
   }
 
   void _previousPage() {
     if (_currentPage > 0) {
+      if (_currentPage == 3) {
+        
+        _savePhotoUploadState();
+      }
       _pageController.previousPage(
         duration: Duration(milliseconds: 500),
         curve: Curves.easeInOutCubic,
@@ -137,17 +168,29 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     }
   }
 
-  void _submitForm() async {
+
+ void _submitForm() async {
     if (_isUploading) return;
     if (!_validateForm()) return;
     
-    setState(() => _isUploading = true);
-
-    try {
-      User? currentUser = FirebaseAuth.instance.currentUser;
+    _syncMediaFromPhotoUpload();
     
+    setState(() => _isUploading = true);
+    
+    try {
+      final totalImages = _imageUrls.length + _selectedImages.length;
+      if (totalImages == 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Veuillez ajouter au moins une image"))
+        );
+        setState(() => _isUploading = false);
+        return;
+      }
+
+      User? currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
         print("Aucun utilisateur connecté");
+        setState(() => _isUploading = false);
         return;
       }
       
@@ -160,35 +203,44 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
       
       final formData = await _prepareFormData();
       
+      print("Vidéos dans formData: ${formData['videos']}");
+      print("Nombre de vidéos: ${(formData['videos'] as List).length}");
+      
       final eventRef = await _eventService.addEvent(
         currentUser.uid,
         adminNom,
-        formData['nom'],
-        formData['description'],
-        formData['lieuId'],
-        formData['lieuNom'],
-        formData['latitude'],
-        formData['longitude'],
-        formData['adresse'],
-        formData['ville'],
-        formData['categorieId'],
-        formData['categorieNom'],
+        formData['nom'] ?? '',
+        formData['description'] ?? '',
+        formData['lieuId'] ?? '',
+        formData['lieuNom'] ?? '',
+        formData['adresse'] ?? '',
+        formData['ville'] ?? '',
+        formData['categorieId'] ?? '',
+        formData['categorieNom'] ?? '',
         formData['dateDebut'],
         formData['dateFin'],
-        formData['prixEntree'],
-        formData['equipements'],
-        formData['images'],
-        formData['tags'],
-        formData['imageCouverture'],
+        formData['prixEntree'] ?? 0.0,
+        formData['equipements'] ?? [],
+        formData['images'] ?? [],
+        formData['videos'] ?? [], 
+        formData['tags'] ?? [],
+        formData['photoCouverture'] ?? '',
+        formData['position'] 
       );
-    await PushNotificationMethode().envoyerNotificationCreationEvent(eventRef.id, formData['nom'], FirebaseAuth.instance.currentUser!.uid);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Notification envoyé a l\'équipe.Il donnera son approbation bientôt'),
-        backgroundColor: Colors.green,
-      )
-    );
 
+      await PushNotificationMethode().envoyerNotificationCreationEvent(
+        eventRef.id, 
+        formData['nom'], 
+        FirebaseAuth.instance.currentUser!.uid
+      );
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Notification envoyé a l\'équipe.Un retour vous sera fait dans les plus brèves délais.'),
+          backgroundColor: Colors.green,
+        )
+      );
+      
       _handleSuccess(eventRef.id);
     } catch (e) {
       _handleError(e);
@@ -197,15 +249,9 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
     }
   }
 
+
   bool _validateForm() {
     if (_formPageKeys[_currentPage].currentState?.validate() != true) {
-      return false;
-    }
-
-    if (_selectedImages.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez ajouter au moins une image'))
-      );
       return false;
     }
 
@@ -234,62 +280,135 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
   }
 
   Future<Map<String, dynamic>> _prepareFormData() async {
-    if (_selectedImages.isEmpty) {
-      throw Exception("Veuillez ajouter au moins une image");
+    try {
+      final photoUploadState = photoUploadKey.currentState;
+      if (photoUploadState != null) {
+        _selectedImages = photoUploadState.selectedImages;
+        _selectedVideos = photoUploadState.selectedVideos;
+        _imageUrls = photoUploadState.allImageUrls;
+        _videoUrls = photoUploadState.allVideoUrls;
+        _coverImageIndex = photoUploadState.coverImageIndex ?? 0;
+      }
+
+      List<String> uploadedImageUrls = [];
+      if (_selectedImages.isNotEmpty) {
+        print("Téléchargement de ${_selectedImages.length} images");
+        uploadedImageUrls = await storageService.uploadImages(_selectedImages);
+        uploadedImageUrls = uploadedImageUrls.where((url) => url.isNotEmpty).toList();
+        print("URLs images téléchargées: $uploadedImageUrls");
+      }
+
+      List<String> uploadedVideoUrls = [];
+      if (_selectedVideos.isNotEmpty) {
+        print("Téléchargement de ${_selectedVideos.length} vidéos");
+        try {
+          uploadedVideoUrls = await storageService.uploadVideos(_selectedVideos);
+          uploadedVideoUrls = uploadedVideoUrls.where((url) => url.isNotEmpty).toList();
+          print("URLs vidéos téléchargées: $uploadedVideoUrls");
+        } catch (e) {
+          print("Erreur lors de l'upload des vidéos: $e");
+        }
+      }
+
+      final filteredImageUrls = _imageUrls.where((url) => url.isNotEmpty).toList();
+      final allImageUrls = [...filteredImageUrls, ...uploadedImageUrls];
+      
+      final filteredVideoUrls = _videoUrls.where((url) => url.isNotEmpty).toList();
+      final allVideoUrls = [...filteredVideoUrls, ...uploadedVideoUrls];
+
+      print("Toutes les URLs d'images: $allImageUrls");
+      print("Toutes les URLs de vidéos: $allVideoUrls");
+
+      if (allImageUrls.isEmpty) {
+        throw Exception("Aucune image disponible après upload");
+      }
+
+      final safeIndex = _coverImageIndex.clamp(0, allImageUrls.length - 1);
+      print("Index de couverture: $safeIndex pour ${allImageUrls.length} images");
+      
+      final photoCouverture = allImageUrls[safeIndex];
+      if (photoCouverture.isEmpty) {
+        throw Exception("L'URL de la photo de couverture est invalide");
+      }
+
+      print("URL de la photo de couverture: $photoCouverture");
+
+      if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
+        throw Exception("Le nom et la description sont obligatoires");
+      }
+      
+      final GeoPoint? position;
+      if (_locationData['latitude'] != null && _locationData['longitude'] != null) {
+        double lat = _locationData['latitude'] as double? ?? 0.0;
+        double lng = _locationData['longitude'] as double? ?? 0.0;
+        
+        if (lat != 0.0 && lng != 0.0) {
+          position = GeoPoint(lat, lng);
+          print("Position créée: latitude=$lat, longitude=$lng");
+        } else {
+          print("Coordonnées invalides: lat=$lat, lng=$lng");
+          position = null;
+        }
+      } else {
+        print("Données de localisation manquantes: $_locationData");
+        position = null;
+      }
+
+      return {
+        'nom': _nomController.text,
+        'description': _descriptionController.text,
+        'categorieId': selectedCategory?.idCategorie ?? '',
+        'categorieNom': selectedCategory?.nom ?? '',
+        'lieuId': _locationData['lieuId'] ?? '',
+        'lieuNom': _locationData['lieuNom'] ?? '',
+        'latitude': _locationData['latitude'] ?? 0.0,
+        'longitude': _locationData['longitude'] ?? 0.0,
+        'adresse': _locationData['adresse'] ?? '',
+        'ville': _locationData['ville'] ?? '',
+        'dateDebut': _dateDebut,
+        'dateFin': _dateFin,
+        'prixEntree': double.tryParse(_prixEntreeController.text) ?? 0.0,
+        'equipements': _facilities,
+        'images': allImageUrls,
+        'videos': allVideoUrls, 
+        'tags': _tags,
+        'photoCouverture': photoCouverture,
+        'position': position 
+      };
+    } catch (e) {
+      print("Erreur dans _prepareFormData: $e");
+      rethrow;
     }
-
-    final imageUrls = await _cloudinaryService.uploadImages(_selectedImages);
-
-    if (imageUrls.isEmpty) {
-      throw Exception("Aucune image n'a pu être uploadée");
+  }
+  void _syncMediaFromPhotoUpload() {
+    final photoUploadState = photoUploadKey.currentState;
+    if (photoUploadState != null) {
+      setState(() {
+        _selectedImages = photoUploadState.selectedImages;
+        _selectedVideos = photoUploadState.selectedVideos;
+        _imageUrls = photoUploadState.allImageUrls;
+        _videoUrls = photoUploadState.allVideoUrls;
+        _coverImageIndex = photoUploadState.coverImageIndex ?? 0;
+      });
     }
-
-    final coverImageIndex = (_coverImageIndex ?? 0).clamp(0, imageUrls.length - 1);
-
-    if (_nomController.text.isEmpty || _descriptionController.text.isEmpty) {
-      throw Exception("Le nom et la description sont obligatoires");
-    }
-
-    return {
-      'nom': _nomController.text,
-      'description': _descriptionController.text,
-      'categorieId': selectedCategory?.idCategorie ?? '',
-      'categorieNom': selectedCategory?.nom ?? '',
-      'lieuId': _locationData['lieuId'] ?? '',
-      'lieuNom': _locationData['lieuNom'] ?? '',
-      'latitude': _locationData['latitude'] ?? 0.0,
-      'longitude': _locationData['longitude'] ?? 0.0,
-      'adresse': _locationData['adresse'] ?? '',
-      'ville': _locationData['ville'] ?? '',
-      'dateDebut': _dateDebut,
-      'dateFin': _dateFin,
-      'prixEntree': _prixEntree,
-      'equipements': _facilities,
-      'images': imageUrls,
-      'imageCouverture': imageUrls[coverImageIndex],
-      'tags':_tags
-    };
   }
 
-void _handleSuccess(String lieuId) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text('Evenement créé avec succès!'),
-      backgroundColor: Colors.green,
-      duration: Duration(seconds: 2), 
-    ),
-  );
+  void _handleSuccess(String eventId) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Evenement créé avec succès!'),
+        backgroundColor: Colors.green,
+        duration: Duration(seconds: 2), 
+      ),
+    );
 
-  
-  Navigator.pushReplacement(
-    context,
-    MaterialPageRoute(
-      builder: (_) => EventManagementScreen(),
-    ),
-  );
-  
-
-}
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EventManagementScreen(),
+      ),
+    );
+  }
 
   void _handleError(dynamic error) {
     debugPrint('Erreur lors de la soumission: $error');
@@ -309,6 +428,7 @@ void _handleSuccess(String lieuId) {
     );
   }
 
+  
 void _showConfirmationDialog() {
   final commissionRate = 5.0; 
   Provider.of<ThemeProvider>(context, listen: false);
@@ -409,29 +529,24 @@ Widget _buildConditionItem(String text) {
     ),
   );
 }
-
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = themeProvider.getTheme();
 
     return Scaffold(
-      backgroundColor: isDarkMode ? colorScheme.surface : Colors.grey[100],
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: isDarkMode ? colorScheme.surface : Colors.white,
+        backgroundColor: theme.appBarTheme.backgroundColor,
         elevation: 0,
         title: Text(
           'Ajouter un événement',
-          style: TextStyle(
-            color: isDarkMode ? Colors.white : Colors.black87,
-            fontWeight: FontWeight.bold,
-          ),
+          style: theme.appBarTheme.titleTextStyle,
         ),
         centerTitle: true,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, 
-              color: isDarkMode ? Colors.white : Colors.black87),
+          icon: Icon(Icons.arrow_back_ios, color: theme.iconTheme.color),
           onPressed: () {
             if (_currentPage == 0) {
               Navigator.pop(context);
@@ -447,14 +562,14 @@ Widget _buildConditionItem(String text) {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CircularProgressIndicator(
-                    color: colorScheme.primary,
+                    color: theme.colorScheme.primary,
                   ),
                   SizedBox(height: 16),
                   Text(
                     'Création de l\'événement en cours...',
                     style: TextStyle(
                       fontWeight: FontWeight.w500,
-                      color: colorScheme.onSurface
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                 ],
@@ -471,10 +586,10 @@ Widget _buildConditionItem(String text) {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildStepLabel('Informations', 0),
-                            _buildStepLabel('Date & Lieu', 1),
-                            _buildStepLabel('Détails', 2),
-                            _buildStepLabel('Photos', 3),
+                            _buildStepLabel('Informations', 0, theme),
+                            _buildStepLabel('Date & Lieu', 1, theme),
+                            _buildStepLabel('Détails', 2, theme),
+                            _buildStepLabel('Photos', 3, theme),
                           ],
                         ),
                         SizedBox(height: 8),
@@ -484,11 +599,9 @@ Widget _buildConditionItem(String text) {
                             borderRadius: BorderRadius.circular(3),
                             child: LinearProgressIndicator(
                               value: (_currentPage + 1) / _totalPages,
-                              backgroundColor: isDarkMode 
-                                  ? colorScheme.surfaceContainerHighest 
-                                  : Colors.grey[300],
+                              backgroundColor: isDarkMode ? Colors.grey[800] : Colors.grey[300],
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                colorScheme.primary,
+                                theme.colorScheme.primary,
                               ),
                             ),
                           ),
@@ -497,6 +610,7 @@ Widget _buildConditionItem(String text) {
                     ),
                   ),
                 ),
+
                 Expanded(
                   child: PageView(
                     controller: _pageController,
@@ -507,17 +621,18 @@ Widget _buildConditionItem(String text) {
                       });
                     },
                     children: [
-                      _buildInfosBaseForm(),
+                      _buildInfosBaseForm(theme),
                       _buildDateLocationForm(),
-                      _buildDetailsForm(),
-                      _buildPhotosForm(),
+                      _buildDetailsForm(theme),
+                      _buildPhotosForm(theme),
                     ],
                   ),
                 ),
+
                 Container(
                   padding: EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: isDarkMode ? colorScheme.surface : Colors.white,
+                    color: theme.cardTheme.color,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withOpacity(0.05),
@@ -532,24 +647,24 @@ Widget _buildConditionItem(String text) {
                     children: [
                       _currentPage > 0
                           ? TextButton.icon(
-                              icon: Icon(Icons.arrow_back,
-                                  color: colorScheme.onSurface),
-                              label: Text('Retour',
-                                  style: TextStyle(color: colorScheme.onSurface)),
+                              icon: Icon(Icons.arrow_back),
+                              label: Text('Retour'),
                               onPressed: _previousPage,
                               style: TextButton.styleFrom(
+                                foregroundColor: theme.colorScheme.onSurface.withOpacity(0.7),
                                 padding: EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 12),
                               ),
                             )
                           : SizedBox(width: 100),
+
                       ScaleTransition(
                         scale: _nextButtonAnimation!,
                         child: ElevatedButton(
                           onPressed: _nextPage,
                           style: ElevatedButton.styleFrom(
-                            foregroundColor: colorScheme.onPrimary,
-                            backgroundColor: colorScheme.primary,
+                            foregroundColor: Colors.white,
+                            backgroundColor: theme.colorScheme.primary,
                             padding:
                                 EdgeInsets.symmetric(vertical: 12, horizontal: 32),
                             shape: RoundedRectangleBorder(
@@ -575,6 +690,7 @@ Widget _buildConditionItem(String text) {
                                     ? Icons.check_circle
                                     : Icons.arrow_forward,
                                 size: 20,
+                                color: Colors.white,
                               ),
                             ],
                           ),
@@ -588,11 +704,7 @@ Widget _buildConditionItem(String text) {
     );
   }
 
-  Widget _buildStepLabel(String label, int step) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDarkMode = themeProvider.isDarkMode;
-    final colorScheme = Theme.of(context).colorScheme;
-    
+  Widget _buildStepLabel(String label, int step, ThemeData theme) {
     bool isActive = _currentPage >= step;
     bool isCurrent = _currentPage == step;
 
@@ -604,25 +716,21 @@ Widget _buildConditionItem(String text) {
           width: 30,
           decoration: BoxDecoration(
             color: isCurrent
-                ? colorScheme.primary
+                ? theme.colorScheme.primary
                 : isActive
-                    ? colorScheme.primary.withOpacity(0.7)
-                    : isDarkMode 
-                        ? colorScheme.surfaceContainerHighest 
-                        : Colors.grey[300],
+                    ? theme.colorScheme.primary.withOpacity(0.7)
+                    : theme.dividerTheme.color,
             shape: BoxShape.circle,
           ),
           child: Center(
             child: isCurrent
-                ? Icon(Icons.edit, 
-                    color: Colors.white, size: 16)
+                ? Icon(Icons.edit, color: Colors.white, size: 16)
                 : isActive
-                    ? Icon(Icons.check, 
-                        color: Colors.white, size: 16)
+                    ? Icon(Icons.check, color: Colors.white, size: 16)
                     : Text(
                         (step + 1).toString(),
                         style: TextStyle(
-                          color: isDarkMode ? Colors.white70 : Colors.grey[600],
+                          color: theme.colorScheme.onSurface.withOpacity(0.6),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -633,10 +741,10 @@ Widget _buildConditionItem(String text) {
           label,
           style: TextStyle(
             color: isCurrent
-                ? colorScheme.primary
+                ? theme.colorScheme.primary
                 : isActive
-                    ? colorScheme.onSurface
-                    : colorScheme.onSurface.withOpacity(0.6),
+                    ? theme.colorScheme.onSurface
+                    : theme.colorScheme.onSurface.withOpacity(0.5),
             fontSize: 12,
             fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
           ),
@@ -645,10 +753,7 @@ Widget _buildConditionItem(String text) {
     );
   }
 
-  Widget _buildInfosBaseForm() {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-
+  Widget _buildInfosBaseForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[0],
@@ -660,46 +765,38 @@ Widget _buildConditionItem(String text) {
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: colorScheme.onSurface,
+                color: theme.colorScheme.onSurface,
               ),
             ),
             SizedBox(height: 8),
             Text(
               'Parlez-nous de cet événement',
               style: TextStyle(
-                color: colorScheme.onSurface.withOpacity(0.6),
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
                 fontSize: 14,
               ),
             ),
             SizedBox(height: 24),
+
             TextFormField(
               controller: _nomController,
-              style: TextStyle(color: colorScheme.onSurface),
+              style: TextStyle(color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Nom de l\'événement',
-                labelStyle: TextStyle(color: colorScheme.onSurface),
                 hintText: 'ex: Festival de musique',
-                hintStyle: TextStyle(color: colorScheme.onSurface.withOpacity(0.5)),
-                prefixIcon: Icon(Icons.event, color: colorScheme.onSurface.withOpacity(0.7)),
+                prefixIcon: Icon(Icons.event, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: isDarkMode 
-                        ? colorScheme.outline 
-                        : Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: colorScheme.primary, 
-                    width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                fillColor: isDarkMode 
-                    ? colorScheme.surfaceContainerHighest 
-                    : Colors.white,
-                filled: true,
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
@@ -709,35 +806,26 @@ Widget _buildConditionItem(String text) {
               },
             ),
             SizedBox(height: 20),
+
             TextFormField(
               controller: _descriptionController,
-              style: TextStyle(color: colorScheme.onSurface),
+              style: TextStyle(color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'Description',
-                labelStyle: TextStyle(color: colorScheme.onSurface),
                 hintText: 'Décrivez cet événement',
-                hintStyle: TextStyle(color: colorScheme.onSurface.withOpacity(0.5)),
-                prefixIcon: Icon(Icons.description, 
-                    color: colorScheme.onSurface.withOpacity(0.7)),
+                prefixIcon: Icon(Icons.description, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: isDarkMode 
-                        ? colorScheme.outline 
-                        : Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: colorScheme.primary, 
-                    width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                fillColor: isDarkMode 
-                    ? colorScheme.surfaceContainerHighest 
-                    : Colors.white,
-                filled: true,
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               maxLines: 5,
               validator: (value) {
@@ -748,38 +836,27 @@ Widget _buildConditionItem(String text) {
               },
             ),
             SizedBox(height: 20),
+
             DropdownButtonFormField<Categorie>(
-              dropdownColor: isDarkMode 
-                  ? colorScheme.surfaceContainerHigh 
-                  : Colors.white,
-              style: TextStyle(color: colorScheme.onSurface),
+              dropdownColor: theme.cardTheme.color,
               decoration: InputDecoration(
                 labelText: 'Catégorie',
-                labelStyle: TextStyle(color: colorScheme.onSurface),
                 hintText: 'Sélectionnez une catégorie',
-                hintStyle: TextStyle(color: colorScheme.onSurface.withOpacity(0.5)),
-                prefixIcon: Icon(Icons.category, 
-                    color: colorScheme.onSurface.withOpacity(0.7)),
+                prefixIcon: Icon(Icons.category, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: isDarkMode 
-                        ? colorScheme.outline 
-                        : Colors.grey.shade300),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: colorScheme.primary, 
-                    width: 2),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
-                fillColor: isDarkMode 
-                    ? colorScheme.surfaceContainerHighest 
-                    : Colors.white,
-                filled: true,
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               ),
               value: selectedCategory,
               validator: (value) => value == null ? 'Ce champ est obligatoire' : null,
@@ -787,14 +864,13 @@ Widget _buildConditionItem(String text) {
                 DropdownMenuItem<Categorie>(
                   value: null,
                   child: Text('Sélectionnez une catégorie', 
-                      style: TextStyle(
-                        color: colorScheme.onSurface.withOpacity(0.5))),
+                      style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4))),
                 ),
                 ...categories.map((categorie) {
                   return DropdownMenuItem<Categorie>(
                     value: categorie,
-                    child: Text(categorie.nom,
-                        style: TextStyle(color: colorScheme.onSurface)),
+                    child: Text(categorie.nom, 
+                        style: TextStyle(color: theme.colorScheme.onSurface)),
                   );
                 }),
               ],
@@ -810,8 +886,8 @@ Widget _buildConditionItem(String text) {
   }
 
   Widget _buildDateLocationForm() {
-    final colorScheme = Theme.of(context).colorScheme;
-
+    final theme = Theme.of(context);
+    
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[1], 
@@ -823,18 +899,19 @@ Widget _buildConditionItem(String text) {
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: colorScheme.onSurface,
+                color: theme.colorScheme.onSurface,
               ),
             ),
             SizedBox(height: 8),
             Text(
               'Quand et où se déroulera l\'événement ?',
               style: TextStyle(
-                color: colorScheme.onSurface.withOpacity(0.6),
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
                 fontSize: 14,
               ),
             ),
             SizedBox(height: 24),
+
             DateTimePicker(
               labelText: 'Date et heure de début',
               icon: Icons.calendar_today,
@@ -849,6 +926,7 @@ Widget _buildConditionItem(String text) {
               },
             ),
             SizedBox(height: 20),
+
             DateTimePicker(
               labelText: 'Date et heure de fin',
               icon: Icons.calendar_today,
@@ -860,6 +938,7 @@ Widget _buildConditionItem(String text) {
               },
             ),
             SizedBox(height: 20),
+
             LocationPicker(
               onLocationSelected: (locationData) {
                 setState(() {
@@ -875,10 +954,7 @@ Widget _buildConditionItem(String text) {
     );
   }
   
-  Widget _buildDetailsForm() {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-
+  Widget _buildDetailsForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[2],
@@ -890,89 +966,48 @@ Widget _buildConditionItem(String text) {
               style: TextStyle(
                 fontSize: 22, 
                 fontWeight: FontWeight.bold,
-                color: colorScheme.onSurface
+                color: theme.colorScheme.onSurface,
               ),
             ),
             SizedBox(height: 8),
             Text(
               'Informations complémentaires sur l\'événement',
               style: TextStyle(
-                color: colorScheme.onSurface.withOpacity(0.6), 
-                fontSize: 14
+                color: theme.colorScheme.onSurface.withOpacity(0.6), 
+                fontSize: 14,
               ),
             ),
             SizedBox(height: 24),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Prix d\'entrée',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: colorScheme.onSurface
-                  ),
+            TextFormField(
+              controller: _prixEntreeController,
+              keyboardType: TextInputType.number,
+              style: TextStyle(color: theme.colorScheme.onSurface),
+              decoration: InputDecoration(
+                labelText: 'Prix',
+                hintText: 'A renseigner uniquement si pas de ticket',
+                prefixIcon: Icon(Icons.money, color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.dividerTheme.color!),
                 ),
-                SizedBox(height: 12),
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: colorScheme.primary,
-                    inactiveTrackColor: isDarkMode 
-                        ? colorScheme.surfaceContainerHighest 
-                        : Colors.grey[300],
-                    thumbColor: colorScheme.primary,
-                    overlayColor: colorScheme.primary.withOpacity(0.2),
-                    valueIndicatorColor: colorScheme.primary,
-                    thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
-                    overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
-                    valueIndicatorShape: PaddleSliderValueIndicatorShape(),
-                    valueIndicatorTextStyle: TextStyle(
-                      color: colorScheme.onPrimary,
-                      fontSize: 12,
-                    ),
-                  ),
-                  child: Slider(
-                    min: 0,
-                    max: 50000,
-                    divisions: 100,
-                    value: _prixEntree,
-                    label: '${_prixEntree.toStringAsFixed(0)} FCFA',
-                    onChanged: (value) {
-                      setState(() {
-                        _prixEntree = value;
-                      });
-                    },
-                  ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
                 ),
-                Text(
-                  'Prix: ${_prixEntree.toStringAsFixed(0)} FCFA',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: colorScheme.onSurface.withOpacity(0.7),
-                  ),
-                ),
-                if (_prixEntree == 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4.0),
-                    child: Text(
-                      'Mettre 0 pour indiquer que l\'entrée est gratuite',
-                      style: TextStyle(
-                        color: Colors.green,
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ),
-              ],
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4), fontSize: 12),
+              ),
             ),
             SizedBox(height: 20),
-            Text(
-              'Services disponibles', 
-              style: TextStyle(
-                fontWeight: FontWeight.bold, 
-                fontSize: 16,
-                color: colorScheme.onSurface
-              )),
+
+            Text('Services disponibles', 
+                style: TextStyle(
+                  fontWeight: FontWeight.bold, 
+                  fontSize: 16,
+                  color: theme.colorScheme.onSurface,
+                )),
             SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -980,33 +1015,29 @@ Widget _buildConditionItem(String text) {
               children: facilitiesOptions.map((facility) {
                 final isSelected = _facilities.contains(facility);
                 return FilterChip(
-                  label: Text(facility,
+                  label: Text(facility, 
                       style: TextStyle(
                         color: isSelected 
-                            ? colorScheme.primary 
-                            : colorScheme.onSurface)),
+                            ? theme.colorScheme.primary 
+                            : theme.colorScheme.onSurface,
+                      )),
                   selected: isSelected,
                   onSelected: (selected) => setState(() {
                     selected ? _facilities.add(facility) : _facilities.remove(facility);
                   }),
-                  selectedColor: colorScheme.primary.withOpacity(0.2),
-                  checkmarkColor: colorScheme.primary,
-                  backgroundColor: isDarkMode 
-                      ? colorScheme.surfaceContainerHighest 
-                      : Colors.white,
-                  avatar: isSelected 
-                      ? Icon(Icons.check, size: 16, color: colorScheme.primary) 
-                      : null,
+                  selectedColor: theme.colorScheme.primary.withOpacity(0.2),
+                  checkmarkColor: theme.colorScheme.primary,
+                  backgroundColor: theme.cardTheme.color,
+                  avatar: isSelected ? Icon(Icons.check, size: 16) : null,
                 );
               }).toList(),
             ),
             SizedBox(height: 20),
-            Text(
-              'Tags du lieu', 
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: colorScheme.onSurface
-              )),
+            Text('Tags du lieu', 
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.onSurface,
+                )),
             SizedBox(height: 12),
             TagSelectionWidget(
               initialSelectedTags: _tags,
@@ -1023,23 +1054,26 @@ Widget _buildConditionItem(String text) {
     );
   }
   
-  Widget _buildPhotosForm() {
+   Widget _buildPhotosForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[3],
         child: PhotoUpload(
-          key: _photoUploadKey,
-          onImagesChanged: (images, coverIndex) {
+          key: photoUploadKey,
+          initialImageUrls: _imageUrls,
+          initialVideoUrls: _videoUrls,
+          initialCoverIndex: _coverImageIndex,
+          onMediaChanged: (images, videos, coverIndex) {
             setState(() {
               _selectedImages = images;
-              _coverImageIndex = coverIndex;
+              _selectedVideos = videos;
+              _coverImageIndex = coverIndex ?? 0;
             });
           },
-        )
+        ),
       ),
     );
-  }
-}
+  }}
 
 class AnimatedCard extends StatelessWidget {
   final Widget child;
@@ -1048,9 +1082,8 @@ class AnimatedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-
+    final theme = Theme.of(context);
+    
     return TweenAnimationBuilder(
       duration: Duration(milliseconds: 500),
       curve: Curves.easeOutCubic,
@@ -1066,9 +1099,7 @@ class AnimatedCard extends StatelessWidget {
       },
       child: Card(
         elevation: 0,
-        color: isDarkMode 
-            ? colorScheme.surfaceContainerHigh 
-            : Colors.white,
+        color: theme.cardTheme.color,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),

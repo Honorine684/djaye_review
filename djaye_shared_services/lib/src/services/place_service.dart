@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:http/http.dart' as http;
 
 class PlaceService {
   
@@ -24,20 +27,21 @@ Future<DocumentReference<Object?>> addlieu(
   double latitude,
   double longitude,
   double prixEntree,
-  double prixMinimum,
-  double prixMaximum,
+  String numeroTelephone,
   List<String> equipements,
   List<String> images,
+  List<String> videos,
   List<String> tags,
   String photoCouverture,
   String heureOuverture, {
-  int views = 0,
   String etat = "partenaire",
-  bool visibilite = false,
   String disponibiliteMenu = "non disponible",
-  List<String> following = const [],
+  int views = 0,
+  bool visibilite = true,
+  List<String> followers = const [],
 }) async {
   try {
+     final addressDetails = await _getDetailedAddress(latitude, longitude);
     DocumentReference lieuRef = await lieu.add({
       'partenaireId': partenaireId,
       'partenaireNom': partenaireNom,
@@ -46,23 +50,31 @@ Future<DocumentReference<Object?>> addlieu(
       'categorieId': categorieId,
       'categorieNom': categorieNom,
       'adresse': adresse,
-      'ville': ville,
-      'latitude': latitude,
-      'longitude': longitude,
-      'etat': etat,
+      'adresseComplete': addressDetails['fullAddress'],
+      'ville': addressDetails['city'],
+      'quartier': addressDetails['neighbourhood'] ?? addressDetails['suburb'] ?? '',
+      'arrondissement': addressDetails['borough'] ?? '',
+      'codePostal': addressDetails['postcode'] ?? '',
+      'position': GeoPoint(latitude, longitude),
+      'addressComponents': {
+      'road': addressDetails['road'],
+      'quarter': addressDetails['quarter'],
+      'cityDistrict': addressDetails['cityDistrict'],},
       'prixEntree': prixEntree,
-      'prixMinimum': prixMinimum,
-      'prixMaximum': prixMaximum,
-      'equipements': FieldValue.arrayUnion(equipements),
-      'images': FieldValue.arrayUnion(images),
-      'tags': FieldValue.arrayUnion(tags),
+      'numeroTelephone':numeroTelephone,
+      'equipements': equipements, 
+      'images': images,
+      'videos':videos,
+      'tags': tags,
       'photoCouverture': photoCouverture,
       'heureOuverture': heureOuverture,
-      'visibilite': visibilite,
+      'etat': etat,
       'disponibiliteMenu': disponibiliteMenu,
-      'following': following,
-      'views':views,
+      'views': views,
+      'visibilite': visibilite,
+      'followers': followers,
       'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(), 
     });
 
     return lieuRef;
@@ -94,5 +106,30 @@ Future<void> updateLieu(String id, Map<String, dynamic> data) async {
       rethrow;
     }
   }
+   Future<Map<String, dynamic>> _getDetailedAddress(double lat, double lng) async {
+  final response = await http.get(
+    Uri.parse('https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lng&zoom=18&addressdetails=1'),
+    headers: {'User-Agent': 'djaye_pro'},
+  );
+
+  if (response.statusCode == 200) {
+    final data = json.decode(response.body);
+    final address = data['address'];
+    
+    return {
+      'fullAddress': data['display_name'],
+      'city': address['city'] ?? address['town'] ?? address['village'] ?? '',
+      'neighbourhood': address['neighbourhood'],
+      'suburb': address['suburb'],
+      'borough': address['borough'],
+      'postcode': address['postcode'],
+      'road': address['road'],
+      'quarter': address['quarter'],
+      'cityDistrict': address['cityDistrict'],
+    };
+  }
+  throw Exception('Failed to fetch address details');
+}
+
 }
 

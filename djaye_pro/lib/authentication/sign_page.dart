@@ -51,7 +51,7 @@ class _SignupState extends State<Signup> {
           children: [
             SizedBox(height: size.height * 0.05),
             Image.asset(
-              'assets/images/logo.jpeg',
+              'assets/images/logo.png',
               height: size.height * 0.25,
               fit: BoxFit.cover,
             ),

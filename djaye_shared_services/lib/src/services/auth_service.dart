@@ -21,6 +21,7 @@ class Auth {
     String? phone = '',
     String? location = '',
     String? website = '',
+    double solde = 0;
   }) async {
     try {
       if (password.length < 6) {
@@ -45,6 +46,7 @@ class Auth {
           'phone': phone,
           'location': location,
           'website': website,
+          'solde':solde,
           'timestamp': Timestamp.now(),
         });
 
@@ -100,7 +102,7 @@ class Auth {
             firstName: googleUser.displayName?.split(' ').first ?? 'Utilisateur',
             lastName: googleUser.displayName?.split(' ').skip(1).join(' ') ?? '',
             avatar: googleUser.photoUrl ?? '',
-            role: role, // ✅ ici
+            role: role, 
           );
         }
 
@@ -126,6 +128,7 @@ class Auth {
     String? phone = '',
     String? location = '',
     String? website = '',
+    double solde = 0;
   }) async {
     try {
       await firestore.collection('users').doc(userID).set({
@@ -137,6 +140,7 @@ class Auth {
         'phone': phone,
         'location': location,
         'website': website,
+        'solde':solde,
         'timestamp': Timestamp.now(),
       });
 

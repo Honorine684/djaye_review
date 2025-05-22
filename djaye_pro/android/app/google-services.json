@@ -1,0 +1,126 @@
+{
+  "project_info": {
+    "project_number": "418628532458",
+    "project_id": "djaye-3161c",
+    "storage_bucket": "djaye-3161c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:418628532458:android:cd07a75aef453eed24bf93",
+        "android_client_info": {
+          "package_name": "com.example.djaye"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "418628532458-j0auuvs0psbn8jkhgirjeeguptguohlg.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATxCNOv6cyjYrW6zr3rCmiZNB0ohew-ms"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "418628532458-j0auuvs0psbn8jkhgirjeeguptguohlg.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "418628532458-1nfmjc9btsco48eniidcd9dsmalirk6l.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.djayePlus"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:418628532458:android:a8af00c9cbf8649024bf93",
+        "android_client_info": {
+          "package_name": "com.example.djaye_plus"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "418628532458-69renjhc292mfphtntbrq2qc2iahqike.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.djaye_plus",
+            "certificate_hash": "fbb020dc0c51afd5728085074aecba979369121c"
+          }
+        },
+        {
+          "client_id": "418628532458-j0auuvs0psbn8jkhgirjeeguptguohlg.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATxCNOv6cyjYrW6zr3rCmiZNB0ohew-ms"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "418628532458-j0auuvs0psbn8jkhgirjeeguptguohlg.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "418628532458-1nfmjc9btsco48eniidcd9dsmalirk6l.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.djayePlus"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:418628532458:android:61fe202f15d7526924bf93",
+        "android_client_info": {
+          "package_name": "com.example.djaye_pro"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "418628532458-j0auuvs0psbn8jkhgirjeeguptguohlg.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATxCNOv6cyjYrW6zr3rCmiZNB0ohew-ms"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "418628532458-j0auuvs0psbn8jkhgirjeeguptguohlg.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "418628532458-1nfmjc9btsco48eniidcd9dsmalirk6l.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.djayePlus"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

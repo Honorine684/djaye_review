@@ -22,8 +22,6 @@ class EventService {
     String description,
     String lieuId,
     String lieuNom,
-    double latitude,
-    double longitude,
     String adresse,
     String ville,
     String categorieId,
@@ -33,13 +31,16 @@ class EventService {
     double prixEntree,
     List<String> equipements,
     List<String> images,
+    List<String> videos,
     List<String> tags,
     String photoCouverture,
+    GeoPoint position,
     {
+      
       String etat = "partenaire",
       bool visibilite = false,
       String disponibiliteTicket = "non disponible",
-      int views = 0
+      int views = 0,
     }
   ) async {
     try {
@@ -50,8 +51,6 @@ class EventService {
         'description': description,
         'lieuId': lieuId,
         'lieuNom': lieuNom,
-        'latitude': latitude,
-        'longitude': longitude,
         'adresse': adresse,
         'ville': ville,
         'categorieId': categorieId,
@@ -59,15 +58,18 @@ class EventService {
         'dateDebut': dateDebut,
         'dateFin': dateFin,
         'prixEntree': prixEntree,
-        'equipements': FieldValue.arrayUnion(equipements),
-        'tags': FieldValue.arrayUnion(tags),
-        'images': FieldValue.arrayUnion(images),
+        'equipements': equipements,
+        'images': images,
+        'videos':videos,
+        'tags':tags,
         'photoCouverture': photoCouverture,
+        'position': position,
         'etat': etat,
         'visibilite':visibilite,
-        'disponibiliteTicket':disponibiliteTicket,
         'views':views,
+        'disponibiliteTicket':disponibiliteTicket,
         'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(), 
       });
       return eventRef;
     } catch (e) {

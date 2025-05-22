@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/add_lieu/add_lieu.dart';
+import 'package:djaye_pro/add_lieu/choice_menu_save.dart';
 import 'package:djaye_pro/add_lieu/edit_location.dart';
 import 'package:djaye_pro/add_lieu/location_details.dart';
-import 'package:djaye_pro/menu/menu_form.dart';
 import 'package:djaye_pro/menu/menu_list.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +23,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
   List<QueryDocumentSnapshot> _filteredLocations = [];
   bool _isLoading = true;
   String? _errorMessage;
+  final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
@@ -96,7 +97,9 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
     
-    return Scaffold(
+    return ScaffoldMessenger(
+      key:scaffoldMessengerKey ,
+      child: Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: theme.appBarTheme.backgroundColor,
@@ -267,7 +270,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
         tooltip: 'Ajouter un lieu',
         child: const Icon(Icons.add),
       ),
-    );
+    ));
   }
 
   Widget _buildLocationCard({
@@ -294,7 +297,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
     final secondaryTextColor = theme.colorScheme.onSurface.withOpacity(0.7);
     
     return GestureDetector(
-      onTap: () => _viewLocationDetails(id),
+      onTap: () => _viewLocationDetailsAlternative(id),
       child: Card(
         color: cardColor,
         elevation: 4,
@@ -455,7 +458,7 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => MenuEditorScreen(id), 
+                                builder: (_) => MenuChoicePage(lieuId: id,), 
                               ),
                             ).then((_) => _loadLocations());
                           }
@@ -517,46 +520,70 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
     ).then((_) => _loadLocations());
   }
 
-  void _viewLocationDetails(String id) async {
-    try {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => const Center(child: CircularProgressIndicator()),
-      );
+  
+  void _viewLocationDetailsAlternative(String id) async {
+  try {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
 
-      final locationData = await PlaceService().getLieuById(id);
-      
-      if (!mounted) return;
-      Navigator.of(context).pop();
+    final doc = await FirebaseFirestore.instance.collection('lieux').doc(id).get();
+    
+    if (!mounted) return;
+    Navigator.of(context).pop();
 
-      if (locationData != null) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => LocationDetailScreen(location: locationData),
-          ),
-        ).then((_) => _loadLocations());
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Ce lieu n\'existe pas ou a été supprimé'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      Navigator.of(context).pop();
+    if (doc.exists) {
+      final locationData = doc.data() as Map<String, dynamic>;
+      locationData['id'] = doc.id; 
       
+      print('=== DONNÉES RÉCUPÉRÉES (ALTERNATIVE) ===');
+      print('ID: $id');
+      print('Données complètes: $locationData');
+      print('Nom: ${locationData['nom']}');
+      print('Description: ${locationData['description']}');
+      print('Catégorie: ${locationData['categorieNom']}');
+      print('Ville: ${locationData['ville']}');
+      print('Adresse: ${locationData['adresse']}');
+      print('Téléphone: ${locationData['numeroTelephone']}');
+      print('Horaires: ${locationData['heureOuverture']}');
+      print('Prix: ${locationData['prixEntree']}');
+      print('Menu: ${locationData['disponibiliteMenu']}');
+      print('Images: ${locationData['images']}');
+      print('Vidéos: ${locationData['videos']}');
+      print('Équipements: ${locationData['equipements']}');
+      print('Tags: ${locationData['tags']}');
+      print('=======================================');
+      
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LocationDetailScreen(location: locationData),
+        ),
+      ).then((_) => _loadLocations());
+    } else {
+      print('ERROR: Document n\'existe pas pour l\'ID: $id');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Erreur: ${e.toString()}'),
+        const SnackBar(
+          content: Text('Ce lieu n\'existe pas ou a été supprimé'),
           backgroundColor: Colors.red,
         ),
       );
     }
+  } catch (e) {
+    print('ERROR dans _viewLocationDetailsAlternative: $e');
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Erreur: ${e.toString()}'),
+        backgroundColor: Colors.red,
+      ),
+    );
   }
+}
 
   void _deleteLocation(String id) {
     showDialog(
@@ -569,38 +596,32 @@ class LocationManagementScreenState extends State<LocationManagementScreen> {
             onPressed: () => Navigator.pop(context),
             child: const Text("Annuler"),
           ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              try {
-                await PlaceService().deleteLocation(id);
-                
-                // Rafraîchir la liste après suppression
-                _loadLocations();
-                
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text("Lieu supprimé avec succès"),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-              } catch (e) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text("Erreur lors de la suppression: $e"),
-                    backgroundColor: Colors.red,
-                  ),
-                );
-              }
-            },
-            child: const Text(
-              "Supprimer",
-              style: TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+                 TextButton(
+          onPressed: () async {
+            Navigator.pop(context);
+            try {
+              await PlaceService().deleteLocation(id);
+              _loadLocations();
+              
+              scaffoldMessengerKey.currentState?.showSnackBar(
+                const SnackBar(
+                  content: Text("Lieu supprimé avec succès"),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            } catch (e) {
+              scaffoldMessengerKey.currentState?.showSnackBar(
+                SnackBar(
+                  content: Text("Erreur lors de la suppression: $e"),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
+          },
+          child: const Text("Supprimer", style: TextStyle(color: Colors.red)),
+        ),
+      ],
+    ),
+  );
+}
 }

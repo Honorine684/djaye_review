@@ -25,6 +25,8 @@ export 'src/services/cloudinary_service.dart';
 export 'src/services/place_service.dart';
 export 'src/services/promotion_service.dart';
 export 'src/services/chat_service.dart';
+export 'src/services/storage_service.dart';
+
 
 
 

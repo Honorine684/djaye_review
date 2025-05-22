@@ -4,7 +4,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 
-
 class ConnexionPage extends StatefulWidget {
   const ConnexionPage({super.key});
 
@@ -32,7 +31,7 @@ class _ConnexionpageState extends State<ConnexionPage> {
           children: [
             SizedBox(height: size.height * 0.05),
             Image.asset(
-             'assets/images/logo.jpeg',
+              'assets/images/logo.png',
               height: size.height * 0.25,
               fit: BoxFit.cover,
             ),
@@ -118,13 +117,15 @@ class _ConnexionpageState extends State<ConnexionPage> {
                                 await Auth().signinWithEmailAndPassword(
                                     email.text, passWord.text);
                                 Navigator.pushReplacement(
-          context, 
-          MaterialPageRoute(builder: (context) => const MainScreen())
-        );
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (context) =>
+                                            const MainScreen()));
                               } on FirebaseAuthException catch (e) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text(e.message ?? 'Erreur de connexion'),
+                                    content: Text(
+                                        e.message ?? 'Erreur de connexion'),
                                     backgroundColor: Colors.red,
                                   ),
                                 );
@@ -169,45 +170,42 @@ class _ConnexionpageState extends State<ConnexionPage> {
               ],
             ),
             const SizedBox(height: 24),
-                   SizedBox(
-  height: 50,
-  child: OutlinedButton(
-    onPressed: () async {
-      
-      try {
-        await Auth().signInWithGoogle(role: 'partenaire');
+            SizedBox(
+              height: 50,
+              child: OutlinedButton(
+                onPressed: () async {
+                  try {
+                    await Auth().signInWithGoogle(role: 'partenaire');
 
-
-        Navigator.pushReplacement(
-          context, 
-          MaterialPageRoute(builder: (context) => const MainScreen())
-        );
-      } catch (e) {
-        print("voici le probleme $e");
-  
-      }
-    },
-    style: OutlinedButton.styleFrom(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      side: BorderSide(color: Colors.grey.shade300),
-    ),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Image.asset(
-          'assets/images/google_logo.png', 
-          height: 24,
-          width: 24,
-        ),
-        const SizedBox(width: 10),
-        const Text('Connexion avec Google'),
-      ],
-    ),
-  ),
-),
+                    Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => const MainScreen()));
+                  } catch (e) {
+                    print("voici le probleme $e");
+                  }
+                },
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  side: BorderSide(color: Colors.grey.shade300),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset(
+                      'assets/images/google_logo.png',
+                      height: 24,
+                      width: 24,
+                    ),
+                    const SizedBox(width: 10),
+                    const Text('Connexion avec Google'),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,

@@ -441,103 +441,55 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                     ],
                   ),
                   SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(Icons.calendar_today,
-                          size: 16, 
-                          color: theme.colorScheme.onSurface.withOpacity(0.6)),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          'Du $formattedDateDebut',
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurface.withOpacity(0.6),
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(Icons.calendar_today,
-                          size: 16, 
-                          color: theme.colorScheme.onSurface.withOpacity(0.6)),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          'Au $formattedDateFin',
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurface.withOpacity(0.6),
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(Icons.monetization_on,
-                          size: 16, 
-                          color: theme.colorScheme.onSurface.withOpacity(0.6)),
-                      SizedBox(width: 4),
-                      Text(
-                        prix > 0 ? '$prix FCFA' : 'Gratuit',
-                        style: TextStyle(
-                          color: prix > 0 
-                              ? theme.colorScheme.onSurface 
-                              : Colors.green.shade600,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 16),
-                  Row(
+ Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      IconButton(
-                        icon: Icon(
-                          Icons.edit, 
-                          size: 16,
-                          color: theme.colorScheme.primary,
-                        ),
-                        onPressed: () {
-                          Navigator.push(context, MaterialPageRoute(builder: (context)=> EditEvent(eventId: id,)));
-                        },
-                      ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.delete, 
-                          size: 16,
-                          color: theme.colorScheme.error,
-                        ),
-                        onPressed: () {
-                          _showDeleteConfirmationDialog(id);
-                        },
-                      ),
-                      IconButton(
+                      OutlinedButton.icon(
                         icon: Icon(
                           disponibiliteTicket == 'disponible'
-                              ? Icons.confirmation_num
+                              ? Icons.confirmation_num_outlined
                               : Icons.add_circle_outline,
-                          size: 16,
+                          size: 15,
                           color: disponibiliteTicket == 'disponible'
-                              ? Colors.green.shade600
-                              : theme.colorScheme.primary,
+                              ? Colors.green.shade700
+                              : Theme.of(context).colorScheme.primary,
                         ),
-                        tooltip: disponibiliteTicket == 'disponible'
-                            ? 'Voir les tickets'
-                            : 'Créer un ticket',
+                        label: Text(
+                          disponibiliteTicket == 'disponible'
+                              ? 'Voir tickets'
+                              : 'Ajouter ticket',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: disponibiliteTicket == 'disponible'
+                                ? Colors.green.shade700
+                                : Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(
+                            color: disponibiliteTicket == 'disponible'
+                                ? Colors.green.shade300
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .primary
+                                    .withOpacity(0.5),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          backgroundColor: disponibiliteTicket == 'disponible'
+                              ? Colors.green.shade50
+                              : Colors.transparent,
+                        ),
                         onPressed: () {
                           if (disponibiliteTicket == 'disponible') {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => TicketsListScreen(eventId: id),
+                                builder: (context) =>
+                                    TicketsListScreen(eventId: id),
                               ),
                             );
                           } else {
@@ -551,8 +503,42 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
                           }
                         },
                       ),
+                      SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        icon: Icon(Icons.edit, size: 20),
+                        label: Text(''),
+                        onPressed: () {
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) =>
+                                      EditEvent(eventId: id)));
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor:
+                              Theme.of(context).colorScheme.primary,
+                          side: BorderSide(
+                              color: Theme.of(context).colorScheme.primary),
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        icon: Icon(Icons.delete, size: 20),
+                        label: Text(''),
+                        onPressed: () {
+                          _showDeleteConfirmationDialog(id);
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.red,
+                          side: BorderSide(color: Colors.red),
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                      ),
                     ],
-                  )
+                  ),
                 ],
               ),
             ),

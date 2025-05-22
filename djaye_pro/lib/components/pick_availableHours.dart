@@ -208,7 +208,7 @@ class PickavailablehoursState extends State<Pickavailablehours> {
                             padding: const EdgeInsets.all(8.0),
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF228B22),
+                                backgroundColor: const Color(0xFFE94D97),
                                 foregroundColor: Colors.white,
                                 minimumSize: const Size(double.infinity, 40),
                               ),
@@ -248,7 +248,7 @@ class PickavailablehoursState extends State<Pickavailablehours> {
                     const SizedBox(height: 16),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF228B22),
+                        backgroundColor:const Color(0xFFE94D97),
                         foregroundColor: Colors.white,
                         minimumSize: const Size(double.infinity, 50),
                       ),
@@ -301,7 +301,7 @@ class PickavailablehoursState extends State<Pickavailablehours> {
                     },
                     child: Text(
                       _formatTime(start),
-                      style: const TextStyle(color: Color(0xFF228B22)),
+                      style: const TextStyle(color: Color(0xFFE94D97)),
                     ),
                   ),
                 ),
@@ -321,7 +321,7 @@ class PickavailablehoursState extends State<Pickavailablehours> {
                     },
                     child: Text(
                       _formatTime(end),
-                      style: const TextStyle(color: Color(0xFF228B22)),
+                      style: const TextStyle(color: Color(0xFFE94D97)),
                     ),
                   ),
                 ),
@@ -335,7 +335,7 @@ class PickavailablehoursState extends State<Pickavailablehours> {
               ),
               TextButton(
                 child: const Text('Valider',
-                    style: TextStyle(color: Color(0xFF228B22))),
+                    style: TextStyle(color: Color(0xFFE94D97))),
                 onPressed: () {
                   Navigator.pop(context, true);
                 },
@@ -379,7 +379,7 @@ class PickavailablehoursState extends State<Pickavailablehours> {
               labelText: 'Horaires d\'ouverture',
               hintText: 'ex: Lundi: 8h-12h, 14h-18h | Mardi: 9h-17h',
               suffixIcon: IconButton(
-                icon: const Icon(Icons.access_time, color: Color(0xFF228B22)),
+                icon: const Icon(Icons.access_time, color: Color(0xFFE94D97)),
                 onPressed: () =>
                     _showHoursPicker(context).then((_) => _updateField()),
               ),
@@ -390,7 +390,7 @@ class PickavailablehoursState extends State<Pickavailablehours> {
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide:
-                    const BorderSide(color: Color(0xFF228B22), width: 2),
+                    const BorderSide(color: Color(0xFFE94D97), width: 2),
               ),
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

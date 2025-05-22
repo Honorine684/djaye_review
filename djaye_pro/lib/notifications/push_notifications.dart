@@ -5,10 +5,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:googleapis_auth/auth_io.dart' as auth;
 import 'package:http/http.dart' as http;
 import 'package:djaye_shared_services/djaye_shared_services.dart';
-
+import 'package:googleapis_auth/auth_io.dart' as auth;
 
 class PushNotification {
   String? fcmToken;
@@ -136,7 +135,7 @@ void _handleNotificationClick(RemoteMessage message) {
   // Obtenir un token d'accès Firebase
   Future<String> _getAccessToken() async {
     final serviceAccountJson = jsonDecode(
-      await rootBundle.loadString('assets/keys/djaye-cef95-5c4df6df0017.json'),
+      await rootBundle.loadString('assets/keys/djaye-3161c-ceeccaf0d617.json'),
     );
 
     List<String> scopes = [
@@ -166,7 +165,7 @@ void _handleNotificationClick(RemoteMessage message) {
     }
 
     final response = await http.post(
-      Uri.parse('https://fcm.googleapis.com/v1/projects/djaye-cef95/messages:send'),
+      Uri.parse('https://fcm.googleapis.com/v1/projects/djaye-3161c/messages:send'),
       headers: {
         "Content-Type": "application/json",
         "Authorization": "Bearer ${await _getAccessToken()}",
@@ -198,30 +197,19 @@ void _handleNotificationClick(RemoteMessage message) {
   }
 }
     Future<void> updateUserFCMToken() async {
-  String? userId = FirebaseAuth.instance.currentUser?.uid;
-  
-  if (userId == null) {
-    print("Impossible de mettre à jour le token FCM: aucun utilisateur connecté");
-    return;
-  }
-  
-  String? token = await FirebaseMessaging.instance.getToken();
-  
-  final userDocRef = FirebaseFirestore.instance.collection('users').doc(userId);
-  
-  final docSnapshot = await userDocRef.get();
-  
-  if (docSnapshot.exists) {
-    await userDocRef.update({
+  try {
+    String? userId = FirebaseAuth.instance.currentUser?.uid;
+    
+    String? token = await FirebaseMessaging.instance.getToken();
+    
+    await FirebaseFirestore.instance.collection('users').doc(userId).set({
       'fcmToken': token,
-    });
-  } else {
-    await userDocRef.set({
-      'fcmToken': token,
-    });
+    }, SetOptions(merge: true));
+    
+    print("FCM Token mis à jour : $token");
+  } catch (e) {
+    print("Erreur lors de la mise à jour du token FCM : $e");
   }
-  
-  print("FCM Token mis à jour : $token");
 }
   Future<void> storeNotificationForLater(
   String userId,
