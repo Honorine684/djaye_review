@@ -1,4 +1,4 @@
-import 'package:djaye_pro/chats/discussions.dart';
+import 'package:djaye_pro/chats/discussions_list.dart';
 import 'package:djaye_pro/pages/dashboard_page.dart';
 import 'package:djaye_pro/pages/vue_ensemble.dart';
 import 'package:djaye_pro/profil/page_profil.dart';
@@ -94,9 +94,6 @@ class MainScreenState extends State<MainScreen> {
                   selectedColor: theme.colorScheme.primary,
                   unSelectedColor: theme.colorScheme.onSurface.withOpacity(0.5),
                   title: Text('Home', style: TextStyle(color: theme.colorScheme.onSurface)),
-                  showBadge: true,
-                  badgeColor: theme.colorScheme.primaryContainer,
-                  badgePadding: const EdgeInsets.only(left: 4, right: 4),
                 ),
                 BottomBarItem(
                   icon: Icon(Icons.star_border_rounded, color: theme.colorScheme.onSurface.withOpacity(0.7)),
@@ -175,7 +172,7 @@ class MainScreenState extends State<MainScreen> {
               children: [
                 const DashboardPage(), 
                 const UserContentPage(), 
-                DiscussionsList(),
+                PartnerAdminChatScreen(),
                 const ProfilePage() 
               ],
             ),

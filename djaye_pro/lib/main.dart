@@ -8,6 +8,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart'; 
+import 'package:djaye_shared_services/djaye_shared_services.dart';
 
 
 
@@ -35,6 +36,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider(create: (_) => StorageService()),
         Provider<PushNotification>.value(value: pushNotificationService),
       ],
       child: const MyApp(),

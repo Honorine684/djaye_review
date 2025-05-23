@@ -377,7 +377,7 @@ class _PromotionManagerState extends State<PromotionManager> {
             ...snapshot.data!.docs.map((doc) {
               final data = doc.data() as Map<String, dynamic>;
               return _buildPromotionCard(doc.id, data);
-            }).toList(),
+            }),
           ],
         );
       },

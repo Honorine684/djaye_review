@@ -53,6 +53,9 @@ class _ChatBubbleState extends State<ChatBubble> {
       }
     }
 
+    Color primaryColor = Theme.of(context).colorScheme.primary;
+    Color secondaryColor = Theme.of(context).colorScheme.secondary;
+
     return GestureDetector(
       onTap: closeReactionsAndOptions,
       behavior: HitTestBehavior.translucent,
@@ -87,18 +90,26 @@ class _ChatBubbleState extends State<ChatBubble> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: isMe ? Color(0xFF296e48) : Colors.white,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: isMe 
+                              ? [primaryColor, primaryColor.withOpacity(0.8)]
+                              : [Colors.white, Colors.white.withOpacity(0.9)],
+                        ),
                         borderRadius: BorderRadius.only(
-                          topLeft: const Radius.circular(15),
-                          topRight: const Radius.circular(15),
-                          bottomLeft: isMe ? const Radius.circular(15) : Radius.zero,
-                          bottomRight: isMe ? Radius.zero : const Radius.circular(15),
+                          topLeft: const Radius.circular(18),
+                          topRight: const Radius.circular(18),
+                          bottomLeft: isMe ? const Radius.circular(18) : Radius.zero,
+                          bottomRight: isMe ? Radius.zero : const Radius.circular(18),
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.05),
-                            blurRadius: 5,
-                            offset: const Offset(0, 1),
+                            color: isMe 
+                                ? primaryColor.withOpacity(0.3)
+                                : Colors.grey.withOpacity(0.2),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
                           )
                         ],
                       ),
@@ -108,18 +119,34 @@ class _ChatBubbleState extends State<ChatBubble> {
                           Text(
                             data["messageText"],
                             style: TextStyle(
-                              color: isMe ? Colors.white : Colors.black,
+                              color: isMe ? Colors.white : Colors.black87,
                               fontSize: 16,
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            formattedTime,
-                            style: TextStyle(
-                              color: isMe ? Colors.white.withOpacity(0.7) : Colors.black.withOpacity(0.5),
-                              fontSize: 10,
-                            ),
-                            textAlign: TextAlign.right,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text(
+                                formattedTime,
+                                style: TextStyle(
+                                  color: isMe 
+                                      ? Colors.white.withOpacity(0.7) 
+                                      : Colors.black54,
+                                  fontSize: 10,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              if (isMe)
+                                Icon(
+                                  data["readBy"]?.length > 1 
+                                      ? Icons.done_all 
+                                      : Icons.done,
+                                  size: 14,
+                                  color: Colors.white.withOpacity(0.7),
+                                )
+                            ],
                           ),
                         ],
                       ),
@@ -226,7 +253,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                     },
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: const [
+                      children: [
                         Icon(Icons.delete, color: Colors.red, size: 18),
                         SizedBox(width: 5),
                         Text(

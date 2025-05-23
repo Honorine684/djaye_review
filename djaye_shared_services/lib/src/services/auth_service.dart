@@ -21,7 +21,7 @@ class Auth {
     String? phone = '',
     String? location = '',
     String? website = '',
-    double solde = 0;
+    double solde = 0,
   }) async {
     try {
       if (password.length < 6) {
@@ -128,7 +128,7 @@ class Auth {
     String? phone = '',
     String? location = '',
     String? website = '',
-    double solde = 0;
+    double solde = 0,
   }) async {
     try {
       await firestore.collection('users').doc(userID).set({
