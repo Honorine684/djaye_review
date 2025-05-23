@@ -62,7 +62,7 @@ class PlaceService {
       'addressComponents': {
       'road': addressDetails['road'],
       'quarter': addressDetails['quarter'],
-      'cityDistrict': addressDetails['cityDistrict'],
+      'cityDistrict': addressDetails['cityDistrict']},
       'prixEntree': prixEntree,
       'numeroTelephone':numeroTelephone,
       'equipements': equipements, 
@@ -80,7 +80,7 @@ class PlaceService {
       'followers': followers,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(), 
-    }});
+    });
 
     return lieuRef;
   } catch (e) {

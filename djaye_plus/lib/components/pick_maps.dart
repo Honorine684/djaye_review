@@ -369,21 +369,28 @@ class _PickmapsState extends State<Pickmaps>
           Positioned(
             bottom: 20,
             right: 20,
-            child: FloatingActionButton(
-              onPressed: () {
-  final addressDetails = {
-    'latitude': latitude,
-    'longitude': longitude,
-    'adresseComplete': locationAddress,
-    'ville': _extractCityFromAddress(locationAddress),
-    'quartier': _extractQuartierFromAddress(locationAddress),
-  };
+            child:FloatingActionButton(
+  onPressed: () {
+    // Extraire l'adresse principale (sans la ville et le pays)
+    String mainAddress = _extractAddressFromFull(locationAddress);
+    String cityName = _extractCityFromAddress(locationAddress);
+    
+    final addressDetails = {
+      'latitude': latitude,
+      'longitude': longitude,
+      'adresse': mainAddress, // Adresse principale
+      'ville': cityName, // Ville extraite
+      'quartier': _extractQuartierFromAddress(locationAddress),
+      'adresseComplete': locationAddress, // Adresse complète pour référence
+    };
 
-  widget.onDataChanged(addressDetails);
-  Navigator.pop(context);
-},
-              child: const Icon(Icons.check),
-            ),
+    print("Données envoyées: $addressDetails"); // Pour debug
+    
+    widget.onDataChanged(addressDetails);
+    Navigator.pop(context);
+  },
+  child: const Icon(Icons.check),
+),
           ),
         ],
       ),
@@ -404,4 +411,39 @@ class _PickmapsState extends State<Pickmaps>
   if (parts.length > 1) return parts[0].trim(); 
   return '';
 }
+String _extractMainAddress(String fullAddress) {
+  List<String> parts = fullAddress.split(',');
+  
+  if (parts.isEmpty) return fullAddress;
+  
+  // Enlever les parties qui sont clairement ville/pays
+  List<String> addressParts = [];
+  final excludeKeywords = ['bénin', 'benin', 'ouest africain', 'afrique'];
+  final cityKeywords = ['cotonou', 'porto-novo', 'parakou', 'abomey', 'bohicon'];
+  
+  for (int i = 0; i < parts.length && addressParts.length < 2; i++) {
+    String part = parts[i].trim().toLowerCase();
+    
+    bool isExcluded = excludeKeywords.any((keyword) => part.contains(keyword));
+    bool isCity = cityKeywords.any((keyword) => part.contains(keyword));
+    
+    if (!isExcluded && !isCity) {
+      addressParts.add(parts[i].trim());
+    }
+  }
+  
+  return addressParts.isNotEmpty ? addressParts.join(', ') : parts.first.trim();
+}
+String _extractAddressFromFull(String fullAddress) {
+  List<String> parts = fullAddress.split(',');
+  
+  // Prendre les 2-3 premières parties comme adresse principale
+  if (parts.length >= 2) {
+    return parts.take(2).join(', ').trim();
+  }
+  
+  return fullAddress;
+}
+
+
 }

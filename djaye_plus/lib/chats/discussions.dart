@@ -1,499 +1,746 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye_plus/chats/chat_page.dart';
-import 'package:djaye_plus/providers/theme_provider.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+
+import 'package:djaye_plus/components/shared_item_bubble.dart';
+import 'package:djaye_plus/notification/message_notification.dart';
+import 'package:djaye_plus/notification/notification_model.dart';
+import 'package:djaye_plus/pages/add_event/event_details.dart';
+import 'package:djaye_plus/pages/add_lieu/location_details.dart';
 import 'package:flutter/material.dart';
-import 'package:icons_plus/icons_plus.dart';
-import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
-class DiscussionsList extends StatefulWidget {
-  const DiscussionsList({super.key});
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+
+import 'package:timeago/timeago.dart' as timeago;
+
+class ChatScreen extends StatefulWidget {
+  final String receiverUserId;
+  final String receiverUserName;
+  final String? receiverPhotoUrl;
+  final bool isOnline;
+
+  const ChatScreen({
+    super.key,
+    required this.receiverUserId,
+    required this.receiverUserName,
+    this.receiverPhotoUrl,
+    this.isOnline = false,
+  });
 
   @override
-  State<DiscussionsList> createState() => _DiscussionsListState();
+  _ChatScreenState createState() => _ChatScreenState();
 }
 
-class _DiscussionsListState extends State<DiscussionsList> {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+class _ChatScreenState extends State<ChatScreen> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final TextEditingController _searchController = TextEditingController();
-  String _searchQuery = '';
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  
+  late NotificationService _notificationService;
+
+  String? _chatRoomId;
+  bool _isLoading = true;
+  bool _isSending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+   _notificationService = await NotificationService.initialize();
+    
+    await _findOrCreateChatRoom();
+    setState(() {
+      _isLoading = false;
+    });
+    _markMessagesAsRead();
+
+    
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _findOrCreateChatRoom() async {
+    final currentUserId = _auth.currentUser?.uid;
+    if (currentUserId == null) return;
+
+    try {
+      
+      final querySnapshot = await _firestore
+          .collection('chat_rooms')
+          .where('participants', arrayContains: currentUserId)
+          .get();
+
+      String? existingChatRoomId;
+
+      for (var doc in querySnapshot.docs) {
+        final List<String> participants = List<String>.from(doc.data()['participants'] ?? []);
+        if (participants.contains(widget.receiverUserId)) {
+          existingChatRoomId = doc.id;
+          break;
+        }
+      }
+
+      if (existingChatRoomId != null) {
+        setState(() {
+          _chatRoomId = existingChatRoomId;
+        });
+      } else {
+        
+        final chatRoomRef = _firestore.collection('chat_rooms').doc();
+        final currentUserDoc = await _firestore.collection('users').doc(currentUserId).get();
+        final currentUserData = currentUserDoc.data() ?? {};
+        
+        final String currentUserName = currentUserData['pseudo'] ?? 
+                                      '${currentUserData['prenom'] ?? ''} ${currentUserData['nom'] ?? ''}'.trim();
+
+        await chatRoomRef.set({
+          'participants': [currentUserId, widget.receiverUserId],
+          'participantRoles': {
+            currentUserId: 'user',
+            widget.receiverUserId: 'user',
+          },
+          'participantNames': {
+            currentUserId: currentUserName,
+            widget.receiverUserId: widget.receiverUserName,
+          },
+          'participantPhotos': {
+            currentUserId: currentUserData['photo'] ?? '',
+            widget.receiverUserId: widget.receiverPhotoUrl ?? '',
+          },
+          'createdAt': FieldValue.serverTimestamp(),
+          'lastActivity': FieldValue.serverTimestamp(),
+          'isGroup': false,
+        });
+
+        setState(() {
+          _chatRoomId = chatRoomRef.id;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors de la recherche/création de salle de chat: $e');
+    }
+  }
+
+Future<void> _sendMessage() async {
+  if (_chatRoomId == null || _messageController.text.trim().isEmpty || _isSending) {
+    return;
+  }
+
+  final messageText = _messageController.text.trim();
+  _messageController.clear();
+
+  setState(() {
+    _isSending = true;
+  });
+
+  try {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) return;
+
+    final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+    if (!userDoc.exists) return;
+
+    final userData = userDoc.data()!;
+    final String userName = userData['pseudo'] ?? 
+                          '${userData['prenom'] ?? ''} ${userData['nom'] ?? ''}'.trim();
+
+    // Envoyer le message normalement
+    await _firestore
+        .collection('chat_rooms')
+        .doc(_chatRoomId)
+        .collection('messages')
+        .add({
+      'senderId': currentUser.uid,
+      'senderName': userName,
+      'receiverId': widget.receiverUserId,
+      'messageText': messageText,
+      'timestamp': FieldValue.serverTimestamp(),
+      'type': 'text',
+      'readBy': [currentUser.uid],
+    });
+
+    // Mettre à jour la dernière activité
+    await _firestore.collection('chat_rooms').doc(_chatRoomId).update({
+      'lastActivity': FieldValue.serverTimestamp(),
+      'lastMessage': {
+        'senderId': currentUser.uid,
+        'text': messageText,
+        'timestamp': FieldValue.serverTimestamp(),
+        'type': 'text',
+        'readBy': [currentUser.uid],
+      },
+    });
+
+    final messageNotificationHandler = await MessageNotificationHandler.initialize();
+    await messageNotificationHandler.sendMessageNotificationIfNeeded(
+      chatRoomId: _chatRoomId!,
+      receiverId: widget.receiverUserId,
+      messageText: messageText,
+      contentType: 'text',
+    );
+
+    if (mounted) {
+      _scrollToBottom();
+    }
+  } catch (e) {
+    print('Erreur lors de l\'envoi du message: $e');
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Échec de l\'envoi du message')),
+      );
+    }
+  } finally {
+    if (mounted) {
+      setState(() {
+        _isSending = false;
+      });
+    }
+  }
+}
+
+void _scrollToBottom() {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  });
+}
+
+Future<void> shareItem({
+  required String itemType,
+  required String itemId,
+  required String itemName,
+  String? itemImageUrl,
+  String? messageText,
+}) async {
+  if (_chatRoomId == null || _isSending) {
+    return;
+  }
+
+  setState(() {
+    _isSending = true;
+  });
+
+  try {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) return;
+
+    final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+    if (!userDoc.exists) return;
+
+    final userData = userDoc.data()!;
+    final String userName = userData['pseudo'] ?? 
+                          '${userData['prenom'] ?? ''} ${userData['nom'] ?? ''}'.trim();
+
+    // Créer les données de partage
+    final shareData = {
+      'itemType': itemType, // 'place' ou 'event'
+      'itemId': itemId,
+      'itemName': itemName,
+      'itemImageUrl': itemImageUrl,
+    };
+
+    // Ajouter le message de partage
+    await _firestore
+        .collection('chat_rooms')
+        .doc(_chatRoomId)
+        .collection('messages')
+        .add({
+      'senderId': currentUser.uid,
+      'senderName': userName,
+      'receiverId': widget.receiverUserId,
+      'messageText': messageText ?? '',
+      'timestamp': FieldValue.serverTimestamp(),
+      'type': 'share',
+      'shareData': shareData,
+      'readBy': [currentUser.uid],
+    });
+
+    // Mettre à jour la dernière activité
+    await _firestore.collection('chat_rooms').doc(_chatRoomId).update({
+      'lastActivity': FieldValue.serverTimestamp(),
+      'lastMessage': {
+        'senderId': currentUser.uid,
+        'text': itemType == 'place' ? 'A partagé un lieu avec vous' : 'A partagé un événement avec vous',
+        'timestamp': FieldValue.serverTimestamp(),
+        'type': 'share',
+        'readBy': [currentUser.uid],
+      },
+    });
+
+    final messageNotificationHandler = await MessageNotificationHandler.initialize();
+    await messageNotificationHandler.sendMessageNotificationIfNeeded(
+      chatRoomId: _chatRoomId!,
+      receiverId: widget.receiverUserId,
+      messageText: itemType == 'place' 
+          ? 'Vous a partagé un lieu: $itemName' 
+          : 'Vous a partagé un événement: $itemName',
+      contentType: 'share',
+    );
+
+    if (mounted) {
+      _scrollToBottom();
+    }
+  } catch (e) {
+    print('Erreur lors du partage: $e');
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Échec du partage')),
+      );
+    }
+  } finally {
+    if (mounted) {
+      setState(() {
+        _isSending = false;
+      });
+    }
+  }
+}
+
+  Future<void> _markMessagesAsRead() async {
+    if (_chatRoomId == null) return;
+
+    final currentUserId = _auth.currentUser?.uid;
+    if (currentUserId == null) return;
+
+    try {
+      
+      final unreadMessagesSnapshot = await _firestore
+          .collection('chat_rooms')
+          .doc(_chatRoomId)
+          .collection('messages')
+          .where('senderId', isEqualTo: widget.receiverUserId)
+          .where('readBy', arrayContains: currentUserId, isEqualTo: false)
+          .get();
+
+      final batch = _firestore.batch();
+
+      for (var doc in unreadMessagesSnapshot.docs) {
+        List<String> readBy = List<String>.from(doc.data()['readBy'] ?? []);
+        if (!readBy.contains(currentUserId)) {
+          readBy.add(currentUserId);
+          batch.update(doc.reference, {'readBy': readBy});
+        }
+      }
+
+      
+      final chatRoomDoc = await _firestore.collection('chat_rooms').doc(_chatRoomId).get();
+      final lastMessage = chatRoomDoc.data()?['lastMessage'];
+      
+      if (lastMessage != null && lastMessage['senderId'] == widget.receiverUserId) {
+        List<String> readBy = List<String>.from(lastMessage['readBy'] ?? []);
+        if (!readBy.contains(currentUserId)) {
+          readBy.add(currentUserId);
+          batch.update(
+            _firestore.collection('chat_rooms').doc(_chatRoomId), 
+            {'lastMessage.readBy': readBy}
+          );
+        }
+      }
+
+      await batch.commit();
+    } catch (e) {
+      print('Erreur lors du marquage des messages comme lus: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDarkMode = themeProvider.isDarkMode;
-    
-    final Color cardColor = Theme.of(context).cardTheme.color!;
-    final Color textColor = Theme.of(context).colorScheme.onSurface;
-    final Color searchFillColor = isDarkMode 
-        ? Theme.of(context).colorScheme.surfaceContainerHighest 
-        : Colors.grey[200]!;
-    
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          'Messages',
-          style: TextStyle(
-            color: textColor,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        backgroundColor: cardColor,
-        elevation: 2,
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: TextField(
-              cursorColor: isDarkMode ? Colors.white70 : Colors.grey,
-              controller: _searchController,
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value.toLowerCase();
-                });
-              },
-              decoration: InputDecoration(
-                hintText: 'Rechercher un contact...',
-                prefixIcon: Icon(Icons.search, color: isDarkMode ? Colors.white70 : Colors.grey),
-                filled: true,
-                fillColor: searchFillColor,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(30),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding:
-                    const EdgeInsets.symmetric(vertical: 0, horizontal: 20),
-              ),
+        title: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+              backgroundImage: widget.receiverPhotoUrl != null && widget.receiverPhotoUrl!.isNotEmpty
+                  ? CachedNetworkImageProvider(widget.receiverPhotoUrl!)
+                  : null,
+              child: widget.receiverPhotoUrl == null || widget.receiverPhotoUrl!.isEmpty
+                  ? Icon(
+                      Icons.person,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 18,
+                    )
+                  : null,
             ),
-          ),
-          Expanded(
-            child: _buildChatsList(),
+            SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  widget.receiverUserName,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  widget.isOnline ? 'En ligne' : 'Hors ligne',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: widget.isOnline ? Colors.green : Colors.grey,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.more_vert),
+            onPressed: () {
+              
+            },
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: null, 
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const ContactsList()),
-          );
-        },
-        backgroundColor:  Color(0xFFD81B60),
-        child: const Icon(Icons.message, color: Colors.white),
+      body: Column(
+        children: [
+          
+          Expanded(
+            child: _buildMessageList(),
+          ),
+          
+          
+          _buildInputField(),
+        ],
       ),
     );
   }
 
-  Widget _buildChatsList() {
-    final currentUserId = _auth.currentUser!.uid;
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDarkMode = themeProvider.isDarkMode;
-    final textColor = Theme.of(context).colorScheme.onSurface;
-    final subtitleColor = isDarkMode ? Colors.white70 : Colors.grey[600];
+  Widget _buildMessageList() {
+    if (_isLoading || _chatRoomId == null) {
+      return Center(
+        child: CircularProgressIndicator(),
+      );
+    }
 
     return StreamBuilder<QuerySnapshot>(
       stream: _firestore
-          .collection("chat_rooms")
-          .where('participants', arrayContains: currentUserId)
+          .collection('chat_rooms')
+          .doc(_chatRoomId)
+          .collection('messages')
+          .orderBy('timestamp', descending: false)
           .snapshots(),
-      builder: (context, chatRoomsSnapshot) {
-        if (chatRoomsSnapshot.hasError) {
-          return Center(child: Text('Erreur: ${chatRoomsSnapshot.error}'));
-        }
-
-        if (chatRoomsSnapshot.connectionState == ConnectionState.waiting) {
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
           return Center(
-            child: CircularProgressIndicator(
-              color: Theme.of(context).colorScheme.primary,
-            ),
+            child: Text('Une erreur est survenue'),
           );
         }
 
-        if (!chatRoomsSnapshot.hasData ||
-            chatRoomsSnapshot.data!.docs.isEmpty) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
           return Center(
-            child: Text(
-              'Aucune conversation. Commencez à discuter!',
-              style: TextStyle(color: subtitleColor),
-            ),
+            child: CircularProgressIndicator(),
           );
         }
 
-        final chatRoomDocs = chatRoomsSnapshot.data!.docs;
+        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+          return Center(
+            child: Text('Aucun message. Commencez à discuter!'),
+          );
+        }
+
+        final messages = snapshot.data!.docs;
+        
+        
+        _markMessagesAsRead();
 
         return ListView.builder(
-          itemCount: chatRoomDocs.length,
+          controller: _scrollController,
+          padding: EdgeInsets.all(16),
+          itemCount: messages.length,
           itemBuilder: (context, index) {
-            final chatRoomData =
-                chatRoomDocs[index].data() as Map<String, dynamic>;
-            final chatRoomId = chatRoomDocs[index].id;
-
-            final participants =
-                List<String>.from(chatRoomData['participants'] ?? []);
-            final otherUserId = participants.firstWhere(
-              (id) => id != currentUserId,
-              orElse: () => '',
-            );
-
-            if (otherUserId.isEmpty) return const SizedBox.shrink();
-
-            final isDoctor =
-                chatRoomData['participantRoles']?[otherUserId] == 'doctor';
-
-            return FutureBuilder<DocumentSnapshot>(
-              future: isDoctor
-                  ? _firestore.collection('doctors').doc(otherUserId).get()
-                  : _firestore.collection('users').doc(otherUserId).get(),
-              builder: (context, userSnapshot) {
-                if (!userSnapshot.hasData) {
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: isDarkMode 
-                        ? Theme.of(context).colorScheme.surfaceContainerHighest 
-                        : Colors.grey[200],
-                      child: Icon(Icons.person, 
-                        color: isDarkMode ? Colors.white : Colors.black54,
-                      ),
-                    ),
-                    title: Text('Chargement...', style: TextStyle(color: textColor)),
-                  );
-                }
-
-                final userData =
-                    userSnapshot.data!.data() as Map<String, dynamic>?;
-                if (userData == null) return const SizedBox.shrink();
-
-                final String firstName = userData['prenom'] ??
-                    userData['firstName'] ??
-                    'Utilisateur';
-                final String lastName =
-                    userData['nom'] ?? userData['lastName'] ?? '';
-                final String fullName = '$firstName $lastName';
-                final String? photoUrl =
-                    userData['image'] ?? userData['imageUrl'];
-
-                if (_searchQuery.isNotEmpty &&
-                    !fullName.toLowerCase().contains(_searchQuery)) {
-                  return const SizedBox.shrink();
-                }
-
-                return StreamBuilder<QuerySnapshot>(
-                  stream: _firestore
-                      .collection('chat_rooms')
-                      .doc(chatRoomId)
-                      .collection('messages')
-                      .orderBy('createdAt', descending: true)
-                      .limit(1)
-                      .snapshots(),
-                  builder: (context, messageSnapshot) {
-                    String lastMessage = '';
-                    String timeString = '';
-                    bool isUnread = false;
-
-                    if (messageSnapshot.hasData &&
-                        messageSnapshot.data!.docs.isNotEmpty) {
-                      final messageData = messageSnapshot.data!.docs.first
-                          .data() as Map<String, dynamic>;
-                      lastMessage = messageData['messageText'] ?? '';
-
-                      if (messageData['createdAt'] != null) {
-                        final timestamp = messageData['createdAt'] as Timestamp;
-                        final dateTime = timestamp.toDate();
-                        final now = DateTime.now();
-
-                        if (dateTime.day == now.day &&
-                            dateTime.month == now.month &&
-                            dateTime.year == now.year) {
-                          timeString = DateFormat('HH:mm').format(dateTime);
-                        } else if (dateTime
-                            .isAfter(now.subtract(const Duration(days: 7)))) {
-                          timeString = DateFormat('E').format(dateTime);
-                        } else {
-                          timeString = DateFormat('dd/MM').format(dateTime);
-                        }
-
-                        final readBy =
-                            List<String>.from(messageData['readBy'] ?? []);
-                        isUnread = !readBy.contains(currentUserId) &&
-                            messageData['senderId'] != currentUserId;
-                      }
-                    }
-
-                    return ListTile(
-                      leading: Stack(
-                        children: [
-                          CircleAvatar(
-                            radius: 25,
-                            backgroundImage: photoUrl != null &&
-                                    photoUrl.isNotEmpty
-                                ? NetworkImage(photoUrl)
-                                : const AssetImage('assets/default_avatar.png')
-                                    as ImageProvider,
-                          ),
-                          if (userData['isOnline'] == true)
-                            Positioned(
-                              right: 0,
-                              bottom: 0,
-                              child: Container(
-                                width: 12,
-                                height: 12,
-                                decoration: BoxDecoration(
-                                  color: Colors.green,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border:
-                                      Border.all(color: Colors.white, width: 2),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      title: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              fullName,
-                              style: TextStyle(
-                                color: textColor,
-                                fontWeight: isUnread
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            timeString,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: subtitleColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                      subtitle: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              lastMessage,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: isUnread 
-                                    ? textColor 
-                                    : subtitleColor,
-                                fontWeight: isUnread
-                                    ? FontWeight.w500
-                                    : FontWeight.normal,
-                              ),
-                            ),
-                          ),
-                          if (isUnread)
-                            Container(
-                              margin: const EdgeInsets.only(left: 5),
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF296e48),
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                            ),
-                        ],
-                      ),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => ChatScreen(
-                              receiverUserId: otherUserId,
-                              receiverUserFirstname: fullName,
-                              receiverPhotoUrl: photoUrl,
-                              isOnline: userData['isOnline'] == true,
-                            ),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                );
-              },
-            );
+            final message = messages[index].data() as Map<String, dynamic>;
+            final senderId = message['senderId'];
+            final isFromCurrentUser = senderId == _auth.currentUser?.uid;
+            final timestamp = message['timestamp'] as Timestamp? ?? Timestamp.now();
+            
+            return _buildMessageBubble(message, isFromCurrentUser, timestamp);
           },
         );
       },
     );
   }
-}
 
-class ContactsList extends StatefulWidget {
-  const ContactsList({super.key});
-
-  @override
-  State<ContactsList> createState() => _ContactsListState();
-}
-
-class _ContactsListState extends State<ContactsList> {
-  final TextEditingController _searchController = TextEditingController();
-  String _searchQuery = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDarkMode = themeProvider.isDarkMode;
+  Widget _buildMessageBubble(
+    Map<String, dynamic> message, 
+    bool isFromCurrentUser, 
+    Timestamp timestamp
+  ) {
     
-    final Color textColor = Theme.of(context).colorScheme.onSurface;
-    final Color cardColor = Theme.of(context).cardTheme.color!;
-    final Color searchFillColor = isDarkMode 
-        ? Theme.of(context).colorScheme.surfaceContainerHighest 
-        : Colors.grey[200]!;
+    if (message['type'] == 'share') {
+      final shareData = message['shareData'];
+      final messageText = message['messageText'] ?? '';
+      final time = _formatMessageTime(timestamp);
+      
+      return SharedItemBubble(
+        shareData: shareData,
+        isFromCurrentUser: isFromCurrentUser,
+        message: messageText,
+        time: time,
+        onItemTap: () => _navigateToSharedItem(shareData),
+      );
+    }
     
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Contacts', 
-          style: TextStyle(color: textColor),
+    
+    final messageText = message['messageText'] ?? '';
+    final time = _formatMessageTime(timestamp);
+
+    return Align(
+      alignment: isFromCurrentUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.75,
         ),
-        backgroundColor: cardColor,
-        iconTheme: IconThemeData(color: textColor),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: TextField(
-              cursorColor: isDarkMode ? Colors.white70 : Colors.grey,
-              controller: _searchController,
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value.toLowerCase();
-                });
-              },
-              decoration: InputDecoration(
-                hintText: 'Rechercher un contact...',
-                prefixIcon: Icon(Icons.search, color: isDarkMode ? Colors.white70 : Colors.grey),
-                filled: true,
-                fillColor: searchFillColor,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(30),
-                  borderSide: BorderSide.none,
-                ),
-              ),
+        child: Container(
+          margin: EdgeInsets.only(bottom: 16),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: isFromCurrentUser
+                ? Theme.of(context).colorScheme.primary.withOpacity(0.1)
+                : Colors.grey.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isFromCurrentUser
+                  ? Theme.of(context).colorScheme.primary.withOpacity(0.2)
+                  : Colors.grey.withOpacity(0.2),
+              width: 1,
             ),
           ),
-          Expanded(
-            child: _buildUserList(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                messageText,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: isFromCurrentUser
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).textTheme.bodyMedium?.color,
+                ),
+              ),
+              SizedBox(height: 4),
+              Align(
+                alignment: Alignment.bottomRight,
+                child: Text(
+                  time,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.grey[600],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatMessageTime(Timestamp timestamp) {
+    final date = timestamp.toDate();
+    return timeago.format(date, locale: 'fr');
+  }
+ void _viewLocationDetailsAlternative(String id) async {
+  try {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
+
+    final doc = await FirebaseFirestore.instance.collection('lieux').doc(id).get();
+    
+    if (!mounted) return;
+    Navigator.of(context).pop();
+
+    if (doc.exists) {
+      final locationData = doc.data() as Map<String, dynamic>;
+      locationData['id'] = doc.id; 
+      
+      print('=== DONNÉES RÉCUPÉRÉES (ALTERNATIVE) ===');
+      print('ID: $id');
+      print('Données complètes: $locationData');
+      print('Nom: ${locationData['nom']}');
+      print('Description: ${locationData['description']}');
+      print('Catégorie: ${locationData['categorieNom']}');
+      print('Ville: ${locationData['ville']}');
+      print('Adresse: ${locationData['adresse']}');
+      print('Téléphone: ${locationData['numeroTelephone']}');
+      print('Horaires: ${locationData['heureOuverture']}');
+      print('Prix: ${locationData['prixEntree']}');
+      print('Menu: ${locationData['disponibiliteMenu']}');
+      print('Images: ${locationData['images']}');
+      print('Vidéos: ${locationData['videos']}');
+      print('Équipements: ${locationData['equipements']}');
+      print('Tags: ${locationData['tags']}');
+      print('=======================================');
+      
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LocationDetailScreen(location: locationData),
+        ),
+      );
+    } else {
+      print('ERROR: Document n\'existe pas pour l\'ID: $id');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ce lieu n\'existe pas ou a été supprimé'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  } catch (e) {
+    print('ERROR dans _viewLocationDetailsAlternative: $e');
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Erreur: ${e.toString()}'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+}
+void _viewEventDetailsAlternative(String id) async {
+  try {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
+
+    final doc = await FirebaseFirestore.instance.collection('evenements').doc(id).get();
+    
+    if (!mounted) return;
+    Navigator.of(context).pop();
+
+    if (doc.exists) {
+      final eventData = doc.data() as Map<String, dynamic>;
+      eventData['id'] = doc.id; 
+      
+   
+      
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => EventDetailsPage(event: eventData,),
+        ),
+      );
+    } else {
+      print('ERROR: Document n\'existe pas pour l\'ID: $id');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ce evenement n\'existe pas ou a été supprimé'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  } catch (e) {
+    print('ERROR dans _viewEventDetailsAlternative: $e');
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Erreur: ${e.toString()}'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+}
+  void _navigateToSharedItem(Map<String, dynamic> shareData) {
+    final itemType = shareData['itemType'];
+    final itemId = shareData['itemId'];
+    
+    if (itemType == 'place') {
+     _viewLocationDetailsAlternative(itemId);
+    } else if (itemType == 'event') {
+      _viewEventDetailsAlternative(itemId);
+    }
+  }
+
+  Widget _buildInputField() {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 5,
+            offset: Offset(0, -2),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildUserList() {
-    final currentUser = FirebaseAuth.instance.currentUser;
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDarkMode = themeProvider.isDarkMode;
-    final textColor = Theme.of(context).colorScheme.onSurface;
-    final subtitleColor = isDarkMode ? Colors.white70 : Colors.grey[600];
-    
-    if (currentUser == null) {
-      return Center(
-        child: Text('Non connecté', style: TextStyle(color: textColor)),
-      );
-    }
-    
-    return StreamBuilder<QuerySnapshot>(
-  stream: FirebaseFirestore.instance
-      .collection('users')
-      .where('role', whereIn: ['admin', 'partenaire'])
-      .snapshots(),
-  builder: (context, snapshot) {
-    if (snapshot.hasError) {
-      return Text('Une erreur est survenue', style: TextStyle(color: textColor));
-    }
-
-    if (snapshot.connectionState == ConnectionState.waiting) {
-      return Center(
-        child: CircularProgressIndicator(
-          color: Theme.of(context).colorScheme.primary,
-        ),
-      );
-    }
-
-    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-      return Center(
-        child: Text('Aucun contact disponible', style: TextStyle(color: subtitleColor)),
-      );
-    }
-
-    final users = snapshot.data!.docs.where(
-      (doc) => doc.id != currentUser.uid,
-    ).toList();
-
-    if (users.isEmpty) {
-      return Center(
-        child: Text('Aucun contact disponible', style: TextStyle(color: subtitleColor)),
-      );
-    }
-
-  
-  
-
-
-
-        return ListView(
-          children: snapshot.data!.docs
-              .map<Widget>((doc) => _buildUserListItem(doc))
-              .toList(),
-        );
-      },
-    );
-  }
-  
-  Widget _buildUserListItem(DocumentSnapshot document) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDarkMode = themeProvider.isDarkMode;
-    final textColor = Theme.of(context).colorScheme.onSurface;
-    final subtitleColor = isDarkMode ? Colors.white70 : Colors.grey[600];
-    
-    Map<String, dynamic> data = document.data()! as Map<String, dynamic>;
-
-    final String firstName = data['prenom'] ?? data['firstName'] ?? data['nom_utilisateur'] ?? 'Utilisateur';
-    final String lastName = data['nom'] ?? data['lastName'] ?? '';
-    final String fullName = '$firstName $lastName'.trim();
-    final String? photoUrl = data['image'] ?? data['imageUrl'] ?? data['photo'] ?? data['avatar'];
-    
-    if (_searchQuery.isNotEmpty &&
-        !fullName.toLowerCase().contains(_searchQuery)) {
-      return const SizedBox.shrink();
-    }
-
-    return ListTile(
-      leading: CircleAvatar(
-        radius: 25,
-        backgroundImage: photoUrl != null && photoUrl.isNotEmpty
-            ? NetworkImage(photoUrl)
-            : const AssetImage('assets/default_avatar.png') as ImageProvider,
-      ),
-      title: Text(fullName, style: TextStyle(color: textColor)),
-      subtitle: data['role'] != null 
-          ? Text(data['role'], style: TextStyle(color: subtitleColor)) 
-          : null,
-      trailing: Icon(Iconsax.message_outline, color: const Color(0xFF296e48)),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ChatScreen(
-              receiverUserId: document.id,
-              receiverUserFirstname: firstName,
-              receiverPhotoUrl: photoUrl,
-              isOnline: data['isOnline'] == true,
+      child: SafeArea(
+        child: Row(
+          children: [
+            IconButton(
+              icon: Icon(Icons.add_circle_outline),
+              onPressed: () {
+                
+              },
             ),
-          ),
-        );
-      },
+            Expanded(
+              child: TextField(
+                controller: _messageController,
+                decoration: InputDecoration(
+                  hintText: 'Tapez un message...',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    borderSide: BorderSide.none,
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey.withOpacity(0.1),
+                  contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                ),
+                textCapitalization: TextCapitalization.sentences,
+                maxLines: null,
+              ),
+            ),
+            SizedBox(width: 8),
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              child: IconButton(
+                icon: Icon(
+                  _isSending ? Icons.hourglass_empty : Icons.send,
+                  color: Colors.white,
+                ),
+                onPressed: _isSending ? null : _sendMessage,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

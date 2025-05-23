@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/menu/menu_form.dart';
 import 'package:djaye_plus/menu/menu_list.dart';
 import 'package:djaye_plus/pages/add_lieu/add_lieu.dart';
+import 'package:djaye_plus/pages/add_lieu/choice_menu_save.dart';
 import 'package:djaye_plus/pages/add_lieu/edit_location.dart';
 import 'package:djaye_plus/pages/add_lieu/location_details.dart';
 import 'package:flutter/material.dart';
@@ -968,7 +969,7 @@ Widget _buildMenuIcon(String disponibiliteMenu, String locationId) {
         MaterialPageRoute(
           builder: (context) => disponibiliteMenu == 'disponible'
               ? MenuListByLocationPage(lieuId: locationId)
-              : MenuEditorScreen(locationId),
+              : MenuChoicePage(lieuId:locationId),
         ),
       );
     },

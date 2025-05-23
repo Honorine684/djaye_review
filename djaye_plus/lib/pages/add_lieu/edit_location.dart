@@ -566,6 +566,7 @@ class EditLocationScreenState extends State<EditLocationScreen>
                               ? Icons.check_circle
                               : Icons.arrow_forward,
                           size: 20,
+                          color: Colors.white,
                         ),
                       ],
                     ),

@@ -51,7 +51,7 @@ class EventService {
         'adminNom':adminNom,
         'partenaireId':partenaireId,
         'partenaireNom':partenaireNom,
-        'nom': nom,
+                'nom': nom,
         'description': description,
         'lieuId': lieuId,
         'lieuNom': lieuNom,

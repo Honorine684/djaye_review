@@ -1,3 +1,4 @@
+import 'package:djaye_plus/notification/push_notification_methode.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -30,12 +31,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
           'icon': Icons.event_outlined,
           'color': isDarkMode ? const Color(0xFFBB86FC) : Colors.purple[700],
           'bgColor': isDarkMode ? const Color(0xFF2D2439) : Colors.purple[50],
-        };
-      case 'message':
-        return {
-          'icon': Icons.message_outlined,
-          'color': isDarkMode ? const Color(0xFFFFB74D) : Colors.orange[700],
-          'bgColor': isDarkMode ? const Color(0xFF332B22) : Colors.orange[50],
         };
       default:
         return {
@@ -211,6 +206,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final themeProvider = Provider.of<ThemeProvider>(context);
     final theme = themeProvider.getTheme();
     final isDarkMode = themeProvider.isDarkMode;
+    
+    // Debug: Afficher l'ID de l'utilisateur connecté
+    final currentUser = FirebaseAuth.instance.currentUser;
+    print("Page Notifications - Utilisateur connecté: ${currentUser?.uid}");
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -226,6 +225,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
         elevation: 0,
         iconTheme: IconThemeData(color: theme.colorScheme.onSurface),
         actions: [
+          // Bouton debug temporaire
+          IconButton(
+            icon: Icon(Icons.bug_report, color: theme.colorScheme.onSurface),
+            onPressed: () async {
+              // Debug method call
+              final pushNotif = PushNotificationMethode();
+              await pushNotif.debugNotifications();
+            },
+          ),
           IconButton(
             icon: Icon(Icons.more_vert, color: theme.colorScheme.onSurface),
             onPressed: () {
@@ -241,6 +249,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 .collection('notifications')
                 .where('receiverId',
                     isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                .where('type', whereNotIn: ['friend_request', 'message', 'system'])
                 .orderBy('timestamp', descending: true)
                 .snapshots(),
         builder: (context, snapshot) {
@@ -249,6 +258,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
             return Center(
                 child: Text("Erreur de chargement des notifications",
                     style: TextStyle(color: theme.colorScheme.onSurface)));
+          }
+
+          // Debug: Afficher des informations sur les données reçues
+          if (snapshot.hasData) {
+            print("Nombre de notifications reçues: ${snapshot.data!.docs.length}");
+            for (var doc in snapshot.data!.docs) {
+              final data = doc.data() as Map<String, dynamic>;
+              print("Notification ID: ${doc.id}, Type: ${data['type']}, Title: ${data['title']}");
+            }
           }
 
           if (FirebaseAuth.instance.currentUser == null) {

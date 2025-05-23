@@ -63,7 +63,6 @@ class _MenuEditorScreenState extends State<MenuEditorScreen> {
   final TextEditingController _menuNameController = TextEditingController();
   final TextEditingController _menuDescriptionController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
-  final CloudinaryService _cloudinaryService = CloudinaryService();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   File? _menuImage;
   String? _menuImageUrl;
@@ -652,106 +651,103 @@ class _MenuEditorScreenState extends State<MenuEditorScreen> {
   }
   
   Future<void> _saveMenu() async {
-    if (_menuNameController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez définir un nom pour le menu')),
-      );
-      return;
+  if (_menuNameController.text.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Veuillez définir un nom pour le menu')),
+    );
+    return;
+  }
+  
+  setState(() {
+    _isSaving = true;
+  });
+  
+  try {
+    final storageService = Provider.of<StorageService>(context, listen: false);
+    String? newMenuImageUrl;
+    
+    if (_menuImage != null) {
+      setState(() => _isUploadingImage = true);
+      try {
+        final urls = await storageService.uploadImages([_menuImage!]);
+        if (urls.isNotEmpty) {
+          newMenuImageUrl = urls.first;
+        }
+      } catch (e) {
+        debugPrint('Erreur upload image menu: $e');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Erreur lors de l\'upload de l\'image principale')),
+        );
+        return;
+      } finally {
+        setState(() => _isUploadingImage = false);
+      }
+    }
+
+    List<File> imagesToUpload = [];
+    Map<int, int> imageIndexMap = {}; 
+    
+    for (int i = 0; i < menuItems.length; i++) {
+      if (menuItems[i].image != null && menuItems[i].imageUrl == null) {
+        imageIndexMap[imagesToUpload.length] = i;
+        imagesToUpload.add(menuItems[i].image!);
+      }
     }
     
-    setState(() {
-      _isSaving = true;
-    });
-    
-    try {
-      String? newMenuImageUrl;
-      if (_menuImage != null) {
-        setState(() => _isUploadingImage = true);
-        try {
-          final urls = await _cloudinaryService.uploadImages([_menuImage!]);
-          if (urls.isNotEmpty) {
-            newMenuImageUrl = urls.first;
-          }
-        } catch (e) {
-          print('Erreur upload image menu: $e');
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Erreur lors de l\'upload de l\'image principale')),
-          );
-          setState(() {
-            _isSaving = false;
-            _isUploadingImage = false;
-          });
-          return;
-        } finally {
-          setState(() => _isUploadingImage = false);
-        }
-      }
-
-      List<File> imagesToUpload = [];
-      Map<int, int> imageIndexMap = {}; 
-      
-      for (int i = 0; i < menuItems.length; i++) {
-        if (menuItems[i].image != null) {
-          imageIndexMap[imagesToUpload.length] = i;
-          imagesToUpload.add(menuItems[i].image!);
-        }
-      }
-      
-      List<String> uploadedImageUrls = [];
-      if (imagesToUpload.isNotEmpty) {
-        try {
-          uploadedImageUrls = await _cloudinaryService.uploadImages(imagesToUpload);
-          
-          for (int i = 0; i < uploadedImageUrls.length; i++) {
-            int menuItemIndex = imageIndexMap[i]!;
-            menuItems[menuItemIndex].imageUrl = uploadedImageUrls[i];
-          }
-        } catch (e) {
-          print('Erreur upload images items: $e');
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Erreur lors de l\'upload des images des plats')),
-          );
-          setState(() => _isSaving = false);
-          return;
-        }
-      }
-      
-      final menuData = {
-        'name': _menuNameController.text,
-        'description': _menuDescriptionController.text,
-        'menuImageUrl': newMenuImageUrl ?? _menuImageUrl, 
-        'items': menuItems.map((item) => item.toMap()).toList(),
-      };
-      
-      final menuSuccess = await _saveMenuToFirestore(menuData);
-      
-      if (menuSuccess) {
-        final statusSuccess = await _updateLieuMenuStatus();
+    if (imagesToUpload.isNotEmpty) {
+      try {
+        final uploadedImageUrls = await storageService.uploadImages(imagesToUpload);
         
-        if (statusSuccess) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Menu enregistré avec succès')),
-          );
-          Navigator.pop(context, true); 
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Menu créé mais statut du lieu non mis à jour')),
-          );
+        for (int i = 0; i < uploadedImageUrls.length; i++) {
+          int menuItemIndex = imageIndexMap[i]!;
+          menuItems[menuItemIndex].imageUrl = uploadedImageUrls[i];
         }
+      } catch (e) {
+        debugPrint('Erreur upload images items: $e');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Erreur lors de l\'upload des images des plats')),
+        );
+        return;
+      }
+    }
+    
+    final menuData = {
+      'name': _menuNameController.text,
+      'description': _menuDescriptionController.text,
+      'menuImageUrl': newMenuImageUrl ?? _menuImageUrl, 
+      'items': menuItems.map((item) => item.toMap()).toList(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    
+    final menuSuccess = await _saveMenuToFirestore(menuData);
+    
+    if (menuSuccess) {
+      final statusSuccess = await _updateLieuMenuStatus();
+      
+      if (statusSuccess) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Menu enregistré avec succès')),
+        );
+        Navigator.pop(context, true); 
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur lors de la sauvegarde du menu')),
+          const SnackBar(content: Text('Menu créé mais statut du lieu non mis à jour')),
         );
       }
-    } catch (e) {
-      print('Exception sauvegarde menu: $e');
+    } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Une erreur est survenue: $e')),
+        const SnackBar(content: Text('Erreur lors de la sauvegarde du menu')),
       );
-    } finally {
-      setState(() => _isSaving = false);
     }
+  } catch (e) {
+    debugPrint('Exception sauvegarde menu: $e');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Une erreur est survenue: ${e.toString()}')),
+    );
+  } finally {
+    setState(() => _isSaving = false);
   }
+}
   
   Future<void> _deleteMenu() async {
     Theme.of(context);

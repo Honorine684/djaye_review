@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye_plus/chats/discussions.dart';
+import 'package:djaye_plus/chats/discussions_list.dart';
 import 'package:djaye_plus/pages/add_event/add_event.dart';
 import 'package:djaye_plus/pages/add_lieu/add_lieu.dart';
 import 'package:djaye_plus/pages/dashboard/dashboard_screen.dart';
@@ -295,7 +295,7 @@ class MainScreenState extends State<MainScreen> {
               children: [
                 const AdminDashboardScreen(),
                 const LocationExplorer(),
-                const DiscussionsList(),
+                PartnerAdminChatScreen(),
                 const ProfilePage()
               ],
             ),

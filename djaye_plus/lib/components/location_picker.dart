@@ -1,6 +1,6 @@
+import 'package:djaye_plus/components/pick_maps.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:djaye_plus/components/pick_maps.dart';
 
 class LocationPicker extends StatefulWidget {
   final Function(Map<String, dynamic>) onLocationSelected;
@@ -40,17 +40,48 @@ class _LocationPickerState extends State<LocationPicker> {
     }
   }
 
-  void _selectExistingLocation(Map<String, dynamic> location) {
+void _selectExistingLocation(Map<String, dynamic> location) {
+    // Récupération des coordonnées depuis le GeoPoint ou les champs séparés
+    double? latitude;
+    double? longitude;
+    
+    // Vérifier d'abord s'il y a un champ 'position' de type GeoPoint
+    if (location['position'] != null && location['position'] is GeoPoint) {
+      GeoPoint geoPoint = location['position'] as GeoPoint;
+      latitude = geoPoint.latitude;
+      longitude = geoPoint.longitude;
+      print("Coordonnées récupérées depuis GeoPoint: lat=$latitude, lng=$longitude");
+    }
+    // Sinon, vérifier les champs séparés latitude/longitude
+    else if (location['latitude'] != null && location['longitude'] != null) {
+      latitude = location['latitude'] is double 
+          ? location['latitude'] 
+          : double.tryParse(location['latitude'].toString());
+      longitude = location['longitude'] is double 
+          ? location['longitude'] 
+          : double.tryParse(location['longitude'].toString());
+      print("Coordonnées récupérées depuis champs séparés: lat=$latitude, lng=$longitude");
+    }
+    // Dernière tentative avec les coordonnées par défaut si rien n'est trouvé
+    else {
+      print("Aucune coordonnée trouvée pour ce lieu, utilisation de coordonnées par défaut");
+      // Coordonnées par défaut pour Cotonou, Bénin
+      latitude = 6.3573;
+      longitude = 2.4176;
+    }
+
     setState(() {
       _selectedLocation = {
         'lieuId': location['id'],
         'lieuNom': location['nom'],
-        'latitude': location['latitude'],
-        'longitude': location['longitude'],
+        'latitude': latitude,
+        'longitude': longitude,
         'adresse': location['adresse'],
         'ville': location['ville'],
       };
     });
+    
+    print("Lieu sélectionné: $_selectedLocation");
     widget.onLocationSelected(_selectedLocation!);
   }
 
@@ -63,11 +94,13 @@ class _LocationPickerState extends State<LocationPicker> {
         'longitude': location['longitude'],
         'adresse': location['adresse'],
         'ville': location['ville'],
-        'position':location['position']
+        'position': location['position'] // Garder le GeoPoint si fourni
       };
-      _adresseController.text = location['adresse'];
-      _villeController.text = location['ville'];
+      _adresseController.text = location['adresse'] ?? '';
+      _villeController.text = location['ville'] ?? '';
     });
+    
+    print("Lieu personnalisé sélectionné: $_customLocation");
     widget.onLocationSelected(_customLocation!);
   }
 
@@ -81,7 +114,7 @@ class _LocationPickerState extends State<LocationPicker> {
         // Tab switcher
         Container(
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceVariant,
+            color: theme.colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(25),
           ),
           child: Row(
@@ -185,7 +218,7 @@ class _LocationPickerState extends State<LocationPicker> {
             ),
             contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             filled: true,
-            fillColor: theme.colorScheme.surfaceVariant,
+            fillColor: theme.colorScheme.surfaceContainerHighest,
           ),
           onChanged: (value) {
             setState(() {
@@ -198,7 +231,7 @@ class _LocationPickerState extends State<LocationPicker> {
         Container(
           height: 250,
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceVariant,
+            color: theme.colorScheme.surfaceContainerHighest,
             border: Border.all(color: theme.colorScheme.outline.withOpacity(0.2)),
             borderRadius: BorderRadius.circular(12),
           ),
@@ -250,7 +283,19 @@ class _LocationPickerState extends State<LocationPicker> {
                 itemBuilder: (context, index) {
                   final location = filteredLocations[index];
                   final data = location.data() as Map<String, dynamic>;
+                  
+                  // Ajouter l'ID du document
                   data['id'] = location.id;
+                  
+                  // S'assurer que les coordonnées sont disponibles
+                  if (data['position'] != null && data['position'] is GeoPoint) {
+                    GeoPoint geoPoint = data['position'] as GeoPoint;
+                    data['latitude'] = geoPoint.latitude;
+                    data['longitude'] = geoPoint.longitude;
+                  }
+                  
+                  // Debug pour voir les données
+                  print("Données du lieu ${data['nom']}: latitude=${data['latitude']}, longitude=${data['longitude']}, position=${data['position']}");
 
                   final isSelected = _selectedLocation != null && 
                                     _selectedLocation!['lieuId'] == location.id;
@@ -271,7 +316,7 @@ class _LocationPickerState extends State<LocationPicker> {
                     ),
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: theme.colorScheme.surfaceVariant,
+                        backgroundColor: theme.colorScheme.surfaceContainerHighest,
                         backgroundImage: data['photoCouverture'] != null && 
                                          data['photoCouverture'].isNotEmpty
                             ? NetworkImage(data['photoCouverture'])
@@ -288,13 +333,27 @@ class _LocationPickerState extends State<LocationPicker> {
                           color: theme.colorScheme.onSurface,
                         ),
                       ),
-                      subtitle: Text(
-                        data['adresse'] ?? data['ville'] ?? 'Adresse inconnue',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: theme.colorScheme.onSurface.withOpacity(0.6),
-                        ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            data['adresse'] ?? data['ville'] ?? 'Adresse inconnue',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurface.withOpacity(0.6),
+                            ),
+                          ),
+                          // Afficher les coordonnées pour debug
+                          if (data['latitude'] != null && data['longitude'] != null)
+                            Text(
+                              'Lat: ${data['latitude']?.toStringAsFixed(4)}, Lng: ${data['longitude']?.toStringAsFixed(4)}',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: theme.colorScheme.onSurface.withOpacity(0.4),
+                              ),
+                            ),
+                        ],
                       ),
                       trailing: isSelected
                           ? Icon(

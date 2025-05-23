@@ -47,7 +47,7 @@ class SplashScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             const Text(
-              'Djaye Pro',
+              'Djaye Plus',
               style: TextStyle(
                 fontSize: 24,
                 color: Colors.black87,
