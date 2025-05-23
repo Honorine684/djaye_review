@@ -57,7 +57,7 @@ class _MenuListByLocationPageState extends State<MenuListByLocationPage> {
   }
 
  Future<void> _deleteMenu(String menuId) async {
-  if (!mounted) return; // Vérifie si le widget est toujours dans l'arborescence
+  if (!mounted) return; 
 
   final confirmed = await showDialog<bool>(
     context: context,
@@ -255,7 +255,6 @@ final scannedMenus = allMenus.where((doc) => (doc.data() as Map<String, dynamic>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Image du menu
             Expanded(
               child: ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),

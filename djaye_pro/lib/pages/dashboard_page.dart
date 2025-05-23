@@ -424,8 +424,8 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
                 SizedBox(height: isSmallScreen ? 24 : 32),
                 _buildPromotionSection(isSmallScreen),
                 const SizedBox(height: 24),
-                _buildEventsSection(isSmallScreen),
-                const SizedBox(height: 100),
+               /* _buildEventsSection(isSmallScreen),
+                const SizedBox(height: 100),*/
               ],
             ),
           );
@@ -712,7 +712,7 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
     );
   }
 
-  Widget _buildEventsSection(bool isSmallScreen) {
+ /* Widget _buildEventsSection(bool isSmallScreen) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -760,7 +760,7 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
         ),
       ],
     );
-  }
+  }*/
 
   Widget _buildEventCard({required String title, required String date, required String location}) {
     return Container(

@@ -23,8 +23,8 @@ class ProfilePageState extends State<ProfilePage> {
   String prenom = '';
   String email = '';
   String photoUrl = '';
-  String phone = '';
-  String website = '';
+  String phone = ''; 
+  String website = ''; 
   String location = '';
 
   @override
@@ -357,7 +357,7 @@ class ProfilePageState extends State<ProfilePage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Utilitaires',
+            'Utilities',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
@@ -366,11 +366,11 @@ class ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 15),
           _buildUtilityItem(context,
-              icon: Icons.lock_open,
+              icon: Icons.money,
               iconColor: Colors.red.shade300,
-              title: 'Modifier mot de passe', onTap: () {
-            showChangePasswordDialog();
-           }, isBeginning: true),
+              title: 'Portefeuille', onTap: () {
+          //  Navigator.push(context, MaterialPageRoute(builder: (context)=> const WalletScreen()));
+          }, isBeginning: true),
           const SizedBox(height: 5),
           _buildUtilityItem(
             context,
@@ -510,171 +510,6 @@ class ProfilePageState extends State<ProfilePage> {
           ],
         ),
       ),
-    );
-  }
-
-  void showChangePasswordDialog() {
-    final oldPasswordController = TextEditingController();
-    final newPasswordController = TextEditingController();
-    final confirmPasswordController = TextEditingController();
-
-    bool showOldPassword = false;
-    bool showNewPassword = false;
-    bool showConfirmPassword = false;
-
-    showDialog(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: const Text('Modifier le mot de passe'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: oldPasswordController,
-                      obscureText: !showOldPassword,
-                      decoration: InputDecoration(
-                        labelText: 'Ancien mot de passe',
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            showOldPassword
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                            color: Colors.grey,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              showOldPassword = !showOldPassword;
-                            });
-                          },
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: newPasswordController,
-                      obscureText: !showNewPassword,
-                      decoration: InputDecoration(
-                        labelText: 'Nouveau mot de passe',
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            showNewPassword
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                            color: Colors.grey,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              showNewPassword = !showNewPassword;
-                            });
-                          },
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: confirmPasswordController,
-                      obscureText: !showConfirmPassword,
-                      decoration: InputDecoration(
-                        labelText: 'Confirmer le nouveau mot de passe',
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            showConfirmPassword
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                            color: Colors.grey,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              showConfirmPassword = !showConfirmPassword;
-                            });
-                          },
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Annuler'),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    if (newPasswordController.text !=
-                        confirmPasswordController.text) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content:
-                                Text('Les mots de passe ne correspondent pas')),
-                      );
-                      return;
-                    }
-
-                    if (newPasswordController.text.length < 6) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text(
-                                'Le mot de passe doit faire au moins 6 caractères')),
-                      );
-                      return;
-                    }
-
-                    try {
-                      final user = Auth().currentUser;
-                      if (user != null) {
-                        final cred = EmailAuthProvider.credential(
-                          email: user.email!,
-                          password: oldPasswordController.text,
-                        );
-
-                        await user.reauthenticateWithCredential(cred);
-                        await user.updatePassword(newPasswordController.text);
-
-                        Navigator.pop(context);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Mot de passe changé avec succès'),
-                            backgroundColor: Colors.green,
-                          ),
-                        );
-                      }
-                    } on FirebaseAuthException catch (e) {
-                      String errorMessage;
-                      switch (e.code) {
-                        case 'wrong-password':
-                          errorMessage = 'Ancien mot de passe incorrect';
-                          break;
-                        case 'weak-password':
-                          errorMessage = 'Le mot de passe est trop faible';
-                          break;
-                        default:
-                          errorMessage =
-                              'Une erreur est survenue: ${e.message}';
-                      }
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(errorMessage)),
-                      );
-                    } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Erreur: $e')),
-                      );
-                    }
-                  },
-                  child: const Text('Valider'),
-                ),
-              ],
-            );
-          },
-        );
-      },
     );
   }
 }

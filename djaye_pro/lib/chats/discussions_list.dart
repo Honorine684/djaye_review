@@ -406,10 +406,12 @@ Widget _buildUserCard(Map<String, dynamic> user, ColorScheme colorScheme) {
           constraints: const BoxConstraints(
             minWidth: 75,
             maxWidth: 75,
+            maxHeight: 85, // Ajout d'une hauteur maximale
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Avatar avec indicateurs
               SizedBox(
                 height: 50,
                 child: Stack(
@@ -441,6 +443,7 @@ Widget _buildUserCard(Map<String, dynamic> user, ColorScheme colorScheme) {
                             : Icon(Icons.person, size: 20),
                       ),
                     ),
+                    // Indicateur en ligne
                     if (user['isActive'])
                       Positioned(
                         right: 0,
@@ -455,6 +458,7 @@ Widget _buildUserCard(Map<String, dynamic> user, ColorScheme colorScheme) {
                           ),
                         ),
                       ),
+                    // Indicateur de rôle
                     Positioned(
                       top: 0,
                       right: 0,
@@ -476,37 +480,55 @@ Widget _buildUserCard(Map<String, dynamic> user, ColorScheme colorScheme) {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: 70, 
-                      ),
-                      child: Text(
-                        user['name'],
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
+              
+              // Section texte avec gestion flexible de l'espace
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2), // Réduction de l'espacement
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Nom d'utilisateur
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: 70,
+                          maxHeight: 16, // Limitation de la hauteur
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
+                        child: Text(
+                          user['name'],
+                          style: const TextStyle(
+                            fontSize: 10, // Réduction de la taille
+                            fontWeight: FontWeight.w500,
+                            height: 1.1, // Réduction de l'interligne
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
-                    ),
-                    Text(
-                      user['role'].toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 9,
-                        color: user['role'] == 'admin' ? Colors.red : Colors.blue,
-                        fontWeight: FontWeight.bold,
+                      
+                      // Rôle avec espacement réduit
+                      const SizedBox(height: 1),
+                      
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxHeight: 12, // Limitation de la hauteur
+                        ),
+                        child: Text(
+                          user['role'].toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 8, // Réduction de la taille
+                            color: user['role'] == 'admin' ? Colors.red : Colors.blue,
+                            fontWeight: FontWeight.bold,
+                            height: 1.0, // Réduction de l'interligne
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],

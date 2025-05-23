@@ -1,3 +1,4 @@
+import 'package:djaye_pro/notifications/push_notification_methode.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -454,55 +455,193 @@ class _PromotionManagerState extends State<PromotionManager> {
     }
   }
 
-  Future<void> _savePromotion() async {
-    if (!_formKey.currentState!.validate()) return;
+Future<void> _savePromotion() async {
+  if (!_formKey.currentState!.validate()) return;
 
-    try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user == null) return;
+  try {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
 
-      final promotionData = {
-        'titre': _titleController.text,
-        'description': _descriptionController.text,
-        'remiseType': _selectedDiscountType,
-        'valeurRemise': _discountValueController.text,
-        'validDe': Timestamp.fromDate(_validFrom),
-        'validJusquAu': Timestamp.fromDate(_validUntil),
-        'typeCible': _targetType,
-        'cible_id': _targetType == 'lieu' || _targetType == 'event'
-            ? widget.idItem
-            : _targetId,
-        'promo_code': _promoCodeController.text.isEmpty
-            ? null
-            : _promoCodeController.text,
-        'created_at': FieldValue.serverTimestamp(),
-        'created_by': user.uid,
-        'partenaireId': user.uid,
-      };
+    final promotionData = {
+      'titre': _titleController.text,
+      'description': _descriptionController.text,
+      'remiseType': _selectedDiscountType,
+      'valeurRemise': _discountValueController.text,
+      'validDe': Timestamp.fromDate(_validFrom),
+      'validJusquAu': Timestamp.fromDate(_validUntil),
+      'typeCible': _targetType,
+      'cible_id': _targetType == 'lieu' || _targetType == 'event'
+          ? widget.idItem
+          : _targetId,
+      'promo_code': _promoCodeController.text.isEmpty
+          ? null
+          : _promoCodeController.text,
+      'created_at': FieldValue.serverTimestamp(),
+      'created_by': user.uid,
+      'partenaireId': user.uid,
+    };
 
-      await FirebaseFirestore.instance.collection('promotions').add(promotionData);
+    final docRef = await FirebaseFirestore.instance
+        .collection('promotions')
+        .add(promotionData);
+    
+    final promoId = docRef.id;
+    print("Promotion créée avec l'ID: $promoId");
 
-      // Réinitialiser le formulaire
-      _titleController.clear();
-      _descriptionController.clear();
-      _discountValueController.clear();
-      _promoCodeController.clear();
+    await _envoyerNotificationsPromotion(promoId);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Promotion créée avec succès'),
-          backgroundColor: Colors.green,
-        ),
+    _titleController.clear();
+    _descriptionController.clear();
+    _discountValueController.clear();
+    _promoCodeController.clear();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Promotion créée avec succès et notifications envoyées'),
+        backgroundColor: Colors.green,
+      ),
+    );
+  } catch (e) {
+    print("Erreur lors de la création de la promotion: $e");
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Erreur: $e'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+}
+
+Future<void> _envoyerNotificationsPromotion(String promoId) async {
+  try {
+    final pushNotificationMethode = PushNotificationMethode();
+    
+    String? lieuNom;
+    String? eventNom;
+    
+    if (_targetType == 'lieu') {
+      final lieuDoc = await FirebaseFirestore.instance
+          .collection('lieux')
+          .doc(widget.idItem)
+          .get();
+      
+      if (lieuDoc.exists) {
+        final lieuData = lieuDoc.data() as Map<String, dynamic>;
+        lieuNom = lieuData['nom'] ?? 'Lieu inconnu';
+      }
+      
+      await pushNotificationMethode.envoyerNotificationNouvellePromo(
+        promoId: promoId,
+        promoTitre: _titleController.text,
+        promoDescription: _descriptionController.text,
+        lieuId: widget.idItem,
+        lieuNom: lieuNom,
       );
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Erreur: $e'),
-          backgroundColor: Colors.red,
-        ),
+      
+    } else if (_targetType == 'event') {
+      final eventDoc = await FirebaseFirestore.instance
+          .collection('events')
+          .doc(widget.idItem)
+          .get();
+      
+      if (eventDoc.exists) {
+        final eventData = eventDoc.data() as Map<String, dynamic>;
+        eventNom = eventData['nom'] ?? eventData['title'] ?? 'Événement inconnu';
+      }
+      
+      await pushNotificationMethode.envoyerNotificationNouvellePromo(
+        promoId: promoId,
+        promoTitre: _titleController.text,
+        promoDescription: _descriptionController.text,
+        eventId: widget.idItem,
+        eventNom: eventNom,
+      );
+      
+    } else {
+      await pushNotificationMethode.envoyerNotificationNouvellePromo(
+        promoId: promoId,
+        promoTitre: _titleController.text,
+        promoDescription: _descriptionController.text,
       );
     }
+    
+    print("Notifications promotion envoyées avec succès pour $promoId");
+    
+  } catch (e) {
+    print("Erreur lors de l'envoi des notifications promotion: $e");
   }
+}
+
+Future<void> _envoyerNotificationsPromotionAvancee(String promoId) async {
+  try {
+    final pushNotificationMethode = PushNotificationMethode();
+    
+    switch (_targetType) {
+      case 'lieu':
+        final lieuDoc = await FirebaseFirestore.instance
+            .collection('lieux')
+            .doc(widget.idItem)
+            .get();
+        
+        String lieuNom = 'Lieu inconnu';
+        if (lieuDoc.exists) {
+          final lieuData = lieuDoc.data() as Map<String, dynamic>;
+          lieuNom = lieuData['nom'] ?? lieuNom;
+        }
+        
+        await pushNotificationMethode.envoyerNotificationNouvellePromo(
+          promoId: promoId,
+          promoTitre: _titleController.text,
+          promoDescription: _descriptionController.text,
+          lieuId: widget.idItem,
+          lieuNom: lieuNom,
+        );
+              break;
+        
+      case 'event':
+        final eventDoc = await FirebaseFirestore.instance
+            .collection('events')
+            .doc(widget.idItem)
+            .get();
+        
+        String eventNom = 'Événement inconnu';
+        if (eventDoc.exists) {
+          final eventData = eventDoc.data() as Map<String, dynamic>;
+          eventNom = eventData['nom'] ?? eventData['title'] ?? eventNom;
+        }
+        
+        await pushNotificationMethode.envoyerNotificationNouvellePromo(
+          promoId: promoId,
+          promoTitre: _titleController.text,
+          promoDescription: _descriptionController.text,
+          eventId: widget.idItem,
+          eventNom: eventNom,
+        );
+              break;
+        
+      case 'utilisateur':
+        await pushNotificationMethode.envoyerNotificationPromoCiblee(
+          promoId: promoId,
+          promoTitre: _titleController.text,
+          promoDescription: _descriptionController.text,
+          userIds: [_targetId], 
+        );
+              break;
+        
+      default:
+        await pushNotificationMethode.envoyerNotificationNouvellePromo(
+          promoId: promoId,
+          promoTitre: _titleController.text,
+          promoDescription: _descriptionController.text,
+        );
+        break;
+    }
+    
+  } catch (e) {
+    print("Erreur lors de l'envoi des notifications promotion avancées: $e");
+  }
+}
+
 
   Future<void> _deletePromotion(String id) async {
     final confirmed = await showDialog<bool>(

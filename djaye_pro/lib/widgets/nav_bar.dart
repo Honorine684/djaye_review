@@ -1,7 +1,7 @@
 import 'package:djaye_pro/chats/discussions_list.dart';
 import 'package:djaye_pro/pages/dashboard_page.dart';
 import 'package:djaye_pro/pages/vue_ensemble.dart';
-import 'package:djaye_pro/profil/page_profil.dart';
+import 'package:djaye_pro/profil/profil_page.dart';
 import 'package:djaye_pro/ticket/ticket_scan.dart';
 import 'package:flutter/material.dart';
 import 'package:stylish_bottom_bar/stylish_bottom_bar.dart';

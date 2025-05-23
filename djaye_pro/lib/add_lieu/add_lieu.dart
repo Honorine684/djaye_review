@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/add_lieu/location_management_screen.dart';
 import 'package:djaye_pro/components/phone_number_format.dart';
@@ -58,8 +60,11 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
   ];
   List<Categorie> categories = [];
   Categorie? selectedCategory;
-  final bool _iscreating = false;
-
+  List<File> _selectedImages = [];
+  List<File> _selectedVideos = [];
+  List<String> _imageUrls = [];
+  List<String> _videoUrls = [];
+  int _coverImageIndex = 0;
   Future<void> loadCategories() async {
     try {
       final snapshot = await PlaceService().getCategoriePlace().first;
@@ -143,97 +148,132 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
     }
   }
 
-  void _submitForm() async {
-    if (_isUploading) return;
-
+ void _submitForm() async {
+     if (_isUploading) return;
     if (!_validateForm()) return;
-
+    
+    _syncMediaFromPhotoUpload();
+    
     setState(() => _isUploading = true);
-
+    
     try {
-      User? currentUser = FirebaseAuth.instance.currentUser;
+      final totalImages = _imageUrls.length + _selectedImages.length;
+      if (totalImages == 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Veuillez ajouter au moins une image"))
+        );
+        setState(() => _isUploading = false);
+        return;
+      }
 
+      User? currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
         print("Aucun utilisateur connecté");
         setState(() => _isUploading = false);
         return;
       }
-
+      
       DocumentSnapshot userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(currentUser.uid)
           .get();
-
+          
       String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
+      
+      final formData = await prepareFormData();
+      
+      print("Vidéos dans formData: ${formData['videos']}");
+      print("Nombre de vidéos: ${(formData['videos'] as List).length}");
+    
+    final lieuRef = await PlaceService().addlieu(
+      currentUser.uid,
+      adminNom,
+      formData['nom'],
+      formData['description'],
+      formData['categorieId'],
+      formData['categorieNom'],
+      formData['adresse'],
+      formData['ville'],
+      formData['latitude'],
+      formData['longitude'],
+      formData['prixEntree'],
+      formData['numeroTelephone'],
+      formData['equipements'],
+      formData['images'],
+      formData['videos'],
+      formData['tags'],
+      formData['imageCouverture'],
+      formData['horaires'],
+    );
+    
+    await PushNotificationMethode().envoyerNotificationCreationLieu(
+        lieuRef.id, formData['nom'], FirebaseAuth.instance.currentUser!.uid);
+    
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            'Notification envoyée à l\'équipe. Un retour vous sera fait dans les plus brefs délais.'),
+        backgroundColor: Colors.green));
+    
+    _handleSuccess(lieuRef.id);
+  } catch (e) {
+    _handleError(e);
+  } finally {
+    if (mounted) setState(() => _isUploading = false);
+  }
 
+ }
+  Future<Map<String, dynamic>> prepareFormData() async {
       final photoUploadState = photoUploadKey.currentState;
-      if (photoUploadState == null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content:
-                Text("Erreur: État du widget PhotoUpload non disponible")));
-        return;
+      if (photoUploadState != null) {
+        _selectedImages = photoUploadState.selectedImages;
+        _selectedVideos = photoUploadState.selectedVideos;
+        _imageUrls = photoUploadState.allImageUrls;
+        _videoUrls = photoUploadState.allVideoUrls;
+        _coverImageIndex = photoUploadState.coverImageIndex ?? 0;
       }
 
-      final totalImages = photoUploadState.allImageUrls.length +
-          photoUploadState.selectedImages.length;
-      if (totalImages == 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("Veuillez ajouter au moins une image")));
-        return;
+      List<String> uploadedImageUrls = [];
+      if (_selectedImages.isNotEmpty) {
+        print("Téléchargement de ${_selectedImages.length} images");
+        uploadedImageUrls = await storageService.uploadImages(_selectedImages);
+        uploadedImageUrls = uploadedImageUrls.where((url) => url.isNotEmpty).toList();
+        print("URLs images téléchargées: $uploadedImageUrls");
       }
-      final formData = await _prepareFormData();
 
-      final lieuRef = await PlaceService().addlieu(
-        currentUser.uid,
-        adminNom,
-        formData['nom'],
-        formData['description'],
-        formData['categorieId'],
-        formData['categorieNom'],
-        formData['adresse'],
-        formData['ville'],
-        formData['latitude'],
-        formData['longitude'],
-        formData['prixEntree'],
-        formData['numeroTelephone'],
-        formData['equipements'],
-        formData['images'],
-        formData['videos'],
-        formData['tags'],
-        formData['imageCouverture'],
-        
-        formData['horaires'],
-      );
-      await PushNotificationMethode().envoyerNotificationCreationLieu(lieuRef.id, formData['nom'], FirebaseAuth.instance.currentUser!.uid);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(
-             'Notification envoyé a l\'équipe.Un retour vous sera fait dans les plus brèves délais.'),backgroundColor: Colors.green,));
+      List<String> uploadedVideoUrls = [];
+      if (_selectedVideos.isNotEmpty) {
+        print("Téléchargement de ${_selectedVideos.length} vidéos");
+        try {
+          uploadedVideoUrls = await storageService.uploadVideos(_selectedVideos);
+          uploadedVideoUrls = uploadedVideoUrls.where((url) => url.isNotEmpty).toList();
+          print("URLs vidéos téléchargées: $uploadedVideoUrls");
+        } catch (e) {
+          print("Erreur lors de l'upload des vidéos: $e");
+        }
+      }
 
+      final filteredImageUrls = _imageUrls.where((url) => url.isNotEmpty).toList();
+      final allImageUrls = [...filteredImageUrls, ...uploadedImageUrls];
+      
+      final filteredVideoUrls = _videoUrls.where((url) => url.isNotEmpty).toList();
+      final allVideoUrls = [...filteredVideoUrls, ...uploadedVideoUrls];
 
+      print("Toutes les URLs d'images: $allImageUrls");
+      print("Toutes les URLs de vidéos: $allVideoUrls");
 
-      _handleSuccess(lieuRef.id);
-    } catch (e) {
-      _handleError(e);
-    } finally {
-      if (mounted) setState(() => _isUploading = false);
-    }
-  }
+      if (allImageUrls.isEmpty) {
+        throw Exception("Aucune image disponible après upload");
+      }
 
-  Future<Map<String, dynamic>> _prepareFormData() async {
-  final photoUploadState = photoUploadKey.currentState!;
+      final safeIndex = _coverImageIndex.clamp(0, allImageUrls.length - 1);
+      print("Index de couverture: $safeIndex pour ${allImageUrls.length} images");
+      
+      final photoCouverture = allImageUrls[safeIndex];
+      if (photoCouverture.isEmpty) {
+        throw Exception("L'URL de la photo de couverture est invalide");
+      }
 
-  final imageUrls = await storageService.uploadImages(photoUploadState.selectedImages);
-  final videoUrls = await storageService.uploadVideos(photoUploadState.selectedVideos);
-
-  final allImageUrls = [...photoUploadState.allImageUrls, ...imageUrls];
-  final allVideoUrls = [...photoUploadState.allVideoUrls, ...videoUrls];
-
-  if (allImageUrls.isEmpty) {
-    throw Exception("Au moins une image est requise");
-  }
-
-  final coverImageIndex = (photoUploadState.coverImageIndex ?? 0)
-      .clamp(0, allImageUrls.length - 1);
+      print("URL de la photo de couverture: $photoCouverture");
 
   if (_nomController.text.isEmpty ||
       _descriptionController.text.isEmpty ||
@@ -259,10 +299,23 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
     'images': allImageUrls,
     'videos': allVideoUrls, 
     'tags': _tags,
-    'imageCouverture': allImageUrls[coverImageIndex],
+    'imageCouverture': photoCouverture,
     'horaires': _currentHoursManager?.getFormattedSchedule(context) ?? '',
   };
 }
+
+  void _syncMediaFromPhotoUpload() {
+    final photoUploadState = photoUploadKey.currentState;
+    if (photoUploadState != null) {
+      setState(() {
+        _selectedImages = photoUploadState.selectedImages;
+        _selectedVideos = photoUploadState.selectedVideos;
+        _imageUrls = photoUploadState.allImageUrls;
+        _videoUrls = photoUploadState.allVideoUrls;
+        _coverImageIndex = photoUploadState.coverImageIndex ?? 0;
+      });
+    }
+  }
 
   bool _validateForm() {
     if (_currentPage < 3 &&
@@ -1217,19 +1270,27 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _buildPhotosForm(ThemeData theme) {
+
+   Widget _buildPhotosForm(ThemeData theme) {
     return AnimatedCard(
       child: Form(
         key: _formPageKeys[3],
         child: PhotoUpload(
           key: photoUploadKey,
-          initialImageUrls: [],
-          initialCoverIndex: 0,
+          initialImageUrls: _imageUrls,
+          initialVideoUrls: _videoUrls,
+          initialCoverIndex: _coverImageIndex,
+          onMediaChanged: (images, videos, coverIndex) {
+            setState(() {
+              _selectedImages = images;
+              _selectedVideos = videos;
+              _coverImageIndex = coverIndex ?? 0;
+            });
+          },
         ),
       ),
     );
-  }
-}
+  }}
 
 class AnimatedCard extends StatelessWidget {
   final Widget child;
