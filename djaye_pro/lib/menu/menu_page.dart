@@ -237,7 +237,7 @@ class _MenuPreviewPageState extends State<MenuPreviewPage> {
         // Sélecteur de catégories (si plusieurs catégories)
         if (categories.length > 1)
           SliverToBoxAdapter(
-            child: Container(
+            child: SizedBox(
               height: 60,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,

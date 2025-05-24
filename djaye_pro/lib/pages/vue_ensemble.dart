@@ -303,7 +303,7 @@ class _UserContentPageState extends State<UserContentPage>
           ),
         ),
         Text(
-          '${_totalRatingsCount} avis',
+          '$_totalRatingsCount avis',
           style: TextStyle(
             fontSize: 12,
             color: Colors.grey[600],
@@ -353,93 +353,68 @@ class _UserContentPageState extends State<UserContentPage>
     );
   }
 
-  Widget _buildEventsTab() {
-    return Column(
-      children: [
-        Expanded(
+Widget _buildEventsTab() {
+  return Column(
+    children: [
+      // Calendrier dans un Expanded avec SingleChildScrollView
+      Expanded(
+        child: SingleChildScrollView(
           child: TableCalendar(
             firstDay: DateTime.now().subtract(const Duration(days: 365)),
             lastDay: DateTime.now().add(const Duration(days: 365)),
             focusedDay: DateTime.now(),
-            eventLoader: (day) {
-              final normalizedDay = DateTime(day.year, day.month, day.day);
-              return _events[normalizedDay] ?? [];
-            },
+            eventLoader: (day) => _events[DateTime(day.year, day.month, day.day)] ?? [],
             calendarStyle: CalendarStyle(
               markersAlignment: Alignment.bottomCenter,
               markerDecoration: BoxDecoration(
                 color: Colors.blue,
                 shape: BoxShape.circle,
               ),
-              todayDecoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.2),
-                shape: BoxShape.circle,
-              ),
-              selectedDecoration: const BoxDecoration(
-                color: Colors.blue,
-                shape: BoxShape.circle,
-              ),
+              // Ajustements pour économiser de l'espace
+              cellPadding: EdgeInsets.zero,
+              defaultTextStyle: TextStyle(fontSize: 12),
             ),
             headerStyle: HeaderStyle(
               formatButtonVisible: false,
               titleCentered: true,
-              leftChevronIcon: const Icon(Icons.chevron_left),
-              rightChevronIcon: const Icon(Icons.chevron_right),
+              headerPadding: EdgeInsets.symmetric(vertical: 8),
+              leftChevronIcon: Icon(Icons.chevron_left, size: 20),
+              rightChevronIcon: Icon(Icons.chevron_right, size: 20),
+              titleTextStyle: TextStyle(fontSize: 14),
             ),
-            onDaySelected: (selectedDay, focusedDay) {
-              final normalizedDay = DateTime(selectedDay.year, selectedDay.month, selectedDay.day);
-              if (_events.containsKey(normalizedDay)) {
-                _showEventsForDay(normalizedDay);
-              }
-            },
+            daysOfWeekStyle: DaysOfWeekStyle(
+              weekdayStyle: TextStyle(fontSize: 11),
+              weekendStyle: TextStyle(fontSize: 11),
+            ),
+            // Réduire la hauteur des lignes si nécessaire
+            rowHeight: 32,
           ),
         ),
-        _buildLegend(),
-      ],
-    );
-  }
-
-  Widget _buildLegend() {
-    final uniqueEvents = <Event>{};
-    _events.forEach((date, events) {
-      uniqueEvents.addAll(events);
-    });
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 8,
-            offset: const Offset(0, -4),
-          ),
-        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Légende des Événements',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
+      // Légende avec défilement horizontal
+      Container(
+        height: 60, // Hauteur fixe réduite
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final event in _events.values.expand((e) => e).toSet())
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: _buildLegendItem(event.color, event.title),
+                ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: uniqueEvents
-                .map((event) => _buildLegendItem(event.color, event.title))
-                .toList(),
-          ),
-        ],
+        ),
       ),
-    );
-  }
+    ],
+  );
+}
+
+
+
+
 
   Widget _buildLegendItem(Color color, String text) {
     return Container(
