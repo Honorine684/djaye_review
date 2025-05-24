@@ -172,36 +172,21 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
           automaticallyImplyLeading: false,
           title: const Text('Djaye_Pro'),
           actions: [
-            NotificationCountBadge(
-              child: Container(
-                height: 40,
-                width: 40,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      spreadRadius: 0.5,
-                      blurRadius: 2,
-                      offset: const Offset(1, 1),
-                    ),
-                  ],
+        CustomNotificationBadge(
+          badgeColor: Theme.of(context).colorScheme.secondary,
+          size: 16,
+          child: IconButton(
+            icon: Icon(Iconsax.notification_bing_outline),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => NotificationsPage(),
                 ),
-                child: IconButton(
-                  color: isDark ? Colors.white : Colors.black87,
-                  icon: const Icon(Iconsax.notification_bing_outline),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                         builder: (context) => NotificationsPage(),
-                      ),
-                     );
-                  },
-                ),
-              ),
-            ),
+              );
+            },
+          ),
+        ),
           ],
           bottom: TabBar(
             controller: _tabController,
@@ -404,14 +389,39 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
                               ),
                             ),
                             const SizedBox(width: 16),
-                            Expanded(
-                              child: _buildStatCard(
-                                'Note moyenne',
-                                '8', 
-                                Icons.star,
-                                Colors.amber,
-                              ),
-                            ),
+                           Expanded(
+  child: FutureBuilder<double>(
+    future: PlaceService().getAverageRatingForPartner(currentUser.uid),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return _buildStatCard(
+          'Note moyenne',
+          '...', 
+          Icons.star,
+          Colors.amber,
+        );
+      }
+      
+      if (snapshot.hasError) {
+        return _buildStatCard(
+          'Note moyenne',
+          'Erreur', 
+          Icons.error,
+          Colors.red,
+        );
+      }
+      
+      final averageRating = snapshot.data ?? 0.0;
+      
+      return _buildStatCard(
+        'Note moyenne',
+        averageRating.toStringAsFixed(1), 
+        Icons.star,
+        Colors.amber,
+      );
+    },
+  ),
+),
                           ],
                         ),
                       ],

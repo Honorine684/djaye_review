@@ -96,7 +96,7 @@ class MainScreenState extends State<MainScreen> {
                   title: Text('Home', style: TextStyle(color: theme.colorScheme.onSurface)),
                 ),
                 BottomBarItem(
-                  icon: Icon(Icons.star_border_rounded, color: theme.colorScheme.onSurface.withOpacity(0.7)),
+                  icon: Icon(Icons.ev_station_rounded, color: theme.colorScheme.onSurface.withOpacity(0.7)),
                   selectedIcon: Icon(Icons.real_estate_agent, color: theme.colorScheme.primary),
                   selectedColor: theme.colorScheme.primary,
                   unSelectedColor: theme.colorScheme.onSurface.withOpacity(0.5),
@@ -104,7 +104,7 @@ class MainScreenState extends State<MainScreen> {
                 ),
                 BottomBarItem(
                   icon: Icon(
-                    Icons.style_outlined,
+                    Icons.chat_bubble,
                     color: theme.colorScheme.onSurface.withOpacity(0.7),
                   ),
                   selectedIcon: Icon(
@@ -113,7 +113,7 @@ class MainScreenState extends State<MainScreen> {
                   ),
                   selectedColor: theme.colorScheme.secondary,
                   unSelectedColor: theme.colorScheme.onSurface.withOpacity(0.5),
-                  title: Text('Discussions', style: TextStyle(color: theme.colorScheme.onSurface))
+                  title: Text('Chat', style: TextStyle(color: theme.colorScheme.onSurface))
                 ),
                 BottomBarItem(
                   icon: Icon(

@@ -1,5 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:intl/intl.dart';
 import 'package:video_player/video_player.dart';
 
@@ -15,10 +18,14 @@ class EventDetailsPage extends StatefulWidget {
 class _EventDetailsPageState extends State<EventDetailsPage> {
   late List<VideoPlayerController?> _videoControllers;
   late List<bool> _isVideoPlaying;
+    double _averageRating = 0.0;
+  int _totalReviews = 0;
+  bool _isLoadingReviews = true;
 
   @override
   void initState() {
     super.initState();
+    _loadReviews();
     final videoUrls = List<String>.from(widget.event['videos'] ?? []);
     _videoControllers = List<VideoPlayerController?>.filled(videoUrls.length, null);
     _isVideoPlaying = List<bool>.filled(videoUrls.length, false);
@@ -29,6 +36,37 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
     }
   }
 
+  Future<void> _loadReviews() async {
+    try {
+      final reviewsSnapshot = await FirebaseFirestore.instance
+          .collection('events_reviews') 
+          .where('eventId', isEqualTo: widget.event['id']) 
+          .get();
+
+      if (reviewsSnapshot.docs.isEmpty) {
+        setState(() {
+          _isLoadingReviews = false;
+        });
+        return;
+      }
+
+      double total = 0;
+      for (var doc in reviewsSnapshot.docs) {
+        total += doc['rating'] ?? 0;
+      }
+
+      setState(() {
+        _averageRating = total / reviewsSnapshot.docs.length;
+        _totalReviews = reviewsSnapshot.docs.length;
+        _isLoadingReviews = false;
+      });
+    } catch (e) {
+      print('Erreur lors du chargement des avis: $e');
+      setState(() {
+        _isLoadingReviews = false;
+      });
+    }
+  }
   Future<void> _initializeVideoController(int index, String videoUrl) async {
     try {
       final controller = VideoPlayerController.network(videoUrl);
@@ -185,8 +223,7 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                     ),
                   ),
 
-                  // ... (le reste de votre code existant reste inchangé)
-                  // Prix d'entrée
+                     _buildRatingSection(),
                   if (widget.event['prixEntree'] != null)
                     Card(
                       margin: const EdgeInsets.only(bottom: 20),
@@ -532,6 +569,169 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
       )).toList(),
     );
   }
+  Widget _buildRatingSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 20),
+        const Text(
+          'Évaluations',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 10),
+        
+        if (_isLoadingReviews)
+          const Center(child: CircularProgressIndicator())
+        else if (_totalReviews == 0)
+          const Text('Aucune évaluation pour le moment')
+        else
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    _averageRating.toStringAsFixed(1),
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      RatingBarIndicator(
+                        rating: _averageRating,
+                        itemBuilder: (context, index) => const Icon(
+                          Icons.star,
+                          color: Colors.amber,
+                        ),
+                        itemCount: 5,
+                        itemSize: 20.0,
+                        direction: Axis.horizontal,
+                      ),
+                      Text(
+                        '$_totalReviews avis',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ElevatedButton(
+                onPressed: () => _showAddReviewDialog(),
+                child: const Text('Ajouter un avis'),
+              ),
+            ],
+          ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
 
+  Future<void> _showAddReviewDialog() async {
+    double newRating = 3.0;
+    final commentController = TextEditingController();
+
+    await showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Ajouter un avis'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RatingBar(
+                initialRating: 3.0,
+                minRating: 1,
+                direction: Axis.horizontal,
+                allowHalfRating: true,
+                itemCount: 5,
+                itemSize: 30.0,
+                ratingWidget: RatingWidget(
+                  full: const Icon(Icons.star, color: Colors.amber),
+                  half: const Icon(Icons.star_half, color: Colors.amber),
+                  empty: const Icon(Icons.star_outline, color: Colors.amber),
+                ),
+                itemPadding: const EdgeInsets.symmetric(horizontal: 4.0),
+                onRatingUpdate: (rating) {
+                  newRating = rating;
+                },
+              ),
+              const SizedBox(height: 20),
+              TextField(
+                controller: commentController,
+                decoration: const InputDecoration(
+                  labelText: 'Commentaire (optionnel)',
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 3,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Annuler'),
+            ),
+            TextButton(
+              onPressed: () async {
+                await _submitReview(newRating, commentController.text);
+                Navigator.pop(context);
+              },
+              child: const Text('Envoyer'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _submitReview(double rating, String comment) async {
+    try {
+     
+            User? currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) {
+        print("Aucun utilisateur connecté");
+        return;
+      }
+      
+      DocumentSnapshot userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUser.uid)
+          .get();
+          
+      String adminNom = userDoc.get('nom') + ' ' + userDoc.get('prenom');
+
+      await FirebaseFirestore.instance.collection('event_reviews').add({
+        'eventId': widget.event['id'], // ID de l'événement
+        'userId':currentUser.uid,
+        'userName': adminNom,
+        'rating': rating,
+        'comment': comment.isNotEmpty ? comment : null,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+
+      await _loadReviews();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Votre avis a été enregistré')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur: ${e.toString()}')),
+      );
+    }
+  }
  
 }

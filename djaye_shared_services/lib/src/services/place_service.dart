@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
+final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
 class PlaceService {
   
@@ -130,6 +131,47 @@ Future<void> updateLieu(String id, Map<String, dynamic> data) async {
   }
   throw Exception('Failed to fetch address details');
 }
+ Future<double> getAverageRatingForPartner(String partnerId) async {
+    try {
 
+      final placesSnapshot = await _firestore
+          .collection('lieux')
+          .where('partenaireId', isEqualTo: partnerId)
+          .get();
+
+      // Récupérer tous les événements du partenaire
+      final eventsSnapshot = await _firestore
+          .collection('evenements')
+          .where('partenaireId', isEqualTo: partnerId)
+          .get();
+
+      double totalRating = 0;
+      int totalItems = 0;
+
+      // Calculer la moyenne pour les lieux
+      for (var doc in placesSnapshot.docs) {
+        final data = doc.data();
+        if (data['averageRating'] != null) {
+          totalRating += data['averageRating'];
+          totalItems++;
+        }
+      }
+
+      // Calculer la moyenne pour les événements
+      for (var doc in eventsSnapshot.docs) {
+        final data = doc.data();
+        if (data['averageRating'] != null) {
+          totalRating += data['averageRating'];
+          totalItems++;
+        }
+      }
+
+      return totalItems > 0 ? totalRating / totalItems : 0.0;
+    } catch (e) {
+      print('Erreur lors du calcul de la moyenne: $e');
+      return 0.0;
+    }
+  }
 }
+
 
