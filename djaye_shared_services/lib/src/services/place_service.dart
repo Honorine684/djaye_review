@@ -42,6 +42,7 @@ class PlaceService {
   int views = 0,
   bool visibilite = true,
   List<String> followers = const [],
+  
 }) async {
   try {
      final addressDetails = await _getDetailedAddress(latitude, longitude);
@@ -80,6 +81,9 @@ class PlaceService {
       'followers': followers,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(), 
+      "periodeGratuiteFinie": false, 
+      "derniereNotif": null, 
+      "prochaineEcheance": null, 
     });
 
     return lieuRef;

@@ -373,7 +373,7 @@ class ProfilePageState extends State<ProfilePage> {
             Navigator.push(context, MaterialPageRoute(builder: (context)=> const WalletScreen()));
           }, isBeginning: true),
           const SizedBox(height: 5),
-          _buildUtilityItem(
+          /*_buildUtilityItem(
             context,
             icon: Icons.bar_chart_outlined,
             iconColor: Colors.purple.shade300,
@@ -383,8 +383,8 @@ class ProfilePageState extends State<ProfilePage> {
               print('Usage Analytics tapped');
             },
           ),
-          const SizedBox(height: 5),
-          _buildUtilityItem(
+          const SizedBox(height: 5),*/
+          /*_buildUtilityItem(
             context,
             icon: Icons.chat_bubble_outline,
             iconColor: Colors.blue.shade300,
@@ -393,7 +393,7 @@ class ProfilePageState extends State<ProfilePage> {
               // Action pour Ask Help-Desk
               print('Help Desk tapped');
             },
-          ),
+          ),*/
           const SizedBox(height: 5),
           _buildUtilityItem(context,
               icon: Icons.logout_outlined,

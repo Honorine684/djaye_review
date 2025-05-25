@@ -281,6 +281,18 @@ Future<void> checkPendingNotifications() async {
 
   print("Notification locale affichée: $title - $body");
 } 
-
+Future<String?> getUserFCMToken(String userId) async {
+  try {
+    final userDoc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(userId)
+        .get();
+    
+    return userDoc.data()?['fcmToken'] as String?;
+  } catch (e) {
+    print('Erreur récupération token: $e');
+    return null;
+  }
+}
 
 }

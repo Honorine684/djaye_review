@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_plus/components/notification_badge.dart';
 import 'package:djaye_plus/notification/notification_page.dart';
+import 'package:djaye_plus/notification/redaction_notification_partenaire.dart';
 import 'package:djaye_plus/pages/add_event/event_management_screen.dart';
+import 'package:djaye_plus/pages/dashboard/commision.dart';
 import 'package:djaye_plus/pages/dashboard/recent_activity_screen.dart';
 import 'package:djaye_plus/partner/partner_list_screen.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +15,7 @@ import 'function_card.dart';
 import 'statistics_screen.dart';
 import 'activity_item.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
+import 'package:intl/intl.dart';
 
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -23,6 +26,55 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  int totalViews = 0;
+  int newPlacesThisMonth = 0;
+  int totalClients = 0;
+  bool isLoading = true;
+
+    @override
+  void initState() {
+    super.initState();
+    _loadStatistics();
+  }
+  Future<void> _loadStatistics() async {
+    try {
+      final placesSnapshot = await FirebaseFirestore.instance
+          .collection('lieux')
+          .get();
+      
+      int viewsSum = 0;
+      placesSnapshot.docs.forEach((doc) {
+        viewsSum += (doc.data()['views'] ?? 0) as int;
+      });
+
+      final now = DateTime.now();
+      final firstDayOfMonth = DateTime(now.year, now.month, 1);
+      
+      final newPlacesSnapshot = await FirebaseFirestore.instance
+          .collection('lieux')
+          .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(firstDayOfMonth))
+          .get();
+
+      final clientsSnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .where('role', isEqualTo: 'client')
+          .get();
+
+      setState(() {
+        totalViews = viewsSum;
+        newPlacesThisMonth = newPlacesSnapshot.docs.length;
+        totalClients = clientsSnapshot.docs.length;
+        isLoading = false;
+      });
+    } catch (e) {
+      print('Erreur lors du chargement des statistiques: $e');
+      setState(() => isLoading = false);
+    }
+  }
+
+  String _formatNumber(int number) {
+    return NumberFormat.decimalPattern('fr').format(number);
+  }
    Future<Map<String, int>> _fetchCategoryData() async {
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
 
@@ -50,77 +102,81 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 }
 
   @override
-  Widget build(BuildContext context) {
- 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
-    
-    return Scaffold(
+Widget build(BuildContext context) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final colorScheme = Theme.of(context).colorScheme;
+  
+  return Scaffold(
+    backgroundColor: colorScheme.surface,
+    appBar: AppBar(
       backgroundColor: colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: colorScheme.surface,
-        elevation: 0,
-        title: Text(
-          'Admin Dashboard',
-          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+      elevation: 0,
+      title: Text(
+        'Admin Dashboard',
+        style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+      ),
+      actions: [
+        IconButton(
+          icon: Icon(Icons.money, color: isDark ? Colors.white : Colors.black87),
+          onPressed: () {
+            Navigator.push(context, MaterialPageRoute(builder: (context)=>const CommissionSettingsPage()));
+          },
         ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.search, color: isDark ? Colors.white : Colors.black87),
-            onPressed: () {},
+        
+        CustomNotificationBadge(
+          badgeColor: Theme.of(context).colorScheme.secondary,
+          size: 16,
+          child: IconButton(
+            icon: Icon(Iconsax.notification_bing_outline),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => NotificationsPage(),
+                ),
+              );
+            },
           ),
-          
-          NotificationCountBadge(
-            child: Container(
-              height: 40,
-              width: 40,
-              decoration: BoxDecoration(
-                color: isDark ? Colors.grey[900] : Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    spreadRadius: 0.5,
-                    blurRadius: 2,
-                    offset: const Offset(1, 1),
-                  ),
-                ],
-              ),
-              child: IconButton(
-                color: isDark ? Colors.white : Colors.black87,
-                icon: const Icon(Iconsax.notification_bing_outline),
-                onPressed: () {
-                  Navigator.push(
-                     context,
-                     MaterialPageRoute(
-                      builder: (context) => NotificationsPage(),
-                     ),
-                   );
-                },
-              ),
-            ),
-          ),
+        ),
+      ],
+    ),
+    body: SingleChildScrollView(
+      padding: EdgeInsets.all(defaultPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(height: 16),
+          _buildHeader(context),
+          SizedBox(height: 20),
+          _buildFunctionGrid(context),
+          SizedBox(height: 24),
+          _buildStatisticsChart(context),
+          SizedBox(height: 24),
+          _buildRecentActivities(context),
+          SizedBox(height: 20),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(defaultPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(height: 16),
-            _buildHeader(context),
-            SizedBox(height: 20),
-            _buildFunctionGrid(context),
-            SizedBox(height: 24),
-            _buildStatisticsChart(context),
-            SizedBox(height: 24),
-            _buildRecentActivities(context),
-            SizedBox(height: 20),
-          ],
-        ),
+    ),
+    floatingActionButton: FloatingActionButton(
+      backgroundColor: Theme.of(context).colorScheme.primary,
+      foregroundColor: Colors.white,
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
       ),
-    );
-  }
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => AdminNotificationScreen(),
+          ),
+        );
+      },
+      child: const Icon(Icons.notifications_active_outlined, size: 28),
+    ),
+    floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+  );
+}
 
   Widget _buildHeader(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -165,7 +221,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         ),
         
         _buildCountCard(
-          collection: 'lieux',
+          collection: 'partenariats',
           color: const Color(0xFF26E5FF),
           title: "⭐ Partenariats",
           description: "Lieux partenaires",
@@ -331,76 +387,81 @@ Wrap(
               ],
             ),
           ),
-        
-      
-    
-  
 
-
-         Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildStatisticItem(
-                  context, 
-                  "Total des vues", 
-                  "2,580",
-                  Icons.visibility, 
-                  Color(0xFF2697FF)
-                ),
-                _buildStatisticItem(
-                  context, 
-                  "Taux d'engagement", 
-                  "12.3%",
-                  Icons.favorite, 
-                  Color(0xFFFF4081)
-                ),
-                _buildStatisticItem(
-                  context, 
-                  "Nouveaux lieux", 
-                  "+8 ce mois",
-                  Icons.add_location, 
-                  Color(0xFF4CAF50)
-                ),
-              ],
-            )]);
+          Row(
+      mainAxisAlignment: MainAxisAlignment.spaceAround,
+      children: [
+        _buildStatisticItem(
+          context, 
+          "Total des vues", 
+          isLoading ? '...' : _formatNumber(totalViews),
+          Icons.visibility, 
+          const Color(0xFF2697FF)
+        ),
+        _buildStatisticItem(
+          context, 
+          "Clients actifs", 
+          isLoading ? '...' : _formatNumber(totalClients),
+          Icons.people, 
+          const Color(0xFFFF4081)
+        ),
+        _buildStatisticItem(
+          context, 
+          "Nouveaux lieux", 
+          isLoading ? '...' : '+$newPlacesThisMonth ce mois',
+          Icons.add_location, 
+          const Color(0xFF4CAF50)
+        ),
+      ],
+    )]);
           },
         );
       
     
   }
 
-  Widget _buildStatisticItem(BuildContext context, String title, String value, IconData icon, Color color) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    
-    return Column(
-      children: [
-        Container(
-          padding: EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.2),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: color, size: 24),
+    Widget _buildStatisticItem(BuildContext context, String title, String value, IconData icon, Color color) {
+    return Container(
+      width:MediaQuery.of(context).size.width*0.3,
+      height:MediaQuery.of(context).size.height*0.18,
+      child:Card(
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color,size: 15,),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: color,
+                fontSize: 12
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Colors.grey,
+              ),
+            ),
+          ],
         ),
-        SizedBox(height: 8),
-        Text(
-          value,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            color: isDark ? Colors.white : Colors.black87,
-          ),
-        ),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 12,
-            color: isDark ? Colors.white70 : Colors.black54,
-          ),
-        ),
-      ],
+      ),
+    ) ,
     );
   }
+}
 
   Widget _buildCountCard({
     required String collection,
@@ -631,4 +692,3 @@ Wrap(
     );
   }
   
-}
