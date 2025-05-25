@@ -302,6 +302,8 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
                       ),
                       const SizedBox(height: 10),
                       _buildVideoList(videoUrls),
+                      const SizedBox(height: 10),
+                      _buildAlertPaiement(context,widget.location)
                     ],
                   ],
                 ),
@@ -727,4 +729,19 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
       );
     }
   }
+  Widget _buildAlertPaiement(BuildContext context, Map<String, dynamic> lieu) {
+  if (lieu['periodeGratuiteFinie'] == true && lieu['visibilite'] == true) {
+    return AlertDialog(
+      title: const Text('Paiement requis'),
+      content: const Text('Votre lieu sera désactivé dans 7 jours si le paiement n\'est pas effectué'),
+      actions: [
+        TextButton(
+          onPressed: () =>{}, //_effectuerPaiement(context, lieu['id']),
+          child: const Text('Payer maintenant'),
+        ),
+      ],
+    );
+  }
+  return const SizedBox();
+}
 }

@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/authentication/login_page.dart';
 import 'package:djaye_pro/profil/edit_profil.dart';
+import 'package:djaye_pro/profil/help_center.dart';
 import 'package:djaye_pro/providers/theme_provider.dart';
+import 'package:djaye_pro/wallet/wallet_screen.dart';
 import 'package:djaye_pro/widgets/theme_toggle_widget.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -253,7 +255,7 @@ class ProfilePageState extends State<ProfilePage> {
           _buildInfoItem(context, Icons.phone_outlined, 'Telephone', phone,
               isBeginning: true),
           const SizedBox(height: 5),
-          _buildInfoItem(context, Icons.language_outlined, 'Website', website),
+          _buildInfoItem(context, Icons.language_outlined, 'Site web', website),
           const SizedBox(height: 5),
           _buildInfoItem(
               context, Icons.location_on_outlined, 'Adresse', location,
@@ -369,35 +371,25 @@ class ProfilePageState extends State<ProfilePage> {
               icon: Icons.money,
               iconColor: Colors.red.shade300,
               title: 'Portefeuille', onTap: () {
-          //  Navigator.push(context, MaterialPageRoute(builder: (context)=> const WalletScreen()));
+          Navigator.push(context, MaterialPageRoute(builder: (context)=> const WalletScreen()));
           }, isBeginning: true),
-          const SizedBox(height: 5),
-          _buildUtilityItem(
-            context,
-            icon: Icons.bar_chart_outlined,
-            iconColor: Colors.purple.shade300,
-            title: 'Usage Analytics',
-            onTap: () {
-              // Action pour Usage Analytics
-              print('Usage Analytics tapped');
-            },
-          ),
+          
+
           const SizedBox(height: 5),
           _buildUtilityItem(
             context,
             icon: Icons.chat_bubble_outline,
             iconColor: Colors.blue.shade300,
-            title: 'Ask Help-Desk',
+            title: 'Centre d\'aide',
             onTap: () {
-              // Action pour Ask Help-Desk
-              print('Help Desk tapped');
+             Navigator.push(context, MaterialPageRoute(builder: (context)=> const HelpCenterScreen()));
             },
           ),
           const SizedBox(height: 5),
           _buildUtilityItem(context,
               icon: Icons.logout_outlined,
               iconColor: Colors.orange.shade300,
-              title: 'Log-Out', onTap: () {
+              title: 'Déconnexion', onTap: () {
             showDialog(
               context: context,
               builder: (context) => AlertDialog(

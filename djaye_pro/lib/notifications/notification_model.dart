@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:djaye_pro/notifications/push_notifications.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-enum NotificationType {lieu,message, event, system, alert,engagement,promotion }
+enum NotificationType {lieu,message, event, system, alert,engagement,promotion,payment_reminder,admin_notification }
 
 class NotificationModel {
   final String id;

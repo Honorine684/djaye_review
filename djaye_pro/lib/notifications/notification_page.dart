@@ -40,11 +40,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
           'icon': Icons.event_outlined, 
           'color': isDarkMode ? Colors.purple[300] : Colors.purple[700],
         };
-      case 'message':
+      case 'admin_notification':
         return {
           'icon': Icons.message_outlined,
-          'color': isDarkMode ? Colors.orange[300] : Colors.orange[700],
-        };
+          'color': isDarkMode ? Colors.deepPurple[300] : Colors.deepPurple[700],
+        }; 
+      case 'payment_reminder':
+        return {
+          'icon': Icons.message_outlined,
+          'color': isDarkMode ? Colors.pink[300] : Colors.pink[700],
+        };    
       default:
         return {
           'icon': Icons.notifications_outlined,
@@ -85,11 +90,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
       }
       
       Query query = FirebaseFirestore.instance
-          .collection('notifications')
-          .where('receiverId', isEqualTo: currentUser.uid)
-          .orderBy('timestamp', descending: true)
-          .limit(_limit);
-      
+                .collection('notifications')
+                .where('receiverId',
+                    isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                .where('type', whereNotIn: ['friend_request', 'message', 'system'])
+                .orderBy('timestamp', descending: true);
+              
       if (_lastDocument != null) {
         query = query.startAfterDocument(_lastDocument!);
       }

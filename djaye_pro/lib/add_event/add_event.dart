@@ -430,88 +430,221 @@ class _AddEventState extends State<AddEvent> with SingleTickerProviderStateMixin
 
   
 void _showConfirmationDialog() {
-  final commissionRate = 5.0; 
-  Provider.of<ThemeProvider>(context, listen: false);
-  final colorScheme = Theme.of(context).colorScheme;
-
+   final theme = Theme.of(context);
   showDialog(
     context: context,
     barrierDismissible: false,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        title: Text("Conditions d'utilisation", 
-            style: TextStyle(color: colorScheme.onSurface)),
-        backgroundColor: colorScheme.surface,
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                "En confirmant l'ajout de votre service, vous acceptez :",
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface
-                ),
-              ),
-              SizedBox(height: 12),
-              _buildConditionItem("✓ Nos conditions générales d'utilisation"),
-              _buildConditionItem(
-                  "✓ Que votre service sera soumis à validation par notre équipe"),
-              _buildConditionItem(
-                  "✓ Un délai de traitement de 48h pour la publication"),
-              SizedBox(height: 12),
-              RichText(
-                text: TextSpan(
-                  style: TextStyle(color: colorScheme.onSurface),
-                  children: [
-                    TextSpan(
-                      text: "Commission de service : ",
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    TextSpan(
-                      text:
-                          "Pour chaque réservation effectuée via notre plateforme, une commission de $commissionRate% sera prélevée sur le montant total. "
-                          "Cette commission couvre les frais de service, de promotion et de gestion des paiements.",
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 16),
-              Text(
-                "Souhaitez-vous confirmer l'ajout de votre service avec ces conditions ?",
-                style: TextStyle(
-                  fontStyle: FontStyle.italic,
-                  color: colorScheme.onSurface
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            child: Text("Annuler", 
-                style: TextStyle(color: colorScheme.onSurface.withOpacity(0.7))),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: colorScheme.primary,
-              foregroundColor: colorScheme.onPrimary,
-            ),
-            child: Text("Confirmer"),
-            onPressed: () {
+    builder: (context) => FutureBuilder<DocumentSnapshot>(
+      future: FirebaseFirestore.instance
+          .collection('settings')
+          .doc('commissions')
+          .get(),
+      builder: (context, snapshot) {
+        // Gestion du chargement
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return _buildLoadingDialog();
+        }
+
+        // Gestion des erreurs
+        if (snapshot.hasError || !snapshot.hasData) {
+          return _buildErrorDialog(
+            onRetry: () {
               Navigator.of(context).pop();
-              _submitForm(); 
-            },
-          ),
-        ],
-      );
-    },
+              _showConfirmationDialog();
+            }
+          );
+        }
+
+        // Récupération des données
+        final commissionData = snapshot.data?.data() as Map<String, dynamic>?;
+        final commissionRate = commissionData?['eventCommission'] ?? 5.0;
+        final minCommission = commissionData?['minEventCommission'] ?? 500;
+
+        return _buildEventCommissionDialog(commissionRate, minCommission);
+      },
+    ),
   );
 }
 
-Widget _buildConditionItem(String text) {
+Widget _buildEventCommissionDialog(double rate, double min) {
+  final theme = Theme.of(context);
+  final colorScheme = theme.colorScheme;
+
+  return AlertDialog(
+    title: Text(
+      "Conditions pour les événements",
+      style: TextStyle(color: colorScheme.onSurface),
+    ),
+    backgroundColor: colorScheme.surface,
+    content: SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            "En confirmant l'ajout de votre événement, vous acceptez :",
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: colorScheme.onSurface,
+            ),
+          ),
+          SizedBox(height: 12),
+          _buildConditionItem("✓ Nos conditions générales d'utilisation", theme),
+          _buildConditionItem(
+              "✓ Que votre événement sera soumis à validation", theme),
+          _buildConditionItem(
+              "✓ Un délai de traitement de 24h pour la publication", theme),
+          SizedBox(height: 12),
+          RichText(
+            text: TextSpan(
+              style: TextStyle(color: colorScheme.onSurface),
+              children: [
+                TextSpan(
+                  text: "Commission de service : ",
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                TextSpan(
+                  text: "Pour chaque réservation, une commission de $rate% "
+                      "(minimum $min FCFA) sera prélevée. "
+                      "Cette commission inclut :",
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 16, top: 8),
+            child: Column(
+              children: [
+                _buildCommissionDetail("• Gestion des paiements", theme),
+                _buildCommissionDetail("• Promotion sur la plateforme", theme),
+                _buildCommissionDetail("• Support technique", theme),
+              ],
+            ),
+          ),
+          SizedBox(height: 16),
+          Text(
+            "Confirmez-vous l'ajout avec ces conditions ?",
+            style: TextStyle(
+              fontStyle: FontStyle.italic,
+              color: colorScheme.onSurface,
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        child: Text(
+          "Annuler",
+          style: TextStyle(color: colorScheme.onSurface.withOpacity(0.7)),
+        ),
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+      ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
+        ),
+        child: Text("Confirmer"),
+        onPressed: () {
+          Navigator.of(context).pop();
+          _submitForm();
+        },
+      ),
+    ],
+  );
+}
+
+Widget _buildCommissionDetail(String text, ThemeData theme) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.circle,
+          size: 8,
+          color: theme.colorScheme.primary,
+        ),
+        SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              color: theme.colorScheme.onSurface,
+              fontSize: 14,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildLoadingDialog() {
+  final theme = Theme.of(context);
+  return AlertDialog(
+    backgroundColor: theme.colorScheme.surface,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
+        ),
+        SizedBox(height: 20),
+        Text(
+          "Chargement des conditions...",
+          style: TextStyle(
+            color: theme.colorScheme.onSurface,
+            fontSize: 16,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildErrorDialog({VoidCallback? onRetry}) {
+  final theme = Theme.of(context);
+  return AlertDialog(
+    backgroundColor: theme.colorScheme.surface,
+    title: Text(
+      "Erreur de connexion",
+      style: TextStyle(
+        color: theme.colorScheme.error,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+    content: Text(
+      "Impossible de récupérer les taux de commission. Veuillez vérifier votre connexion internet.",
+      style: TextStyle(color: theme.colorScheme.onSurface),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(
+          "Fermer",
+          style: TextStyle(color: theme.colorScheme.onSurface),
+        ),
+      ),
+      if (onRetry != null)
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: theme.colorScheme.primary,
+          ),
+          onPressed: () {
+            Navigator.of(context).pop();
+            onRetry();
+          },
+          child: Text(
+            "Réessayer",
+            style: TextStyle(color: theme.colorScheme.onPrimary),
+          ),
+        ),
+    ],
+  );
+}
+Widget _buildConditionItem(String text,ThemeData theme) {
   final colorScheme = Theme.of(context).colorScheme;
   
   return Padding(

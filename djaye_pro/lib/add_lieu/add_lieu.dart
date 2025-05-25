@@ -378,15 +378,9 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
     ));
   }
 
-  void _showConfirmationDialog() {
-    final commissionRate = 5.0; 
-
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        final theme = Theme.of(context);
-        return AlertDialog(
+Widget _buildCommissionDialog(double rate, double min) {
+  final theme = Theme.of(context);
+  return  AlertDialog(
           backgroundColor: theme.colorScheme.surface,
           title: Text(
             "Conditions d'utilisation",
@@ -421,7 +415,7 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
                       ),
                       TextSpan(
                         text:
-                            "Pour chaque réservation effectuée via notre plateforme, une commission de $commissionRate% sera prélevée sur le montant total. "
+                            "Pour chaque réservation effectuée via notre plateforme, vous devriez verser une commission de $min à partir du \n 5ème mois de présence de ce lieu sur notre plateforme. "
                             "Cette commission couvre les frais de service, de promotion et de gestion des paiements.",
                       ),
                     ],
@@ -459,10 +453,79 @@ class AddlieuState extends State<Addlieu> with SingleTickerProviderStateMixin {
             ),
           ],
         );
-      },
-    );
-  }
+}  
+void _showConfirmationDialog() {
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => FutureBuilder<DocumentSnapshot>(
+      future: FirebaseFirestore.instance
+          .collection('settings')
+          .doc('commissions')
+          .get(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return AlertDialog(
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 20),
+                Text("Chargement des conditions..."),
+              ],
+            ),
+          );
+        }
 
+        if (snapshot.hasError) {
+          return _buildErrorDialog();
+        }
+
+        final commissionData = snapshot.data?.data() as Map<String, dynamic>?;
+        final commissionRate = commissionData?['placeCommission'] ?? 5.0;
+        final minCommission = commissionData?['minPlaceCommission'] ?? 500;
+
+        return _buildCommissionDialog(commissionRate, minCommission);
+      },
+    ),
+  );
+}
+Widget _buildErrorDialog() {
+  final theme = Theme.of(context);
+  return AlertDialog(
+    backgroundColor: theme.colorScheme.surface,
+    title: Text(
+      "Erreur",
+      style: TextStyle(color: theme.colorScheme.error),
+    ),
+    content: Text(
+      "Impossible de récupérer les conditions tarifaires. Veuillez vérifier votre connexion ou réessayer ultérieurement.",
+      style: TextStyle(color: theme.colorScheme.onSurface),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(
+          "Fermer",
+          style: TextStyle(color: theme.colorScheme.primary),
+        ),
+      ),
+      TextButton(
+        onPressed: () {
+          Navigator.of(context).pop();
+          _showConfirmationDialog(); // Réessaye
+        },
+        child: Text(
+          "Réessayer",
+          style: TextStyle(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    ],
+  );
+}
   Widget _buildConditionItem(String text, ThemeData theme) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
