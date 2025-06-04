@@ -3,6 +3,8 @@ import 'package:djaye/pages/auth/inscription.dart';
 import 'package:flutter/material.dart';
 import 'package:djaye_shared_services/djaye_shared_services.dart';
 import 'package:glass_kit/glass_kit.dart';
+import 'package:provider/provider.dart';
+import 'package:djaye/providers/theme_provider.dart';
 
 class Connexion extends StatefulWidget {
   const Connexion({super.key});
@@ -105,10 +107,12 @@ class _ConnexionState extends State<Connexion> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final bool isDarkMode = themeProvider.isDarkMode;
+
     return Scaffold(
       body: Stack(
         children: [
-          
           Container(
             width: double.infinity,
             height: double.infinity,
@@ -116,16 +120,22 @@ class _ConnexionState extends State<Connexion> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF0F1B3C).withOpacity(0.8),
-                  Color(0xFF0F0B16).withOpacity(0.5),
-                  Color(0xFF0F0B16).withOpacity(0.2),
-                ],
+                colors: isDarkMode
+                    ? [
+                        Color(0xFF0F1B3C).withOpacity(0.8),
+                        Color(0xFF0F0B16).withOpacity(0.5),
+                        Color(0xFF0F0B16).withOpacity(0.2),
+                      ]
+                    : [
+                        Color(0xFFF0F4FF),
+                        Color(0xFFFEF5F8),
+                        Color(0xFFF5F7FA),
+                      ],
               ),
             ),
           ),
 
-          
+          // Sphère rouge/rose (bas gauche)
           Positioned(
             left: 10,
             bottom: (MediaQuery.of(context).size.height * 0.25) / 2 + 40,
@@ -136,17 +146,32 @@ class _ConnexionState extends State<Connexion> {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   center: Alignment(-0.3, -0.3),
-                  colors: [
-                    Color(0xFFFF6B7A).withOpacity(0.9),
-                    Color(0xFFFF4757).withOpacity(0.8),
-                    Color(0xFFCC2E40).withOpacity(0.6),
-                  ],
+                  colors: isDarkMode
+                      ? [
+                          Color(0xFFFF6B7A).withOpacity(0.9),
+                          Color(0xFFFF4757).withOpacity(0.8),
+                          Color(0xFFCC2E40).withOpacity(0.6),
+                        ]
+                      : [
+                          Color(0xFFFFB3BA).withOpacity(0.8),
+                          Color(0xFFFF6B7A).withOpacity(0.6),
+                          Color(0xFFFF4757).withOpacity(0.4),
+                        ],
                 ),
+                /* boxShadow: isDarkMode
+                    ? []
+                    : [
+                        BoxShadow(
+                          color: Color(0xFFFF6B7A).withOpacity(0.3),
+                          blurRadius: 30,
+                          spreadRadius: 10,
+                        ),
+                      ], */
               ),
             ),
           ),
 
-          
+          // Sphère rose (haut droite)
           Positioned(
             right: -150 / 2 + 30,
             top: (MediaQuery.of(context).size.height * 0.25) / 2 - 60,
@@ -157,17 +182,32 @@ class _ConnexionState extends State<Connexion> {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   center: Alignment(-0.4, -0.4),
-                  colors: [
-                    Color(0xFFFF4D94).withOpacity(0.9),
-                    Color(0xFFE91E63).withOpacity(0.8),
-                    Color(0xFFAD1457).withOpacity(0.9),
-                  ],
+                  colors: isDarkMode
+                      ? [
+                          Color(0xFFFF4D94).withOpacity(0.9),
+                          Color(0xFFE91E63).withOpacity(0.8),
+                          Color(0xFFAD1457).withOpacity(0.9),
+                        ]
+                      : [
+                          Color(0xFFFFB3D6).withOpacity(0.8),
+                          Color(0xFFFF79B0).withOpacity(0.6),
+                          Color(0xFFE91E63).withOpacity(0.4),
+                        ],
                 ),
+                /* boxShadow: isDarkMode
+                    ? []
+                    : [
+                        BoxShadow(
+                          color: Color(0xFFE91E63).withOpacity(0.3),
+                          blurRadius: 40,
+                          spreadRadius: 15,
+                        ),
+                      ], */
               ),
             ),
           ),
 
-          
+          // Sphère violette (bas droite)
           Positioned(
             right: 0,
             bottom: (MediaQuery.of(context).size.height * 0.25) / 2 - 30,
@@ -178,45 +218,67 @@ class _ConnexionState extends State<Connexion> {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   center: Alignment(-0.3, -0.3),
-                  colors: [
-                    Color(0xFF7B8CFF).withOpacity(1),
-                    Color(0xFF5A4FCF).withOpacity(0.9),
-                    Color(0xFF3A2F8F).withOpacity(0.8),
-                  ],
+                  colors: isDarkMode
+                      ? [
+                          Color(0xFF7B8CFF).withOpacity(1),
+                          Color(0xFF5A4FCF).withOpacity(0.9),
+                          Color(0xFF3A2F8F).withOpacity(0.8),
+                        ]
+                      : [
+                          Color(0xFFB3C4FF).withOpacity(0.8),
+                          Color(0xFF8FA1FF).withOpacity(0.6),
+                          Color(0xFF6C4BFB).withOpacity(0.4),
+                        ],
                 ),
+                /* boxShadow: isDarkMode
+                    ? []
+                    : [
+                        BoxShadow(
+                          color: Color(0xFF6C4BFB).withOpacity(0.3),
+                          blurRadius: 25,
+                          spreadRadius: 8,
+                        ),
+                      ], */
               ),
             ),
           ),
 
-          
+          // Formulaire de connexion
           Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 25),
               child: GlassContainer(
                 height: MediaQuery.of(context).size.height * 0.7,
                 width: double.infinity,
-                blur: 15,
+                blur: isDarkMode ? 15 : 10,
                 borderRadius: BorderRadius.circular(30),
                 padding: const EdgeInsets.symmetric(horizontal: 28),
                 gradient: LinearGradient(
-                  colors: [
-                    Colors.white.withOpacity(0.1),
-                    Colors.white.withOpacity(0.05),
-                  ],
+                  colors: isDarkMode
+                      ? [
+                          Colors.white.withOpacity(0.1),
+                          Colors.white.withOpacity(0.05),
+                        ]
+                      : [
+                          Colors.white.withOpacity(0.7),
+                          Colors.white.withOpacity(0.5),
+                        ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderColor: Colors.white.withOpacity(0.05),
+                borderColor: isDarkMode
+                    ? Colors.white.withOpacity(0.05)
+                    : Colors.white.withOpacity(0.3),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       "Connexion",
                       style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: isDarkMode ? Colors.white : Color(0xFF1D1D1D),
                       ),
                     ),
                     const SizedBox(height: 30),
@@ -229,6 +291,7 @@ class _ConnexionState extends State<Connexion> {
                             label: "Email",
                             icon: Icons.email,
                             keyboardType: TextInputType.emailAddress,
+                            isDarkMode: isDarkMode,
                             validator: (value) =>
                                 value == null || !value.contains("@")
                                     ? 'Entrez un email valide'
@@ -240,12 +303,15 @@ class _ConnexionState extends State<Connexion> {
                             label: "Mot de passe",
                             icon: Icons.lock,
                             obscureText: _obscurePassword,
+                            isDarkMode: isDarkMode,
                             suffixIcon: IconButton(
                               icon: Icon(
                                 _obscurePassword
                                     ? Icons.visibility_off
                                     : Icons.visibility,
-                                color: Colors.white70,
+                                color: isDarkMode
+                                    ? Colors.white70
+                                    : Color(0xFF757575),
                               ),
                               onPressed: () => setState(() {
                                 _obscurePassword = !_obscurePassword;
@@ -261,11 +327,14 @@ class _ConnexionState extends State<Connexion> {
                             alignment: Alignment.centerRight,
                             child: GestureDetector(
                               onTap: _resetPassword,
-                              child: const Text(
+                              child: Text(
                                 "Mot de passe oublié ?",
                                 style: TextStyle(
-                                  color: Colors.lightBlueAccent,
+                                  color: isDarkMode
+                                      ? Colors.lightBlueAccent
+                                      : Color(0xFF6C4BFB),
                                   fontSize: 14,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -275,7 +344,9 @@ class _ConnexionState extends State<Connexion> {
                     ),
                     const SizedBox(height: 15),
                     _isLoading
-                        ? const CircularProgressIndicator(color: Colors.white)
+                        ? CircularProgressIndicator(
+                            color: isDarkMode ? Colors.white : Color(0xFF6C4BFB),
+                          )
                         : Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 45),
                             child: Container(
@@ -283,15 +354,30 @@ class _ConnexionState extends State<Connexion> {
                               height: 45,
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
-                                  colors: [
-                                    Color(0xFFEE3A50),
-                                    Color(0xFFFF4757),
-                                    Color(0xFFE91E63).withOpacity(0.8),
-                                  ],
+                                  colors: isDarkMode
+                                      ? [
+                                          Color(0xFFEE3A50),
+                                          Color(0xFFFF4757),
+                                          Color(0xFFE91E63).withOpacity(0.8),
+                                        ]
+                                      : [
+                                          Color(0xFFFF4757).withOpacity(0.8),
+                                          Color(0xFFE91E63).withOpacity(0.8),
+                                          Color(0xFFE91E63).withOpacity(0.6),
+                                        ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
                                 borderRadius: BorderRadius.circular(12),
+                                /* boxShadow: isDarkMode
+                                    ? []
+                                    : [
+                                        BoxShadow(
+                                          color: Color(0xFFE94D97).withOpacity(0.3),
+                                          blurRadius: 12,
+                                          offset: Offset(0, 4),
+                                        ),
+                                      ], */
                               ),
                               child: Material(
                                 color: Colors.transparent,
@@ -316,8 +402,12 @@ class _ConnexionState extends State<Connexion> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text("Pas encore de compte ? ",
-                            style: TextStyle(color: Colors.white)),
+                        Text(
+                          "Pas encore de compte ? ",
+                          style: TextStyle(
+                            color: isDarkMode ? Colors.white : Color(0xFF757575),
+                          ),
+                        ),
                         GestureDetector(
                           onTap: () {
                             Navigator.push(
@@ -326,30 +416,46 @@ class _ConnexionState extends State<Connexion> {
                                   builder: (_) => const Inscription()),
                             );
                           },
-                          child: const Text("S'inscrire",
-                              style: TextStyle(
-                                  color: Colors.lightBlueAccent,
-                                  fontWeight: FontWeight.bold)),
+                          child: Text(
+                            "S'inscrire",
+                            style: TextStyle(
+                              color: isDarkMode
+                                  ? Colors.lightBlueAccent
+                                  : Color(0xFF6C4BFB),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 10),
-                    const Divider(color: Colors.white38),
+                    Divider(
+                      color: isDarkMode
+                          ? Colors.white38
+                          : Colors.grey.withOpacity(0.3),
+                    ),
                     const SizedBox(height: 10),
                     ElevatedButton.icon(
                       onPressed: _signInWithGoogle,
                       icon: Image.asset("assets/images/google-logo.png",
                           height: 22),
-                      label: const Text("Connexion avec Google",
-                          style: TextStyle(color: Colors.black)),
+                      label: Text(
+                        "Connexion avec Google",
+                        style: TextStyle(
+                          color: isDarkMode ? Colors.black : Color(0xFF757575),
+                        ),
+                      ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
+                        backgroundColor: isDarkMode
+                            ? Colors.white
+                            : Colors.white.withOpacity(0.9),
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        elevation: 4,
+                        elevation: isDarkMode ? 4 : 2,
+                        shadowColor: isDarkMode ? Colors.black.withOpacity(0.1) : Colors.black.withOpacity(0.5),
                       ),
                     ),
                   ],
@@ -366,6 +472,7 @@ class _ConnexionState extends State<Connexion> {
     required TextEditingController controller,
     required String label,
     required IconData icon,
+    required bool isDarkMode,
     TextInputType keyboardType = TextInputType.text,
     bool obscureText = false,
     Widget? suffixIcon,
@@ -375,25 +482,41 @@ class _ConnexionState extends State<Connexion> {
       controller: controller,
       keyboardType: keyboardType,
       obscureText: obscureText,
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(
+        color: isDarkMode ? Colors.white : Color(0xFF1D1D1D),
+      ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Colors.white70),
-        prefixIcon: Icon(icon, color: Colors.white),
+        labelStyle: TextStyle(
+          color: isDarkMode ? Colors.white70 : Color(0xFF757575),
+        ),
+        prefixIcon: Icon(
+          icon,
+          color: isDarkMode ? Colors.white : Color(0xFF6C4BFB),
+        ),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: Colors.white.withOpacity(0.1),
+        fillColor: isDarkMode
+            ? Colors.white.withOpacity(0.1)
+            : Colors.white.withOpacity(0.5),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.white38),
+          borderSide: BorderSide(
+            color: isDarkMode ? Colors.white38 : Colors.grey.withOpacity(0.3),
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.white24),
+          borderSide: BorderSide(
+            color: isDarkMode ? Colors.white24 : Colors.grey.withOpacity(0.2),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.purpleAccent),
+          borderSide: BorderSide(
+            color: isDarkMode ? Color(0xFFE91E63).withOpacity(0.8) : Color(0xFF6C4BFB),
+            width: 1,
+          ),
         ),
       ),
       validator: validator,

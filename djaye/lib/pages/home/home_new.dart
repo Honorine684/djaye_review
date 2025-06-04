@@ -1,0 +1,1600 @@
+import 'dart:convert';
+import 'dart:ui';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:djaye/components/simple_notification_badge.dart';
+import 'package:djaye/pages/common/search_results_screen.dart';
+import 'package:djaye/pages/detail/event/page_detail_evenement.dart';
+import 'package:djaye/pages/detail/place/place_detail_screen.dart';
+import 'package:djaye/pages/notification/notification_screen.dart';
+import 'package:djaye/pages/parcours/parcours_creation_page.dart';
+import 'package:djaye/pages/see_more/list_from_home.dart';
+import 'package:djaye/services/home/home_service.dart';
+import 'package:djaye/services/location/location_cache_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:icons_plus/icons_plus.dart';
+import 'package:http/http.dart' as http;
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  _HomeScreenState createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
+  final HomeService _homeService = HomeService();
+  final PageController _promoController = PageController();
+  final TextEditingController _searchController = TextEditingController();
+
+  int _currentPromoIndex = 0;
+  String _userName = 'Utilisateur';
+  String _userPhoto = '';
+  String _userLocation = 'Chargement...';
+  Position? _userPosition;
+  bool _locationPermissionGranted = false;
+  bool _isLoadingLocation = false;
+
+  String _selectedFilter = 'Tout';
+  final List<String> _filters = ['Tout', 'Populaire', 'Nouveauté'];
+
+  
+  bool _isLoadingPromotions = true;
+  bool _isLoadingEvents = true;
+  bool _isLoadingNearby = true;
+  bool _isLoadingPlaces = true;
+
+  
+  List<Map<String, dynamic>> _promotions = [];
+  List<Map<String, dynamic>> _events = [];
+  List<Map<String, dynamic>> _nearbyPlaces = [];
+  List<Map<String, dynamic>> _filteredPlaces = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+    Future.delayed(Duration(seconds: 5), () {
+      _autoScrollPromo();
+    });
+  }
+
+  Future<void> _loadData() async {
+    _loadUserInfo();
+    _loadPromotions();
+    _loadEvents();
+    _loadNearbyPlaces();
+    _loadFilteredPlaces();
+  }
+
+  Future<void> _loadFilteredPlaces() async {
+    setState(() => _isLoadingPlaces = true);
+
+    try {
+      List<Map<String, dynamic>> places = [];
+
+      switch (_selectedFilter) {
+        case 'Populaire':
+          places = await _homeService.getTrendingPlaces();
+          break;
+        case 'Nouveauté':
+          places = await _homeService.getNewPlaces();
+          break;
+        default:
+          places = await _homeService.getAllTrendingPlaces();
+      }
+
+      if (mounted) {
+        setState(() {
+          _filteredPlaces = places;
+          _isLoadingPlaces = false;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des lieux filtrés: $e');
+      if (mounted) {
+        setState(() => _isLoadingPlaces = false);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _promoController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      backgroundColor: isDark ? Color(0xFF0F0B16) : Color(0xFFF8F9FA),
+      body: CustomScrollView(
+        slivers: [
+          
+          SliverAppBar(
+            expandedHeight: size.height * 0.12,
+            collapsedHeight: 12,
+            floating: false,
+            toolbarHeight: 0,
+            pinned: true,
+            backgroundColor: isDark ? Color(0xFF1A1625) : Colors.white,
+            elevation: 0,
+            flexibleSpace: FlexibleSpaceBar(
+              background: _buildModernAppBar(context),
+            ),
+          ),
+
+          
+          SliverToBoxAdapter(
+            child: Container(
+              decoration: BoxDecoration(
+                color: isDark ? Color(0xFF1A1625) : Colors.white,
+                /* borderRadius: BorderRadius.only(
+                    bottomLeft: const Radius.circular(18),
+                    bottomRight: const Radius.circular(18)), */
+              ),
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 20),
+              child: _buildSearchBar(context),
+            ),
+          ),
+
+          
+          SliverToBoxAdapter(
+            child: Column(
+              children: [
+                
+                _buildPromotionsSection(context),
+
+                
+                _buildEventsSection(context),
+
+                
+                if (_locationPermissionGranted && _nearbyPlaces.isNotEmpty)
+                  _buildNearbySection(context),
+
+                
+                _buildFilteredSection(context),
+
+                SizedBox(height: 100),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModernAppBar(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: EdgeInsets.only(
+        top: MediaQuery.of(context).padding.top + 10,
+        left: 16,
+        right: 16,
+        bottom: 10,
+      ),
+      child: Row(
+        children: [
+          
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isDark ? Color(0xFF1A1625) : Colors.white,
+            ),
+            padding: EdgeInsets.all(2),
+            child: ClipOval(
+              child: _userPhoto.isNotEmpty
+                  ? Image.network(
+                      _userPhoto,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          _buildDefaultAvatar(isDark),
+                    )
+                  : _buildDefaultAvatar(isDark),
+            ),
+          ),
+
+          SizedBox(width: 12),
+
+          
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Hey, $_userName',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : Color(0xFF1D1D1D),
+                  ),
+                ),
+                SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(
+                      _locationPermissionGranted
+                          ? Iconsax.location_bold
+                          : Icons.explore_rounded,
+                      size: 14,
+                      // color: Color(0xFFE94D97),
+                      color: isDark ? Colors.white : Color(0xFFFDB022),
+                    ),
+                    SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        _userLocation,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: isDark ? Colors.white70 : Color(0xFF757575),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          CustomNotificationBadge(
+            badgeColor: Color(0xFFE94D97),
+            size: 16,
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white10 : Color(0xFFF5F5F5),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: IconButton(
+                icon: Icon(
+                  Iconsax.notification_bing_outline,
+                  color: isDark ? Colors.white : Color(0xFF1D1D1D),
+                ),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => NotificationsScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchBar(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ParcoursCreationPage(),
+          ),
+        );
+      },
+      child: Container(
+        height: 50,
+        decoration: BoxDecoration(
+          color: isDark ? Colors.white10 : Color(0xFFF5F5F5),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isDark ? Colors.white10 : Colors.transparent,
+            width: 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            SizedBox(width: 16),
+            Icon(
+              Iconsax.search_normal_1_outline,
+              color: isDark ? Colors.white60 : Color(0xFF757575),
+              size: 18,
+            ),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Rechercher un lieu, un événement...',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isDark ? Colors.white60 : Color(0xFF757575),
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPromotionsSection(BuildContext context) {
+    if (_isLoadingPromotions || _promotions.isEmpty) {
+      return SizedBox.shrink();
+    }
+
+    final size = MediaQuery.of(context).size;
+
+    return Container(
+      margin: EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader('Offres spéciales 🎁', onSeeAll: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => GenericListScreen(
+                  title: 'Promotions',
+                  items: _promotions,
+                  type: 'place',
+                  loadMoreFunction: () => _homeService.getAllPromotions(),
+                ),
+              ),
+            );
+          }),
+          SizedBox(height: 14),
+          Container(
+            height: size.height * 0.22,
+            child: PageView.builder(
+              controller: _promoController,
+              itemCount: _promotions.length,
+              onPageChanged: (index) {
+                setState(() {
+                  _currentPromoIndex = index;
+                });
+              },
+              itemBuilder: (context, index) {
+                return _buildModernPromoCard(context, _promotions[index]);
+              },
+            ),
+          ),
+          SizedBox(height: 12),
+          _buildPageIndicator(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModernPromoCard(
+      BuildContext context, Map<String, dynamic> promo) {
+    final size = MediaQuery.of(context).size;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PlaceDetailScreen(placeId: promo['placeId']),
+          ),
+        );
+      },
+      child: Container(
+        margin: EdgeInsets.symmetric(horizontal: 16),
+        height: size.height * 0.22,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          image: DecorationImage(
+            image: NetworkImage(promo['image']),
+            fit: BoxFit.cover,
+          ),
+
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 10,
+              offset: Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  begin: Alignment.centerRight,
+                  end: Alignment.centerLeft,
+                  colors: [
+                    Colors.black.withOpacity(0.2),
+                    Colors.black.withOpacity(0.8),
+                  ],
+                ),
+              ),
+            ),
+
+            
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withOpacity(0.4),
+                  ],
+                ),
+              ),
+            ),
+
+            
+            Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'Temps limité',
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Offre spéciale',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Flexible(
+                                  flex: 0,
+                                  child: Text(
+                                    _getPromoPrefix(promo['remiseType']),
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    _formatPromoValue(promo['remiseValue'],
+                                        promo['remiseType']),
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 28, 
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Container(
+                                  padding: EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white24,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Icon(
+                                    Icons.store_rounded,
+                                    color: Colors.white,
+                                    size: 14,
+                                  ),
+                                ),
+                                SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    promo['placeName'],
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: 12),
+
+                      Container(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Color(0xFFFDB022), 
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'Obtenir',
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatPromoValue(dynamic value, String? type) {
+    if (type == null) return value.toString();
+
+    switch (type) {
+      case 'percentage':
+        return '-$value%';
+      case 'fixed':
+        return '$value F';
+      case 'x,y':
+        List<String> parts = value.toString().split(',');
+        if (parts.length >= 2) {
+          return '${parts[0]}+${parts[1]}';
+        }
+        return value.toString();
+      default:
+        return value.toString();
+    }
+  }
+
+  String _getPromoPrefix(String? type) {
+    if (type == null) return 'Économisez ';
+
+    switch (type) {
+      case 'percentage':
+        return 'Jusqu\'à ';
+      case 'fixed':
+        return 'Économisez ';
+      case 'x,y':
+        // return 'Profitez du ';
+        return '';
+      default:
+        return 'Économisez ';
+    }
+  }
+
+  Widget _buildEventsSection(BuildContext context) {
+    if (_isLoadingEvents || _events.isEmpty) {
+      return SizedBox.shrink();
+    }
+
+    return Container(
+      margin: EdgeInsets.only(top: 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader('Événements à venir 🔥', onSeeAll: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => GenericListScreen(
+                  title: 'Événements',
+                  items: _events,
+                  type: 'event',
+                  loadMoreFunction: () => _homeService.getAllEvents(),
+                ),
+              ),
+            );
+          }),
+          SizedBox(height: 16),
+          Container(
+            height: 240,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _events.length,
+              itemBuilder: (context, index) {
+                final event = _events[index];
+                return _buildModernEventCard(context, event);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModernEventCard(
+      BuildContext context, Map<String, dynamic> event) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PageDetailEvenement(evenementId: event['id']),
+          ),
+        );
+      },
+      child: Container(
+        width: 200,
+        margin: EdgeInsets.only(right: 16),
+        decoration: BoxDecoration(
+          color: isDark ? Colors.white10 : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 16,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 120,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                image: DecorationImage(
+                  image: NetworkImage(event['image']),
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+
+            
+            Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    event['name'],
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.calendar_today_rounded,
+                        size: 14,
+                        color: Color(0xFFE94D97),
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        event['date'],
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark ? Colors.white70 : Color(0xFF757575),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_rounded,
+                        size: 14,
+                        color: Color(0xFF6C4BFB),
+                      ),
+                      SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          event['location'],
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.white70 : Color(0xFF757575),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNearbySection(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.only(top: 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader('À proximité 📍', onSeeAll: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => GenericListScreen(
+                  title: 'À proximité',
+                  items: _nearbyPlaces,
+                  type: 'place',
+                  loadMoreFunction: () =>
+                      _homeService.getAllNearbyPlaces(position: _userPosition),
+                ),
+              ),
+            );
+          }),
+          SizedBox(height: 16),
+          Container(
+            height: 160,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _nearbyPlaces.length,
+              itemBuilder: (context, index) {
+                return _buildNearbyCard(context, _nearbyPlaces[index]);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNearbyCard(BuildContext context, Map<String, dynamic> place) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PlaceDetailScreen(placeId: place['id']),
+          ),
+        );
+      },
+      child: Container(
+        width: 280,
+        margin: EdgeInsets.only(right: 16),
+        padding: EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isDark ? Colors.white10 : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 16,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            
+            Container(
+              width: 100,
+              height: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                image: DecorationImage(
+                  image: NetworkImage(place['image']),
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+            SizedBox(width: 16),
+
+            
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Color(0xFF6C4BFB).withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      place['category'],
+                      style: TextStyle(
+                        color: Color(0xFF6C4BFB),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    place['name'],
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_rounded,
+                        size: 14,
+                        color: Color(0xFFE94D97),
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        place['distance'],
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark ? Colors.white70 : Color(0xFF757575),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.star_rounded,
+                        size: 14,
+                        color: Colors.amber,
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        place['rating'].toString(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilteredSection(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.only(top: 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              'Découvrir 🔍',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          SizedBox(height: 16),
+
+          
+          Container(
+            height: 38,
+            margin: EdgeInsets.only(bottom: 20),
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _filters.length,
+              itemBuilder: (context, index) {
+                final filter = _filters[index];
+                final isSelected = _selectedFilter == filter;
+
+                IconData getFilterIcon(String filter) {
+                  switch (filter) {
+                    case 'Tout':
+                      return Iconsax.book_1_outline;
+                    case 'Populaire':
+                      return Iconsax.trend_up_outline;
+                    case 'Nouveauté':
+                      return Iconsax.flash_circle_1_outline;
+                    default:
+                      return Iconsax.category_2_outline;
+                  }
+                }
+
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _selectedFilter = filter;
+                    });
+                    _loadFilteredPlaces();
+                  },
+                  child: Container(
+                    margin: EdgeInsets.only(right: 12),
+                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                    decoration: BoxDecoration(
+                      color:
+                          isSelected ? Color(0xFFE94D97) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: isSelected
+                            ? Color(0xFFE94D97)
+                            : Colors.grey.withOpacity(0.3),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          getFilterIcon(filter),
+                          size: 16,
+                          /* color: isSelected
+                              ? Colors.white
+                              : (Theme.of(context).brightness == Brightness.dark
+                                  ? Colors.white70
+                                  : Color(0xFF757575)), */
+                          color: Colors.black,
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          filter,
+                          style: TextStyle(
+                              fontSize: 12,
+                              /* color: isSelected
+                                ? Colors.white
+                                : Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.white70
+                                    : Color(0xFF757575), */
+                              color: Colors.black,
+                              fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+
+          
+          if (_isLoadingPlaces)
+            Center(
+              child: Padding(
+                padding: EdgeInsets.all(40),
+                child: CircularProgressIndicator(),
+              ),
+            )
+          else
+            ListView.builder(
+              shrinkWrap: true,
+              physics: NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              itemCount: _filteredPlaces.length,
+              itemBuilder: (context, index) {
+                return _buildModernPlaceCard(context, _filteredPlaces[index]);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModernPlaceCard(
+      BuildContext context, Map<String, dynamic> place) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PlaceDetailScreen(placeId: place['id']),
+          ),
+        );
+      },
+      child: Container(
+        margin: EdgeInsets.only(bottom: 20),
+        decoration: BoxDecoration(
+          color: isDark ? Colors.white10 : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 16,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            
+            Container(
+              height: 200,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                image: DecorationImage(
+                  image: NetworkImage(place['image']),
+                  fit: BoxFit.cover,
+                ),
+              ),
+              child: Stack(
+                children: [
+                  
+                  Positioned(
+                    top: 16,
+                    right: 16,
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 8,
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.favorite_border_rounded,
+                        color: Color(0xFFE94D97),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            
+            Padding(
+              padding: EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          place['name'],
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.star_rounded,
+                            size: 16,
+                            color: Colors.amber,
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            place['rating'].toString(),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Container(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Color(0xFF6C4BFB).withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          place['category'],
+                          style: TextStyle(
+                            color: Color(0xFF6C4BFB),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 12),
+                      Text(
+                        place['price'],
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFFE94D97),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        size: 16,
+                        color: isDark ? Colors.white60 : Color(0xFF757575),
+                      ),
+                      SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          place['address'],
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: isDark ? Colors.white60 : Color(0xFF757575),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, {VoidCallback? onSeeAll}) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (onSeeAll != null)
+            TextButton(
+              onPressed: onSeeAll,
+              child: Text(
+                'Voir tout',
+                style: TextStyle(
+                  color: Color(0xFFE94D97),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPageIndicator() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(
+        _promotions.length,
+        (index) => AnimatedContainer(
+          duration: Duration(milliseconds: 300),
+          margin: EdgeInsets.symmetric(horizontal: 4),
+          // width: _currentPromoIndex == index ? 16 : 8,
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: _currentPromoIndex == index
+                ? Color(0xFFE94D97)
+                : Colors.grey.withOpacity(0.3),
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDefaultAvatar(bool isDark) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF6C4BFB), Color(0xFFE94D97)],
+        ),
+      ),
+      child: Icon(
+        Icons.person_rounded,
+        color: Colors.white,
+        size: 24,
+      ),
+    );
+  }
+
+  String _formatPromotion(dynamic value, String? type) {
+    if (type == null) return '-$value FCFA';
+
+    switch (type) {
+      case 'percentage':
+        return '-$value%';
+      case 'fixed':
+        return '-$value FCFA';
+      case 'x,y':
+        List<String> parts = value.toString().split(',');
+        if (parts.length >= 2) {
+          return '${parts[0]} contre ${parts[1]}';
+        }
+        return value.toString();
+      default:
+        return '-$value FCFA';
+    }
+  }
+
+  Future<void> _loadUserInfo() async {
+    final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+    final FirebaseAuth _auth = FirebaseAuth.instance;
+
+    try {
+      final currentUser = _auth.currentUser;
+      if (currentUser != null) {
+        final userDoc =
+            await _firestore.collection('users').doc(currentUser.uid).get();
+
+        if (userDoc.exists) {
+          final userData = userDoc.data() as Map<String, dynamic>;
+          final pseudo = userData['pseudo'];
+          final prenom = userData['prenom'];
+          final photo = userData['photo'] ?? '';
+
+          if (mounted) {
+            setState(() {
+              _userName = pseudo ?? prenom ?? 'Utilisateur';
+              _userPhoto = photo;
+            });
+          }
+
+          await _loadUserLocationWithCache();
+        }
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des informations utilisateur: $e');
+      if (mounted) {
+        setState(() {
+          _userName = 'Utilisateur';
+          _userLocation = 'Prêt à explorer ?';
+        });
+      }
+    }
+  }
+
+  Future<void> _loadUserLocationWithCache() async {
+    if (!mounted) return;
+
+    final cachedLocation = await LocationCacheService.getCachedLocation();
+
+    if (cachedLocation != null) {
+      if (mounted) {
+        setState(() {
+          _userLocation = cachedLocation['location'];
+          _locationPermissionGranted = cachedLocation['permissionGranted'];
+          _isLoadingLocation = false;
+        });
+      }
+
+      _refreshLocationInBackground();
+      return;
+    }
+
+    await _loadUserLocationFromDevice();
+  }
+
+  Future<void> _loadUserLocationFromDevice() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingLocation = true;
+      _userLocation = 'Chargement...';
+    });
+
+    try {
+      final position = await _homeService.getCurrentLocationR();
+
+      if (position != null) {
+        setState(() {
+          _locationPermissionGranted = true;
+          _userPosition = position;
+        });
+
+        final finalLocation = await _fetchAddressFromNominatim(
+            position.latitude, position.longitude);
+
+        await LocationCacheService.saveLocation(finalLocation, true);
+
+        if (mounted) {
+          setState(() {
+            _userLocation = finalLocation;
+            _isLoadingLocation = false;
+          });
+        }
+
+        _loadNearbyPlacesWithPosition(position);
+      } else {
+        const fallbackText = 'Prêt à explorer ?';
+
+        await LocationCacheService.saveLocation(fallbackText, false);
+
+        if (mounted) {
+          setState(() {
+            _locationPermissionGranted = false;
+            _userLocation = fallbackText;
+            _isLoadingLocation = false;
+            _userPosition = null;
+          });
+        }
+      }
+    } catch (e) {
+      print('Erreur lors du chargement de la localisation: $e');
+      const fallbackText = 'Prêt à explorer ?';
+
+      await LocationCacheService.saveLocation(fallbackText, false);
+
+      if (mounted) {
+        setState(() {
+          _locationPermissionGranted = false;
+          _userLocation = fallbackText;
+          _isLoadingLocation = false;
+          _userPosition = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _refreshLocationInBackground() async {
+    await Future.delayed(Duration(seconds: 2));
+
+    try {
+      final position = await _homeService.getCurrentLocationR();
+
+      if (position != null) {
+        final newLocation = await _fetchAddressFromNominatim(
+            position.latitude, position.longitude);
+
+        await LocationCacheService.saveLocation(newLocation, true);
+
+        if (mounted && _userLocation != newLocation) {
+          setState(() {
+            _userLocation = newLocation;
+            _locationPermissionGranted = true;
+            _userPosition = position;
+          });
+
+          _loadNearbyPlacesWithPosition(position);
+        }
+      }
+    } catch (e) {
+      print('Erreur lors de l\'actualisation en arrière-plan: $e');
+    }
+  }
+
+  Future<String> _fetchAddressFromNominatim(double lat, double lon) async {
+    final url = Uri.parse(
+      'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lon',
+    );
+
+    try {
+      final response = await http.get(url, headers: {
+        'User-Agent': 'DjayeApp (contact@djaye.app)', 
+      });
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final address = data['address'] ?? {};
+
+        final quartier = address['neighbourhood'] ??
+            address['suburb'] ??
+            address['residential'] ??
+            address['hamlet'] ??
+            address['village'];
+        final ville = address['city'] ??
+            address['town'] ??
+            address['municipality'] ??
+            address['county'] ??
+            address['state'];
+
+        if (quartier != null && ville != null) {
+          return "$quartier, $ville";
+        } else if (ville != null) {
+          return ville;
+        } else {
+          return "Cotonou, Bénin";
+        }
+      } else {
+        print("Erreur HTTP Nominatim ${response.statusCode}");
+        return "Cotonou, Bénin";
+      }
+    } catch (e) {
+      print("Erreur Nominatim: $e");
+      return "Cotonou, Bénin";
+    }
+  }
+
+  Future<void> _loadPromotions() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingPromotions = true;
+    });
+
+    try {
+      final promotions = await _homeService.getPromotions();
+      if (mounted) {
+        setState(() {
+          _promotions = promotions;
+          _isLoadingPromotions = false;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des promotions: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingPromotions = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadEvents() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingEvents = true;
+    });
+
+    try {
+      final events = await _homeService.getEvents();
+      if (mounted) {
+        setState(() {
+          _events = events;
+          _isLoadingEvents = false;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des événements: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingEvents = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadNearbyPlaces() async {
+    if (!mounted) return;
+
+    if (_userPosition != null) {
+      await _loadNearbyPlacesWithPosition(_userPosition!);
+      return;
+    }
+
+    setState(() {
+      _isLoadingNearby = true;
+    });
+
+    try {
+      final places = await _homeService.getNearbyPlaces();
+      if (mounted) {
+        setState(() {
+          _nearbyPlaces = places;
+          _isLoadingNearby = false;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des lieux à proximité: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingNearby = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadNearbyPlacesWithPosition(Position position) async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingNearby = true;
+    });
+
+    try {
+      final places = await _homeService.getNearbyPlaces(position: position);
+      if (mounted) {
+        setState(() {
+          _nearbyPlaces = places;
+          _isLoadingNearby = false;
+        });
+      }
+    } catch (e) {
+      print('Erreur lors du chargement des lieux à proximité: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingNearby = false;
+        });
+      }
+    }
+  }
+
+  void _autoScrollPromo() {
+    if (!mounted || _promotions.isEmpty) return;
+
+    _currentPromoIndex = (_currentPromoIndex + 1) % _promotions.length;
+    if (_promoController.hasClients) {
+      _promoController.animateToPage(
+        _currentPromoIndex,
+        duration: Duration(milliseconds: 800),
+        curve: Curves.easeInOut,
+      );
+    }
+
+    Future.delayed(Duration(seconds: 5), () {
+      _autoScrollPromo();
+    });
+  }
+}
