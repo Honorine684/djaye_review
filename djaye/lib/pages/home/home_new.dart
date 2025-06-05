@@ -40,13 +40,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   String _selectedFilter = 'Tout';
   final List<String> _filters = ['Tout', 'Populaire', 'Nouveauté'];
 
-  
   bool _isLoadingPromotions = true;
   bool _isLoadingEvents = true;
   bool _isLoadingNearby = true;
   bool _isLoadingPlaces = true;
 
-  
   List<Map<String, dynamic>> _promotions = [];
   List<Map<String, dynamic>> _events = [];
   List<Map<String, dynamic>> _nearbyPlaces = [];
@@ -116,7 +114,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       backgroundColor: isDark ? Color(0xFF0F0B16) : Color(0xFFF8F9FA),
       body: CustomScrollView(
         slivers: [
-          
           SliverAppBar(
             expandedHeight: size.height * 0.12,
             collapsedHeight: 12,
@@ -129,8 +126,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               background: _buildModernAppBar(context),
             ),
           ),
-
-          
           SliverToBoxAdapter(
             child: Container(
               decoration: BoxDecoration(
@@ -143,24 +138,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               child: _buildSearchBar(context),
             ),
           ),
-
-          
           SliverToBoxAdapter(
             child: Column(
               children: [
-                
                 _buildPromotionsSection(context),
-
-                
                 _buildEventsSection(context),
-
-                
                 if (_locationPermissionGranted && _nearbyPlaces.isNotEmpty)
                   _buildNearbySection(context),
-
-                
                 _buildFilteredSection(context),
-
                 SizedBox(height: 100),
               ],
             ),
@@ -182,7 +167,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       ),
       child: Row(
         children: [
-          
           Container(
             width: 48,
             height: 48,
@@ -202,10 +186,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   : _buildDefaultAvatar(isDark),
             ),
           ),
-
           SizedBox(width: 12),
-
-          
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,11 +205,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   children: [
                     Icon(
                       _locationPermissionGranted
-                          ? Iconsax.location_bold
+                          ? Iconsax.location_outline
                           : Icons.explore_rounded,
                       size: 14,
-                      // color: Color(0xFFE94D97),
-                      color: isDark ? Colors.white : Color(0xFFFDB022),
+                      // color: Color(0xFFF24570),
+                      color: isDark ? Colors.white : Color(0xFFF24570),
                     ),
                     SizedBox(width: 4),
                     Expanded(
@@ -247,9 +228,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ],
             ),
           ),
-
           CustomNotificationBadge(
-            badgeColor: Color(0xFFE94D97),
+            badgeColor: Color(0xFFF24570),
             size: 16,
             child: Container(
               width: 44,
@@ -398,7 +378,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             image: NetworkImage(promo['image']),
             fit: BoxFit.cover,
           ),
-
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.2),
@@ -422,8 +401,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ),
               ),
             ),
-
-            
             Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
@@ -437,15 +414,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ),
               ),
             ),
-
-            
             Padding(
               padding: EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -467,12 +441,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       ),
                     ],
                   ),
-
-                  
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -507,7 +478,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                         promo['remiseType']),
                                     style: TextStyle(
                                       color: Colors.white,
-                                      fontSize: 28, 
+                                      fontSize: 28,
                                       fontWeight: FontWeight.bold,
                                     ),
                                     maxLines: 1,
@@ -549,12 +520,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         ),
                       ),
                       SizedBox(width: 12),
-
                       Container(
                         padding:
                             EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                         decoration: BoxDecoration(
-                          color: Color(0xFFFDB022), 
+                          color: Color(0xFFFDB022),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -616,6 +586,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     if (_isLoadingEvents || _events.isEmpty) {
       return SizedBox.shrink();
     }
+    final screenWidth = MediaQuery.of(context).size.width;
 
     return Container(
       margin: EdgeInsets.only(top: 32),
@@ -637,26 +608,34 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           }),
           SizedBox(height: 16),
           Container(
-            height: 240,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              itemCount: _events.length,
-              itemBuilder: (context, index) {
-                final event = _events[index];
-                return _buildModernEventCard(context, event);
-              },
-            ),
+            height: 300,
+            child: _events.length == 1
+                ? Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                    child: SizedBox(
+                      width: screenWidth * 0.9,
+                      child: _buildEventCard(context, _events.first,
+                          isSingle: true),
+                    ),
+                  )
+                : ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                    itemCount: _events.length,
+                    itemBuilder: (context, index) {
+                      final event = _events[index];
+                      return _buildEventCard(context, event, isSingle: false);
+                    },
+                  ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildModernEventCard(
-      BuildContext context, Map<String, dynamic> event) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
+  Widget _buildEventCard(BuildContext context, Map<String, dynamic> event,
+      {required bool isSingle}) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -667,95 +646,349 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         );
       },
       child: Container(
-        width: 200,
-        margin: EdgeInsets.only(right: 16),
-        decoration: BoxDecoration(
-          color: isDark ? Colors.white10 : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 16,
-              offset: Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        width: isSingle ? null : 280,
+        margin: EdgeInsets.only(right: isSingle ? 0 : 16),
+        child: Stack(
           children: [
+            // Carte principale
             Container(
-              height: 120,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                image: DecorationImage(
-                  image: NetworkImage(event['image']),
-                  fit: BoxFit.cover,
-                ),
+                color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.08),
+                    blurRadius: 20,
+                    offset: Offset(0, 8),
+                  ),
+                ],
               ),
-            ),
-
-            
-            Padding(
-              padding: EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    event['name'],
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                  // Image avec overlay gradient
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(9, 9, 9, 0),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16), // Radius complet
+                      child: Container(
+                        height: 180,
+                        decoration: BoxDecoration(
+                          image: event['image'] != null &&
+                                  event['image'].isNotEmpty
+                              ? DecorationImage(
+                                  image: NetworkImage(event['image']),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
+                          color:
+                              event['image'] == null || event['image'].isEmpty
+                                  ? (isDark ? Colors.white10 : Colors.grey[200])
+                                  : null,
+                        ),
+                        child:
+                            event['image'] != null && event['image'].isNotEmpty
+                                ? Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Colors.transparent,
+                                          Colors.black.withOpacity(0.3),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                : Center(
+                                    child: Icon(
+                                      Icons.event,
+                                      size: 48,
+                                      color: isDark
+                                          ? Colors.white30
+                                          : Colors.grey[400],
+                                    ),
+                                  ),
+                      ),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.calendar_today_rounded,
-                        size: 14,
-                        color: Color(0xFFE94D97),
-                      ),
-                      SizedBox(width: 4),
-                      Text(
-                        event['date'],
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark ? Colors.white70 : Color(0xFF757575),
+                  // Contenu
+                  Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Titre et prix
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    event['name'] ?? '',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark
+                                          ? Colors.white
+                                          : Color(0xFF1A1A1A),
+                                      height: 1.2,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  SizedBox(height: 6),
+                                  // Date et heure
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Iconsax.calendar_1_outline,
+                                        size: 14,
+                                        color: isDark
+                                            ? Colors.white60
+                                            : Color(0xFF666666),
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        _formatEventDate(event['date']),
+                                        // event['date'] ?? 'Date à venir',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: isDark
+                                              ? Colors.white60
+                                              : Color(0xFF666666),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            // Badge prix
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: (event['priceValue'] ?? 0) == 0
+                                    ? Color(0xFF4CAF50).withOpacity(0.1)
+                                    : Color(0xFFF24570).withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                event['price'] ?? 'Gratuit',
+                                style: TextStyle(
+                                  color: (event['priceValue'] ?? 0) == 0
+                                      ? Color(0xFF4CAF50)
+                                      : Color(0xFFF24570),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_rounded,
-                        size: 14,
-                        color: Color(0xFF6C4BFB),
-                      ),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          event['location'],
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: isDark ? Colors.white70 : Color(0xFF757575),
+                        SizedBox(height: 12),
+                        // Lieu
+                        Row(
+                          children: [
+                            Icon(
+                              Iconsax.location_outline,
+                              size: 14,
+                              color:
+                                  isDark ? Colors.white60 : Color(0xFF666666),
+                            ),
+                            SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                event['location'] ?? 'À définir',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark
+                                      ? Colors.white60
+                                      : Color(0xFF666666),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        // Rating si disponible
+                        if (event['rating'] != null) ...[
+                          SizedBox(height: 8),
+                          Row(
+                            children: [
+                              ...List.generate(5, (index) {
+                                return Icon(
+                                  index < (event['rating'] ?? 0).round()
+                                      ? Icons.star_rounded
+                                      : Icons.star_outline_rounded,
+                                  size: 14,
+                                  color: Color(0xFFFFC107),
+                                );
+                              }),
+                              SizedBox(width: 4),
+                              Text(
+                                '(${event['reviewsCount'] ?? 0})',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: isDark
+                                      ? Colors.white60
+                                      : Color(0xFF999999),
+                                ),
+                              ),
+                            ],
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
+                        ],
+                      ],
+                    ),
                   ),
                 ],
+              ),
+            ),
+            // Badge catégorie (positionné en haut à gauche)
+            Positioned(
+              top: 20,
+              left: 20,
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.9),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: _getCategoryColor(event['category']),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      event['category'] ?? 'Événement',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF333333),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Bouton favori (en haut à droite)
+            Positioned(
+              top: 20,
+              right: 20,
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.9),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Iconsax.heart_outline,
+                  size: 16,
+                  color: Color(0xFF333333),
+                ),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+// Fonction helper pour formater la date de l'événement
+  String _formatEventDate(dynamic date) {
+    try {
+      DateTime dateTime;
+
+      // Si c'est une string au format "2/6/2025"
+      if (date is String) {
+        final parts = date.split('/');
+        if (parts.length == 3) {
+          dateTime = DateTime(
+            int.parse(parts[2]), // année
+            int.parse(parts[1]), // mois
+            int.parse(parts[0]), // jour
+          );
+        } else {
+          return date; // Retourner la date telle quelle si format non reconnu
+        }
+      }
+      else if (date is Timestamp) {
+        dateTime = date.toDate();
+      }
+      else if (date is DateTime) {
+        dateTime = date;
+      } else {
+        return 'Date à venir';
+      }
+
+      final List<String> mois = [
+        'Jan',
+        'Fév',
+        'Mar',
+        'Avr',
+        'Mai',
+        'Juin',
+        'Juil',
+        'Août',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Déc'
+      ];
+
+      final String jour = dateTime.day.toString().padLeft(2, '0');
+      final String nomMois = mois[dateTime.month - 1];
+      final String annee = dateTime.year.toString();
+
+      return '$jour $nomMois $annee';
+    } catch (e) {
+      print('Erreur lors du formatage de la date: $e');
+      return 'Date à venir';
+    }
+  }
+
+  Color _getCategoryColor(String? category) {
+    switch (category?.toLowerCase()) {
+      case 'concert':
+        return Color(0xFFE91E63);
+      case 'festival':
+        return Color(0xFF9C27B0);
+      case 'chill':
+        return Color(0xFF2196F3);
+      case 'sport':
+        return Color(0xFF4CAF50);
+      case 'culture':
+        return Color(0xFFFF9800);
+      default:
+        return Color(0xFF607D8B);
+    }
   }
 
   Widget _buildNearbySection(BuildContext context) {
@@ -824,7 +1057,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         ),
         child: Row(
           children: [
-            
             Container(
               width: 100,
               height: double.infinity,
@@ -837,8 +1069,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ),
             ),
             SizedBox(width: 16),
-
-            
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -875,7 +1105,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       Icon(
                         Icons.location_on_rounded,
                         size: 14,
-                        color: Color(0xFFE94D97),
+                        color: Color(0xFFF24570),
                       ),
                       SizedBox(width: 4),
                       Text(
@@ -932,8 +1162,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ),
           ),
           SizedBox(height: 16),
-
-          
           Container(
             height: 38,
             margin: EdgeInsets.only(bottom: 20),
@@ -970,11 +1198,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     padding: EdgeInsets.symmetric(horizontal: 24, vertical: 10),
                     decoration: BoxDecoration(
                       color:
-                          isSelected ? Color(0xFFE94D97) : Colors.transparent,
+                          isSelected ? Color(0xFFF24570) : Colors.transparent,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: isSelected
-                            ? Color(0xFFE94D97)
+                            ? Color(0xFFF24570)
                             : Colors.grey.withOpacity(0.3),
                       ),
                     ),
@@ -1012,8 +1240,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               },
             ),
           ),
-
-          
           if (_isLoadingPlaces)
             Center(
               child: Padding(
@@ -1065,7 +1291,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            
             Container(
               height: 200,
               decoration: BoxDecoration(
@@ -1077,7 +1302,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ),
               child: Stack(
                 children: [
-                  
                   Positioned(
                     top: 16,
                     right: 16,
@@ -1096,15 +1320,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       ),
                       child: Icon(
                         Icons.favorite_border_rounded,
-                        color: Color(0xFFE94D97),
+                        color: Color(0xFFF24570),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-
-            
             Padding(
               padding: EdgeInsets.all(20),
               child: Column(
@@ -1166,7 +1388,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         place['price'],
                         style: TextStyle(
                           fontSize: 14,
-                          color: Color(0xFFE94D97),
+                          color: Color(0xFFF24570),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1222,7 +1444,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               child: Text(
                 'Voir tout',
                 style: TextStyle(
-                  color: Color(0xFFE94D97),
+                  // color: Color(0xFFF24570),
+                  // color: Color(0xFF757575),
+                  color: Color(0xFFF24570),
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1245,7 +1470,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           height: 8,
           decoration: BoxDecoration(
             color: _currentPromoIndex == index
-                ? Color(0xFFE94D97)
+                ? Color(0xFFF24570)
                 : Colors.grey.withOpacity(0.3),
             borderRadius: BorderRadius.circular(4),
           ),
@@ -1258,7 +1483,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF6C4BFB), Color(0xFFE94D97)],
+          colors: [Color(0xFF6C4BFB), Color(0xFFF24570)],
         ),
       ),
       child: Icon(
@@ -1441,7 +1666,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
     try {
       final response = await http.get(url, headers: {
-        'User-Agent': 'DjayeApp (contact@djaye.app)', 
+        'User-Agent': 'DjayeApp (contact@djaye.app)',
       });
 
       if (response.statusCode == 200) {
