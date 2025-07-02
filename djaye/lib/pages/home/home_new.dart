@@ -166,6 +166,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         bottom: 10,
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             width: 48,
@@ -174,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               shape: BoxShape.circle,
               color: isDark ? Color(0xFF1A1625) : Colors.white,
             ),
-            padding: EdgeInsets.all(2),
+            padding: EdgeInsets.all(0),
             child: ClipOval(
               child: _userPhoto.isNotEmpty
                   ? Image.network(
@@ -206,7 +207,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     Icon(
                       _locationPermissionGranted
                           ? Iconsax.location_outline
-                          : Icons.explore_rounded,
+                          // : Icons.explore_rounded,
+                          : FontAwesome.compass,
                       size: 14,
                       // color: Color(0xFFF24570),
                       color: isDark ? Colors.white : Color(0xFFF24570),
@@ -358,7 +360,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Widget _buildModernPromoCard(
       BuildContext context, Map<String, dynamic> promo) {
     final size = MediaQuery.of(context).size;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return GestureDetector(
       onTap: () {
@@ -938,11 +940,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         } else {
           return date; // Retourner la date telle quelle si format non reconnu
         }
-      }
-      else if (date is Timestamp) {
+      } else if (date is Timestamp) {
         dateTime = date.toDate();
-      }
-      else if (date is DateTime) {
+      } else if (date is DateTime) {
         dateTime = date;
       } else {
         return 'Date à venir';
@@ -986,6 +986,43 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         return Color(0xFF4CAF50);
       case 'culture':
         return Color(0xFFFF9800);
+
+      case 'restaurant':
+        return Color(0xFFFF5E7A);
+      case 'café':
+        return Color(0xFF795548);
+      case 'bar & lounge':
+      case 'bar':
+      case 'lounge':
+        return Color(0xFF5B86E5);
+      case 'plage':
+        return Color(0xFF00C9FF);
+      case 'musée':
+        return Color(0xFFB721FF);
+      case 'boutique':
+        return Color(0xFFFF6B81);
+      case 'parc':
+        return Color(0xFF56AB2F);
+      case 'hôtel':
+        return Color(0xFFFF9945);
+      case 'cinéma':
+        return Color(0xFFE91E63);
+      case 'spa':
+        return Color(0xFF9C27B0);
+
+      case 'exposition':
+        return Color(0xFF21D4FD);
+      case 'marché':
+        return Color(0xFFFF5722);
+      case 'atelier':
+        return Color(0xFF8D6E63);
+      case 'spectacle':
+        return Color(0xFF7C4DFF);
+      case 'soirée':
+        return Color(0xFF9C27B0);
+      case 'gastronomie':
+        return Color(0xFFFF9800);
+
       default:
         return Color(0xFF607D8B);
     }
@@ -1146,25 +1183,48 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildFilteredSection(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       margin: EdgeInsets.only(top: 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Header avec style plus moderne
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              'Découvrir 🔍',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Découvrir 🔍',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    // Navigation vers voir tout
+                  },
+                  child: Text(
+                    'Voir tout',
+                    style: TextStyle(
+                      color: isDark ? Colors.white60 : Color(0xFF666666),
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(height: 16),
+          SizedBox(height: 20),
+
+          // Filtres redesignés
           Container(
-            height: 38,
-            margin: EdgeInsets.only(bottom: 20),
+            height: 36,
+            margin: EdgeInsets.only(bottom: 24),
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.symmetric(horizontal: 16),
@@ -1172,19 +1232,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               itemBuilder: (context, index) {
                 final filter = _filters[index];
                 final isSelected = _selectedFilter == filter;
-
-                IconData getFilterIcon(String filter) {
-                  switch (filter) {
-                    case 'Tout':
-                      return Iconsax.book_1_outline;
-                    case 'Populaire':
-                      return Iconsax.trend_up_outline;
-                    case 'Nouveauté':
-                      return Iconsax.flash_circle_1_outline;
-                    default:
-                      return Iconsax.category_2_outline;
-                  }
-                }
 
                 return GestureDetector(
                   onTap: () {
@@ -1194,44 +1241,45 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     _loadFilteredPlaces();
                   },
                   child: Container(
-                    margin: EdgeInsets.only(right: 12),
-                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                    margin: EdgeInsets.only(right: 8),
+                    padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                     decoration: BoxDecoration(
-                      color:
-                          isSelected ? Color(0xFFF24570) : Colors.transparent,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: isSelected
-                            ? Color(0xFFF24570)
-                            : Colors.grey.withOpacity(0.3),
-                      ),
+                      color: isSelected
+                          ? (isDark ? Color(0xFF2A2A2A) : Color(0xFFF0F0F0))
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(18),
+                      border: isSelected
+                          ? null
+                          : Border.all(
+                              color:
+                                  isDark ? Colors.white12 : Color(0xFFE0E0E0),
+                              width: 1,
+                            ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          getFilterIcon(filter),
-                          size: 16,
-                          /* color: isSelected
-                              ? Colors.white
-                              : (Theme.of(context).brightness == Brightness.dark
-                                  ? Colors.white70
-                                  : Color(0xFF757575)), */
-                          color: Colors.black,
-                        ),
-                        SizedBox(width: 5),
+                        if (isSelected) ...[
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: Color(0xFF4CAF50),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          SizedBox(width: 6),
+                        ],
                         Text(
                           filter,
                           style: TextStyle(
-                              fontSize: 12,
-                              /* color: isSelected
-                                ? Colors.white
-                                : Theme.of(context).brightness ==
-                                        Brightness.dark
-                                    ? Colors.white70
-                                    : Color(0xFF757575), */
-                              color: Colors.black,
-                              fontWeight: FontWeight.bold),
+                            fontSize: 14,
+                            color: isSelected
+                                ? (isDark ? Colors.white : Color(0xFF1A1A1A))
+                                : (isDark ? Colors.white60 : Color(0xFF666666)),
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w500,
+                          ),
                         ),
                       ],
                     ),
@@ -1240,21 +1288,27 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               },
             ),
           ),
+
+          // Liste moderne au lieu de grille
           if (_isLoadingPlaces)
             Center(
               child: Padding(
                 padding: EdgeInsets.all(40),
-                child: CircularProgressIndicator(),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFF24570)),
+                ),
               ),
             )
           else
             ListView.builder(
               shrinkWrap: true,
               physics: NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.symmetric(horizontal: 20),
+              padding: EdgeInsets.symmetric(horizontal: 16),
               itemCount: _filteredPlaces.length,
               itemBuilder: (context, index) {
-                return _buildModernPlaceCard(context, _filteredPlaces[index]);
+                return _buildHorizontalPlaceCard(
+                    context, _filteredPlaces[index]);
               },
             ),
         ],
@@ -1262,9 +1316,37 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildModernPlaceCard(
+  Widget _buildHorizontalPlaceCard(
       BuildContext context, Map<String, dynamic> place) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final bool isFree = place['priceValue'] == 0 ||
+        place['price'] == '0.0 FCFA' ||
+        place['price'] == 'Gratuit';
+
+    // Calcul de la distance si la localisation est disponible
+    String? distance;
+    if (_locationPermissionGranted &&
+        _userPosition != null &&
+        place['latitude'] != null &&
+        place['longitude'] != null) {
+      try {
+        final double distanceInMeters = Geolocator.distanceBetween(
+          _userPosition!.latitude,
+          _userPosition!.longitude,
+          place['latitude'].toDouble(),
+          place['longitude'].toDouble(),
+        );
+
+        if (distanceInMeters < 1000) {
+          distance = '${distanceInMeters.round()} m';
+        } else {
+          distance = '${(distanceInMeters / 1000).toStringAsFixed(1)} km';
+        }
+      } catch (e) {
+        print('Erreur lors du calcul de la distance: $e');
+      }
+    }
 
     return GestureDetector(
       onTap: () {
@@ -1276,153 +1358,207 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         );
       },
       child: Container(
-        margin: EdgeInsets.only(bottom: 20),
+        margin: EdgeInsets.only(bottom: 16),
+        height: 120,
         decoration: BoxDecoration(
-          color: isDark ? Colors.white10 : Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          color: isDark ? Color(0xFF1E1E1E) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 16,
+              color: isDark
+                  ? Colors.black.withOpacity(0.3)
+                  : Colors.black.withOpacity(0.06),
+              blurRadius: 12,
               offset: Offset(0, 4),
             ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Container(
-              height: 200,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                image: DecorationImage(
-                  image: NetworkImage(place['image']),
-                  fit: BoxFit.cover,
+            // Image à gauche
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 0, 8),
+              child: Container(
+                width: 110,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                  image: DecorationImage(
+                    image: NetworkImage(place['image']),
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    top: 16,
-                    right: 16,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.favorite_border_rounded,
-                        color: Color(0xFFF24570),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ),
-            Padding(
-              padding: EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          place['name'],
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+            // Contenu à droite
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // En-tête avec catégorie et favori
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: _getCategoryColor(place['category'])
+                                  .withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: _getCategoryColor(place['category']),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    place['category'],
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color:
+                                          _getCategoryColor(place['category']),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
+                        SizedBox(width: 8),
+                        Icon(
+                          Iconsax.heart_outline,
+                          size: 20,
+                          color: isDark ? Colors.white30 : Color(0xFF999999),
+                        ),
+                      ],
+                    ),
+                    // Nom du lieu
+                    Text(
+                      place['name'],
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
                       ),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.star_rounded,
-                            size: 16,
-                            color: Colors.amber,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    // Bottom row avec infos
+                    Row(
+                      children: [
+                        // Rating
+                        Icon(
+                          Icons.star_rounded,
+                          size: 14,
+                          color: Color(0xFFFFC107),
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          place['rating'].toString(),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white70 : Color(0xFF666666),
                           ),
-                          SizedBox(width: 4),
-                          Text(
-                            place['rating'].toString(),
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
+                        ),
+                        // Distance (affichée seulement si disponible)
+                        if (distance != null) ...[
+                          SizedBox(width: 12),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? Colors.white.withOpacity(0.08)
+                                  : Color(0xFFF5F5F5),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Iconsax.location_outline,
+                                  size: 12,
+                                  color: Color(0xFFF24570),
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  distance,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: isDark
+                                        ? Colors.white70
+                                        : Color(0xFF666666),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Container(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Color(0xFF6C4BFB).withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          place['category'],
-                          style: TextStyle(
-                            color: Color(0xFF6C4BFB),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                        // Spacer flexible pour pousser le prix à droite
+                        Expanded(child: SizedBox()),
+                        // Prix avec gestion de la couleur
+                        Container(
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: isFree
+                                ? Color(0xFF4CAF50).withOpacity(0.1)
+                                : Color(0xFFF24570).withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            place['price'],
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: isFree
+                                  ? Color(0xFF4CAF50)
+                                  : Color(0xFFF24570),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      ),
-                      SizedBox(width: 12),
-                      Text(
-                        place['price'],
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFFF24570),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_outlined,
-                        size: 16,
-                        color: isDark ? Colors.white60 : Color(0xFF757575),
-                      ),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          place['address'],
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: isDark ? Colors.white60 : Color(0xFF757575),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+// Optionnel : Si vous voulez que la distance soit mise à jour quand la position change,
+// ajoutez cette méthode pour rafraîchir les lieux filtrés quand la position est mise à jour :
+
+  Future<void> _refreshFilteredPlacesWithDistance() async {
+    if (_filteredPlaces.isNotEmpty &&
+        _userPosition != null &&
+        _locationPermissionGranted) {
+      setState(() {
+        // Force un rebuild pour recalculer les distances
+      });
+    }
   }
 
   Widget _buildSectionHeader(String title, {VoidCallback? onSeeAll}) {
@@ -1481,36 +1617,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   Widget _buildDefaultAvatar(bool isDark) {
     return Container(
+      width: double.infinity,
+      height: double.infinity,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF6C4BFB), Color(0xFFF24570)],
-        ),
+        color: isDark ? Colors.white10 : Color(0xFFF5F5F5),
       ),
       child: Icon(
         Icons.person_rounded,
-        color: Colors.white,
+        color: isDark ? Colors.white : Color(0xFF757575),
         size: 24,
       ),
     );
-  }
-
-  String _formatPromotion(dynamic value, String? type) {
-    if (type == null) return '-$value FCFA';
-
-    switch (type) {
-      case 'percentage':
-        return '-$value%';
-      case 'fixed':
-        return '-$value FCFA';
-      case 'x,y':
-        List<String> parts = value.toString().split(',');
-        if (parts.length >= 2) {
-          return '${parts[0]} contre ${parts[1]}';
-        }
-        return value.toString();
-      default:
-        return '-$value FCFA';
-    }
   }
 
   Future<void> _loadUserInfo() async {
