@@ -415,7 +415,7 @@ Widget _buildCommissionDialog(double rate, double min) {
                       ),
                       TextSpan(
                         text:
-                            "Pour chaque réservation effectuée via notre plateforme, vous devriez verser une commission de $min à partir du \n 5ème mois de présence de ce lieu sur notre plateforme. "
+                            "Pour chaque réservation, vous devriez verser une commission de $min à partir du 5ème mois de présence de ce lieu sur notre plateforme. "
                             "Cette commission couvre les frais de service, de promotion et de gestion des paiements.",
                       ),
                     ],

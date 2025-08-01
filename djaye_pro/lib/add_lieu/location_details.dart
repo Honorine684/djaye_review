@@ -3,8 +3,15 @@ import 'package:chewie/chewie.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:video_player/video_player.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
+import 'package:intl/intl.dart';
+import 'package:kkiapay_flutter_sdk/kkiapay_flutter_sdk.dart';
+import 'package:djaye_shared_services/djaye_shared_services.dart';
+
+
+
 class LocationDetailScreen extends StatefulWidget {
   final Map<String, dynamic> location;
 
@@ -729,14 +736,33 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
       );
     }
   }
-  Widget _buildAlertPaiement(BuildContext context, Map<String, dynamic> lieu) {
+Widget _buildAlertPaiement(BuildContext context, Map<String, dynamic> lieu) {
   if (lieu['periodeGratuiteFinie'] == true && lieu['visibilite'] == true) {
     return AlertDialog(
       title: const Text('Paiement requis'),
-      content: const Text('Votre lieu sera désactivé dans 7 jours si le paiement n\'est pas effectué'),
+      content: FutureBuilder<DocumentSnapshot>(
+        future: FirebaseFirestore.instance.collection('settings').doc('commissions').get(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const CircularProgressIndicator();
+          }
+          if (snapshot.hasError) {
+            return Text('Erreur: ${snapshot.error}');
+          }
+          final minCommission = snapshot.data?.get('minPlaceCommission') ?? 0;
+          return Text(
+            'Commission requise: ${NumberFormat("#,###", "fr_FR").format(minCommission)} FCFA\n'
+            'Votre lieu sera désactivé dans 7 jours si le paiement n\'est pas effectué',
+          );
+        },
+      ),
       actions: [
         TextButton(
-          onPressed: () =>{}, //_effectuerPaiement(context, lieu['id']),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Plus tard'),
+        ),
+        TextButton(
+          onPressed: () => _effectuerPaiementCommission(context, lieu['id']),
           child: const Text('Payer maintenant'),
         ),
       ],
@@ -744,4 +770,166 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
   }
   return const SizedBox();
 }
+Future<void> _effectuerPaiementCommission(BuildContext context, String lieuId) async {
+  try {
+    final currentUser = Auth().currentUser;
+    if (currentUser == null) {
+      throw Exception('Utilisateur non connecté');
+    }
+
+    final settingsDoc = await FirebaseFirestore.instance
+        .collection('settings')
+        .doc('commissions')
+        .get();
+    
+    final minCommission = (settingsDoc.get('minPlaceCommission') ?? 0).toDouble();
+    if (minCommission <= 0) {
+      throw Exception('Commission non configurée');
+    }
+
+    final userDoc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(currentUser.uid)
+        .get();
+    
+    if (!userDoc.exists) {
+      throw Exception("Impossible de récupérer les informations de l'utilisateur");
+    }
+
+    final userData = userDoc.data() as Map<String, dynamic>;
+    final nom = userData['nom'] ?? '';
+    final prenom = userData['prenom'] ?? '';
+    final fullName = '$prenom $nom'.trim();
+    final phone = userData['phone'] ?? '';
+
+    final kkiapay = KKiaPay(
+      amount: minCommission.toInt(),
+      countries: ["BJ"],
+      phone: phone,
+      name: fullName,
+      email: currentUser.email ?? "",
+      reason: 'Commission pour lieu Djaye',
+      data: 'userId:${currentUser.uid},lieuId:$lieuId',
+      sandbox: true,
+      apikey: dotenv.env['KKIAPAY_PUBLIC_KEY'] ?? '',
+      callback: (response, context) => _handleCommissionPayment(
+        response, 
+        context, 
+        lieuId, 
+        minCommission,
+      ),
+      theme: "#6C4BFB",
+      paymentMethods: ["momo", "card"],
+    );
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => kkiapay),
+    );
+
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Erreur: ${e.toString()}')),
+    );
+  }
+}
+
+Future<void> _handleCommissionPayment(
+  Map<String, dynamic> response, 
+  BuildContext context, 
+  String lieuId,
+  double commissionAmount,
+) async {
+  if (!mounted) return;
+
+  print("KKiaPay Commission response: $response");
+
+  try {
+    final currentUser = Auth().currentUser;
+    if (currentUser == null) throw Exception('Utilisateur non connecté');
+
+    final status = response['status'];
+    
+    if (status == 'SUCCESS' || status == 'success') {
+      String transactionId = response['transactionId'] ?? response['transaction_id'] ?? '';
+      
+      await FirebaseFirestore.instance.collection('users')
+        .doc(currentUser.uid)
+        .update({
+          'solde': FieldValue.increment(-commissionAmount),
+        });
+
+      final adminQuery = await FirebaseFirestore.instance.collection('users')
+        .where('role', isEqualTo: 'admin')
+        .limit(1)
+        .get();
+      
+      if (adminQuery.docs.isNotEmpty) {
+        await FirebaseFirestore.instance.collection('users')
+          .doc(adminQuery.docs.first.id)
+          .update({
+            'solde': FieldValue.increment(commissionAmount),
+          });
+      }
+
+      await FirebaseFirestore.instance.collection('transactions').add({
+        'userId': currentUser.uid,
+        'lieuId': lieuId,
+        'amount': -commissionAmount,
+        'type': 'Commission Lieu',
+        'date': DateTime.now().toIso8601String(),
+        'status': 'Réussi',
+        'method': 'KKiaPay',
+        'reference': transactionId,
+        'description': 'Paiement de commission pour lieu',
+      });
+
+      await FirebaseFirestore.instance.collection('lieux')
+        .doc(lieuId)
+        .update({
+          'dernierPaiementCommission': DateTime.now().toIso8601String(),
+          'prochainPaiementCommission': DateTime.now().add(Duration(days: 30)).toIso8601String(),
+        });
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Paiement de commission de ${commissionAmount.toInt()} FCFA réussi!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      Navigator.pop(context);
+      
+    } else if (status == 'CANCELLED' || status == 'cancelled') {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Paiement annulé'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+    } else {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Échec du paiement: ${response['message'] ?? 'Erreur inconnue'}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  } catch (e) {
+    print("Erreur lors de l'enregistrement de la transaction de commission: $e");
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Erreur après paiement: $e'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+}
+
+
+
 }

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:djaye_pro/add_lieu/location_details.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
@@ -518,7 +519,7 @@ Widget _buildEventsTab() {
                   ),
                 ElevatedButton(
                   onPressed: () {
-                    // Ajouter la navigation vers la page de détails complète
+                    Navigator.push(context, MaterialPageRoute(builder: (context)=>LocationDetailScreen(location: place)));
                   },
                   child: const Text('Voir les détails complets'),
                 ),
