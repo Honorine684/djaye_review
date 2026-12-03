@@ -2,8 +2,6 @@
 
 Trois applications Flutter : une pour découvrir des lieux et des événements, une pour les partenaires, une pour l'administration.
 
-![Aperçu de Djaye](docs/screenshot.png)
-
 ## Les applications
 
 | Dossier | Rôle |
