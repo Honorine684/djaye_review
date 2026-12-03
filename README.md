@@ -60,4 +60,4 @@ flutter run
 
 Projet réalisé en équipe de quatre développeurs.
 
-Mon rôle : [MON RÔLE À COMPLÉTER]
+Mon rôle : développement de l'application partenaire (`djaye_pro`).
